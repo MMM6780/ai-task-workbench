@@ -17,14 +17,14 @@ import threading
 from typing import TYPE_CHECKING, Callable
 
 from .http import Request, Router
-from .. import desktop
+from .. import __version__, desktop
 from ..domain import stages as S
 from ..services import audit
 
 if TYPE_CHECKING:
     from ..services.engine import Workbench
 
-VERSION = "0.1.0"
+VERSION = __version__
 
 #: 预算估算字段类型：int 为 token 估算量，float 为单价
 _PRICING_INT_FIELDS = ("est_tokens_in", "est_tokens_out")

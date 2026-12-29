@@ -19,7 +19,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from .api import ApiError, Router, build_router
+from . import __version__
+from .api import ApiError, FileResponse, Router, build_router
 from .config import AppConfig, resource_path
 from . import desktop
 from .desktop import (
@@ -47,7 +48,7 @@ def make_handler(wb: Workbench, router: Router | None = None):
     router = router or build_router(wb)
 
     class Handler(BaseHTTPRequestHandler):
-        server_version = "AITaskWorkbench/0.1"
+        server_version = f"AITaskWorkbench/{__version__}"
 
         def log_message(self, fmt, *args):  # 安静模式：请求日志不刷屏
             return
@@ -69,6 +70,10 @@ def make_handler(wb: Workbench, router: Router | None = None):
             length = int(self.headers.get("Content-Length") or 0)
             if length <= 0:
                 return {}
+            ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+            if ctype in ("application/zip", "application/octet-stream"):
+                raw = self.rfile.read(min(length, 100_000_000))
+                return {"__raw__": raw}
             raw = self.rfile.read(min(length, 2_000_000))
             try:
                 data = json.loads(raw.decode("utf-8"))
@@ -102,6 +107,15 @@ def make_handler(wb: Workbench, router: Router | None = None):
                 return self._error(str(exc), 400)
             except Exception as exc:  # 其他异常 → 500
                 return self._error(f"{type(exc).__name__}：{exc}", 500)
+            if isinstance(payload, FileResponse):
+                self.send_response(status)
+                self.send_header("Content-Type", payload.content_type)
+                self.send_header("Content-Length", str(len(payload.content)))
+                self.send_header("Content-Disposition", f'attachment; filename="{payload.filename}"')
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(payload.content)
+                return
             return self._json(payload, status)
 
         def do_GET(self):

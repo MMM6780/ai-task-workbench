@@ -1,7 +1,10 @@
--- AI 任务工作台 · SQLite 数据结构（v0.1）
--- 对应框架设计第 7 章「核心 9 张表」+ 审计日志 / 执行明细。
+-- AI 任务工作台 · SQLite 数据结构（最新结构，用于新建库）
+-- 对应框架设计第 7 章「核心 9 张表」+ 审计日志 / 执行明细 / 通知。
+-- 旧库升级不执行本文件，而是按 migrations/ 下的版本脚本逐步迁移（见 database.py）。
 
 PRAGMA foreign_keys = ON;
+-- 结构版本（新建库直接标记为最新；与 workbench/db/migrations/ 最大版本号保持一致）
+PRAGMA user_version = 1;
 
 -- 1. 用户与角色
 CREATE TABLE IF NOT EXISTS users (

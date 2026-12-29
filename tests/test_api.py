@@ -126,6 +126,39 @@ class HttpRoundTripTests(unittest.TestCase):
         status, data = self._call("GET", "/api/stats")
         self.assertTrue(data["ok"])
 
+    def test_backup_export_and_import_over_http(self):
+        with urllib.request.urlopen(f"http://127.0.0.1:{self.port}/api/backup/export", timeout=10) as resp:
+            self.assertEqual(resp.status, 200)
+            self.assertIn("application/zip", resp.headers.get("Content-Type", ""))
+            self.assertIn("attachment", resp.headers.get("Content-Disposition", ""))
+            content = resp.read()
+        self.assertTrue(content.startswith(b"PK"))
+        # 导入备份（zip 原始字节）
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{self.port}/api/backup/import",
+            data=content,
+            method="POST",
+            headers={"Content-Type": "application/zip"},
+        )
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            result = json.loads(resp.read().decode("utf-8"))
+        self.assertTrue(result["ok"])
+        self.assertTrue(Path(result["safety_backup"]).exists())
+        # 非法请求：空包 / 非 zip 返回 400
+        status, data = self._call("POST", "/api/backup/import", {})
+        self.assertEqual(status, 400)
+        self.assertFalse(data["ok"])
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{self.port}/api/backup/import",
+            data=b"garbage",
+            method="POST",
+            headers={"Content-Type": "application/zip"},
+        )
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            urllib.request.urlopen(req, timeout=10)
+        self.assertEqual(ctx.exception.code, 400)
+        self.assertIn("zip", json.loads(ctx.exception.read().decode("utf-8"))["error"])
+
 
 if __name__ == "__main__":
     unittest.main()

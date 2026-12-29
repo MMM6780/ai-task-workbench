@@ -1,6 +1,13 @@
-"""SQLite 访问层：每次操作独立连接，事务用 BEGIN IMMEDIATE，WAL 模式。"""
+"""SQLite 访问层：每次操作独立连接，事务用 BEGIN IMMEDIATE，WAL 模式。
+
+结构版本与迁移：
+- ``PRAGMA user_version`` 记录结构版本（新建库由 schema.sql 直接写为最新版本）；
+- 旧库启动时按版本号顺序执行 ``migrations/00N_*.sql``，每个迁移在独立事务内完成，
+  失败整体回滚并保留原版本号；迁移前自动把数据库备份为 ``workbench.db.bak-v{旧版本}``。
+"""
 from __future__ import annotations
 
+import re
 import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
@@ -9,6 +16,28 @@ from typing import Any, Iterable, Iterator
 from ..config import resource_path
 
 SCHEMA_PATH = resource_path("workbench", "db", "schema.sql")
+MIGRATIONS_DIR = resource_path("workbench", "db", "migrations")
+_MIGRATION_RE = re.compile(r"^(\d+)_.*\.sql$")
+
+
+def available_migrations() -> list[tuple[int, Path]]:
+    """按版本号升序列出迁移脚本 ``[(版本号, 路径), ...]``。"""
+    base = Path(MIGRATIONS_DIR)
+    if not base.is_dir():
+        return []
+    found: list[tuple[int, Path]] = []
+    for path in base.iterdir():
+        m = _MIGRATION_RE.match(path.name)
+        if m and path.is_file():
+            found.append((int(m.group(1)), path))
+    found.sort(key=lambda item: item[0])
+    return found
+
+
+def latest_schema_version() -> int:
+    """代码支持的最新结构版本号（无迁移脚本时为 0）。"""
+    items = available_migrations()
+    return items[-1][0] if items else 0
 
 
 class Database:
@@ -52,13 +81,63 @@ class Database:
 
     # ---------- 初始化 ----------
     def init_schema(self) -> None:
+        """建库或升级到最新结构版本。"""
         conn = self.connect()
         try:
             conn.execute("PRAGMA journal_mode = WAL")
-            conn.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
+            has_tasks = conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'tasks'"
+            ).fetchone()
+            if has_tasks is None:
+                # 全新数据库：直接执行最新 schema（文件内已写 PRAGMA user_version）
+                conn.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
+            self._migrate(conn)
         finally:
             conn.close()
         self._initialized = True
+
+    def schema_version(self) -> int:
+        """当前数据库的结构版本号。"""
+        with self.read() as conn:
+            return int(conn.execute("PRAGMA user_version").fetchone()[0])
+
+    def _backup_before_migrate(self, conn: sqlite3.Connection, current: int) -> Path | None:
+        """迁移前用 SQLite 在线备份 API 备份，返回备份路径。"""
+        if not self.path.exists() or self.path.stat().st_size == 0:
+            return None
+        target = self.path.with_name(f"{self.path.name}.bak-v{current}")
+        try:
+            dest = sqlite3.connect(str(target))
+            try:
+                conn.backup(dest)
+            finally:
+                dest.close()
+            return target
+        except sqlite3.Error:
+            return None
+
+    def _migrate(self, conn: sqlite3.Connection) -> None:
+        """执行所有未应用的迁移；单个迁移失败时回滚并抛出。"""
+        current = int(conn.execute("PRAGMA user_version").fetchone()[0])
+        pending = [(version, path) for version, path in available_migrations() if version > current]
+        if not pending:
+            return
+        self._backup_before_migrate(conn, current)
+        for version, path in pending:
+            sql = path.read_text(encoding="utf-8")
+            script = (
+                "BEGIN IMMEDIATE;\n"
+                + sql
+                + f"\nPRAGMA user_version = {int(version)};\nCOMMIT;"
+            )
+            try:
+                conn.executescript(script)
+            except sqlite3.Error:
+                try:
+                    conn.execute("ROLLBACK")
+                except sqlite3.Error:
+                    pass
+                raise
 
     # ---------- 便捷读写 ----------
     def execute(self, sql: str, params: Iterable[Any] = ()) -> int:

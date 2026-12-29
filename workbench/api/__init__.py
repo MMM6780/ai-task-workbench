@@ -13,7 +13,7 @@
     2. 处理函数接收 Request，返回 dict（200 JSON）或 Response(status, data)；
     3. 业务错误 raise ApiError("提示", 状态码)。
 """
-from .http import ApiError, Request, Response, Router
+from .http import ApiError, FileResponse, Request, Response, Router
 from .router import build_router
 
-__all__ = ["ApiError", "Request", "Response", "Router", "build_router"]
+__all__ = ["ApiError", "FileResponse", "Request", "Response", "Router", "build_router"]

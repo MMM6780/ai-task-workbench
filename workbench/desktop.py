@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import logging
+from logging.handlers import RotatingFileHandler
 import os
 import queue
 import subprocess
@@ -26,19 +27,39 @@ _SINGLE_INSTANCE_NAME = "Local\\AITaskWorkbenchSingleInstance"
 
 
 # ---------------------------------------------------------------- 日志
+LOG_MAX_BYTES = 2 * 1024 * 1024
+LOG_BACKUP_COUNT = 5
+LOG_LEVEL_ENV = "WORKBENCH_LOG_LEVEL"
+
+
+def _log_level() -> int:
+    """日志级别：环境变量 WORKBENCH_LOG_LEVEL（DEBUG/INFO/WARNING/ERROR），默认 INFO。"""
+    name = (os.environ.get(LOG_LEVEL_ENV) or "INFO").strip().upper()
+    return getattr(logging, name, logging.INFO)
+
+
 def setup_logging(config: AppConfig) -> None:
-    """日志同时写入数据目录 logs/workbench.log 与标准输出（打包后无控制台则只写文件）。"""
+    """日志同时写入数据目录 logs/workbench.log 与标准输出（打包后无控制台则只写文件）。
+
+    文件日志按 2MB 轮转、保留 5 份历史；级别由环境变量 WORKBENCH_LOG_LEVEL 控制，默认 INFO。
+    """
     try:
         config.log_dir.mkdir(parents=True, exist_ok=True)
         handlers: list[logging.Handler] = [
-            logging.FileHandler(config.log_dir / "workbench.log", encoding="utf-8")
+            RotatingFileHandler(
+                config.log_dir / "workbench.log",
+                maxBytes=LOG_MAX_BYTES,
+                backupCount=LOG_BACKUP_COUNT,
+                encoding="utf-8",
+            )
         ]
         if sys.stdout is not None:
             handlers.append(logging.StreamHandler(sys.stdout))
         logging.basicConfig(
-            level=logging.INFO,
+            level=_log_level(),
             format="%(asctime)s %(levelname)s %(message)s",
             handlers=handlers,
+            force=True,
         )
     except Exception:
         pass

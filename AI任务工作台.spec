@@ -15,6 +15,7 @@ from PyInstaller.utils.hooks import collect_all
 datas = [
     ("workbench/ui", "workbench/ui"),
     ("workbench/db/schema.sql", "workbench/db"),
+    ("workbench/db/migrations", "workbench/db/migrations"),
 ]
 
 # cryptography 带 Rust/DLL 扩展，交给官方 hooks 全量收集最稳妥
@@ -35,9 +36,11 @@ a = Analysis(
         "workbench.api.catalog",
         "workbench.api.system",
         "workbench.api.notifications",
+        "workbench.api.backup",
         "workbench.api.router",
         "workbench.services.engine",
         "workbench.services.notify",
+        "workbench.services.backup",
         "workbench.services.keypool",
         "workbench.services.audit",
         "workbench.services.seed",

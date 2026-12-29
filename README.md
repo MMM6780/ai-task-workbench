@@ -22,7 +22,7 @@ Windows 下可直接双击 `启动工作台.bat`。
 | `python -m workbench serve` | 启动本地 HTTP 服务与界面（默认 127.0.0.1:8765） |
 | `python -m workbench demo` | 命令行跑通一遍「提交→四级审批→执行→交付」闭环（本地兜底引擎） |
 | `python -m workbench stats` | 打印任务与调用统计 |
-| `python -m unittest discover -s tests` | 运行测试（32 项：核心闭环 19 项 + 接口层 7 项 + 通知 6 项） |
+| `python -m unittest discover -s tests` | 运行测试（41 项：核心闭环 19 项 + 接口层 8 项 + 通知 6 项 + 迁移 3 项 + 备份恢复 2 项 + 日志 3 项） |
 
 常用参数：`--data-dir <目录>`（默认 `%LOCALAPPDATA%\AITaskWorkbench`，含 `workbench.db` 与 `master.key`）、`--host`、`--port`、`--no-browser`。
 
@@ -39,11 +39,13 @@ ai-task-workbench/
 │  │  ├─ catalog.py        目录：团队、模型提供方、API 密钥
 │  │  ├─ system.py         系统：健康检查、设置、审计、统计、退出、界面前台状态
 │  │  ├─ notifications.py  通知：增量拉取、已读确认
+│  │  ├─ backup.py         备份与恢复：导出 zip、校验并导入恢复
 │  │  └─ router.py         路由装配（build_router）
 │  ├─ desktop.py           桌面集成：日志、单实例、错误弹窗、系统通知弹窗、独立应用窗口
 │  ├─ db/
-│  │  ├─ schema.sql        9 张核心表 + audit_log（触发器禁止改删）
-│  │  └─ database.py       SQLite 访问层（WAL、BEGIN IMMEDIATE）
+│  │  ├─ schema.sql        9 张核心表 + audit_log（触发器禁止改删），顶部声明结构版本 user_version
+│  │  ├─ migrations/       结构迁移脚本（001_notifications.sql …，按版本号顺序执行）
+│  │  └─ database.py       SQLite 访问层（WAL、BEGIN IMMEDIATE、结构版本与迁移）
 │  ├─ domain/
 │  │  ├─ stages.py         四级审批状态机：阶段、关卡、驳回目标
 │  │  └─ templates.py      默认审批模板与预算估算
@@ -57,6 +59,7 @@ ai-task-workbench/
 │  ├─ services/
 │  │  ├─ engine.py         核心门面：提交、四关审批、驳回/补充/介入/取消、团队与密钥管理、通知触发
 │  │  ├─ notify.py         主动通知：落库、去重、广播给桌面端
+│  │  ├─ backup.py         备份与恢复：数据库快照（剔除 api_keys）、导入校验、恢复前安全副本
 │  │  ├─ keypool.py        Key 池：轮询 + 权重 + 连续失败冷却
 │  │  ├─ audit.py          追加式审计日志
 │  │  └─ seed.py           内置种子：EDA 设计团队（7 角色）+ 默认提供方
@@ -70,8 +73,13 @@ ai-task-workbench/
 │  └─ __main__.py          CLI 入口
 ├─ tests/
 │  ├─ test_workbench.py    19 项核心闭环测试
-│  ├─ test_api.py          7 项接口层测试（路由分发 + HTTP 往返）
-│  └─ test_notify.py       6 项通知测试（通知器/引擎推送/接口/前台状态）
+│  ├─ test_api.py          8 项接口层测试（路由分发 + HTTP 往返 + 备份接口）
+│  ├─ test_notify.py       6 项通知测试（通知器/引擎推送/接口/前台状态）
+│  ├─ test_migrations.py   3 项迁移测试（新库/旧库升级+备份/失败回滚）
+│  ├─ test_backup.py       2 项备份恢复测试（导出→恢复闭环、坏包拒绝）
+│  └─ test_logging.py      3 项日志测试（轮转参数、级别环境变量）
+├─ scripts/
+│  └─ build.ps1            一键构建：同步版本号 → 测试 → PyInstaller → icacls → 真实 exe 冒烟
 ├─ 接口文档.md             全部 REST 接口清单
 ├─ pyproject.toml
 ├─ AI任务工作台.spec        PyInstaller 打包配置
@@ -118,6 +126,17 @@ intake → ①G1 提交确认 → planning → ②G2 方案审批 → exec_plann
 - 界面只显示尾 4 位；列表接口不返回密文或明文。
 - 审计日志追加式，触发器拒绝 UPDATE/DELETE。
 
+### 备份与恢复
+
+- 设置页「备份与恢复」：导出 zip 备份（`workbench.db` 一致性快照 + `meta.json`），快照中已剔除 `api_keys`；密钥与 `master.key` 不随备份迁移，恢复后需重新录入 API 密钥。
+- 导入前校验 zip 结构、格式版本、SQLite 完整性、必要数据表与结构版本（不允许导入更新版本程序的备份）；校验失败不改动当前库。
+- 导入通过后先把当前库另存为 `<data_dir>/backups/pre-restore-<时间>.db` 安全副本，再覆盖并迁移到最新结构版本，同时写一条 `restore_backup` 审计日志。
+
+### 数据库升级与日志
+
+- 数据库结构版本记录在 `PRAGMA user_version`；旧库打开时自动执行 `workbench/db/migrations/` 中未应用的迁移，迁移前自动另存 `<db>.bak-v<旧版本>`，单个迁移失败整体回滚。
+- 日志写入 `<data_dir>/logs/workbench.log`，按 2MB 轮转、保留 5 份历史；级别由环境变量 `WORKBENCH_LOG_LEVEL`（DEBUG/INFO/WARNING/ERROR，默认 INFO）控制。
+
 ## 已知边界
 
 - 仅支持 OpenAI 兼容协议的模型；anthropic/gemini 协议会明确提示暂不支持。
@@ -146,6 +165,17 @@ AI任务工作台\
 - 命令行参数仍可用：`AI任务工作台.exe --port 8903 --no-browser --data-dir D:\xx`。
 
 ### 重新构建
+
+推荐用一键脚本（版本号唯一来源 `workbench/__init__.py` 的 `__version__`，脚本会自动同步 `version_info.txt`、跑测试、打包、设置完整性级别并用临时数据目录真实启动 exe 冒烟）：
+
+```powershell
+cd "C:\Users\qweQW\Desktop\工作台项目\ai-task-workbench"
+powershell -ExecutionPolicy Bypass -File scripts\build.ps1
+```
+
+（若本机装有 PowerShell 7，也可用 `pwsh -File scripts\build.ps1`；脚本以 UTF-8 BOM 保存，Windows PowerShell 5.1 可直接运行。）
+
+也可手动执行：
 
 ```bash
 cd "C:\Users\qweQW\Desktop\工作台项目\ai-task-workbench"

@@ -32,6 +32,15 @@ class Response:
     data: Any
 
 
+@dataclass
+class FileResponse:
+    """二进制下载响应（例如备份导出 zip）：server 直接写出字节并附带下载头。"""
+
+    filename: str
+    content: bytes
+    content_type: str = "application/octet-stream"
+
+
 class ApiError(Exception):
     """接口层业务错误：message 直接返回给前端，status 为 HTTP 状态码。"""
 
