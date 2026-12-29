@@ -6,6 +6,7 @@
 | POST   | /api/teams | {name, description?, roles?} | 新建团队 |
 | GET    | /api/providers | - | 提供方列表（不返回密钥） |
 | POST   | /api/providers | {name, capability, adapter, base_url?, model?, config?, needs_key?, sort_order?} | 新增提供方 |
+| PATCH  | /api/providers/{provider_id} | {name?, base_url?, model?, capability?, config?, enabled?} | 修改提供方（协议/单价/流式等） |
 | POST   | /api/providers/toggle | {id, enabled} | 启用 / 停用提供方 |
 | DELETE | /api/providers/{provider_id} | - | 删除提供方（连同其密钥） |
 | GET    | /api/keys | - | 密钥列表（仅显示尾号提示） |
@@ -58,6 +59,10 @@ def register(router: Router, wb: "Workbench") -> None:
         wb.toggle_provider(int(req.body.get("id") or 0), bool(req.body.get("enabled")))
         return {"ok": True}
 
+    def update_provider(req: Request) -> dict:
+        provider = wb.update_provider(int(req.params["provider_id"]), req.body or {})
+        return {"ok": True, "provider": provider}
+
     def delete_provider(req: Request) -> dict:
         wb.delete_provider(int(req.params["provider_id"]))
         return {"ok": True}
@@ -83,6 +88,7 @@ def register(router: Router, wb: "Workbench") -> None:
     router.post("/api/teams", create_team)
     router.get("/api/providers", list_providers)
     router.post("/api/providers", add_provider)
+    router.patch("/api/providers/{provider_id}", update_provider)
     router.post("/api/providers/toggle", toggle_provider)
     router.delete("/api/providers/{provider_id}", delete_provider)
     router.get("/api/keys", list_keys)

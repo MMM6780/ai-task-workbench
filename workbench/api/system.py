@@ -4,8 +4,8 @@
 |---|---|---|---|
 | GET  | /api/health | - | 服务健康检查 {ok, version} |
 | GET  | /api/settings | - | 审批模板、预算单价、阶段标签 |
-| POST | /api/settings/approval-template | {gates: {关卡: {enabled?, timeout_minutes?}}} | 保存审批模板 |
-| POST | /api/settings/pricing | {est_tokens_in?, est_tokens_out?, price_in_per_1k?, price_out_per_1k?} | 保存预算估算参数 |
+| POST | /api/settings/approval-template | {gates: {关卡: {enabled?, timeout_minutes?, timeout_action?}}} | 保存审批模板 |
+| POST | /api/settings/pricing | {est_tokens_in?, est_tokens_out?, price_in_per_1k?, price_out_per_1k?, budget_limit_per_task?} | 保存预算估算参数 |
 | GET  | /api/audit | - | 最近审计日志，?limit=200 |
 | GET  | /api/stats | - | 任务与调用统计 |
 | POST | /api/shutdown | - | 关闭本地服务 |
@@ -28,7 +28,8 @@ VERSION = __version__
 
 #: 预算估算字段类型：int 为 token 估算量，float 为单价
 _PRICING_INT_FIELDS = ("est_tokens_in", "est_tokens_out")
-_PRICING_FLOAT_FIELDS = ("price_in_per_1k", "price_out_per_1k")
+_PRICING_FLOAT_FIELDS = ("price_in_per_1k", "price_out_per_1k", "budget_limit_per_task")
+_TIMEOUT_ACTIONS = ("wait", "remind")
 
 
 def register(router: Router, wb: "Workbench", on_shutdown: Callable[[], None] | None = None) -> None:
@@ -55,6 +56,11 @@ def register(router: Router, wb: "Workbench", on_shutdown: Callable[[], None] | 
                 gates[stage_key]["enabled"] = bool(cfg["enabled"])
             if "timeout_minutes" in cfg:
                 gates[stage_key]["timeout_minutes"] = int(cfg["timeout_minutes"] or 0)
+            if "timeout_action" in cfg:
+                action = str(cfg["timeout_action"] or "wait").strip()
+                if action not in _TIMEOUT_ACTIONS:
+                    raise ValueError(f"超时动作只能是：{' / '.join(_TIMEOUT_ACTIONS)}")
+                gates[stage_key]["timeout_action"] = action
         wb.db.setting_set("approval_template", tmpl)
         audit.log(wb.db, "boss", "update_approval_template", "settings", "approval_template", req.body)
         return {"ok": True, "approval_template": tmpl}
@@ -66,7 +72,10 @@ def register(router: Router, wb: "Workbench", on_shutdown: Callable[[], None] | 
                 pricing[field] = int(req.body[field])
         for field in _PRICING_FLOAT_FIELDS:
             if field in req.body:
-                pricing[field] = float(req.body[field])
+                value = float(req.body[field] or 0)
+                if value < 0:
+                    raise ValueError(f"{field} 不能为负数")
+                pricing[field] = value
         wb.db.setting_set("pricing", pricing)
         return {"ok": True, "pricing": pricing}
 

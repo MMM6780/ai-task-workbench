@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import Callable
 
 
 @dataclass
@@ -15,7 +16,8 @@ class AdapterRequest:
     system: str = ""
     meta: dict = field(default_factory=dict)
     max_tokens: int = 2048
-    timeout: float = 60.0
+    timeout: float | None = None          # None 时由 Registry 用 config.execution_timeout_sec 填充
+    cancel_check: Callable[[], bool] | None = None  # 返回 True 表示任务已被取消，尽快中止
 
 
 @dataclass

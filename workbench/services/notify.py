@@ -20,11 +20,13 @@ from ..util import now_iso
 KIND_APPROVAL = "approval"
 KIND_COMPLETED = "completed"
 KIND_ERROR = "error"
+KIND_TIMEOUT = "timeout"
 
 KIND_LABELS = {
     KIND_APPROVAL: "需要你处理",
     KIND_COMPLETED: "环节完成",
     KIND_ERROR: "出现问题",
+    KIND_TIMEOUT: "审批超时",
 }
 
 Sink = Callable[[dict], None]

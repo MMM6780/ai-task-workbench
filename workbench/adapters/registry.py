@@ -2,10 +2,11 @@
 from __future__ import annotations
 
 import time
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
 from ..db import Database
-from ..services import keypool
+from ..services import keypool, usage
 from ..util import now_iso, truncate
 from .base import Adapter, AdapterRequest, AdapterResult
 from .builtin import BuiltinAdapter
@@ -32,6 +33,10 @@ class Registry:
         return None
 
     def run(self, capability: str, request: AdapterRequest, task_id: str, subtask_id: str | None = None, attempt: int = 1) -> AdapterResult:
+        if request.cancel_check and request.cancel_check():
+            return AdapterResult(False, error="任务已取消")
+        timeout = request.timeout if request.timeout else self.config.execution_timeout_sec
+        request = replace(request, timeout=float(timeout))
         providers = self.db.query(
             "SELECT * FROM providers WHERE capability = ? AND enabled = 1 ORDER BY sort_order ASC, id ASC",
             (capability,),
@@ -40,6 +45,8 @@ class Registry:
             return AdapterResult(False, error=f"没有可用于「{capability}」的能力提供方，请先在设置中添加")
         errors: list[str] = []
         for provider in providers:
+            if request.cancel_check and request.cancel_check():
+                return AdapterResult(False, error="任务已取消")
             adapter = self._build(provider)
             if adapter is None:
                 errors.append(f"{provider['name']}：未知适配器 {provider['adapter']}")
@@ -80,15 +87,19 @@ class Registry:
 
     def _log_execution(self, task_id, subtask_id, provider, key_row, attempt, result, latency_ms, request) -> None:
         try:
+            global_p = usage.global_pricing(self.db)
+            price_in, price_out = usage.provider_pricing(provider, global_p)
+            cost = usage.calc_cost(result.tokens_in, result.tokens_out, price_in, price_out)
             self.db.execute(
                 """INSERT INTO executions
                    (task_id, subtask_id, capability, provider_id, provider_name, api_key_id, attempt, status,
-                    latency_ms, tokens_in, tokens_out, request_summary, result_summary, error, started_at, finished_at)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                    latency_ms, tokens_in, tokens_out, cost, currency, request_summary, result_summary, error, started_at, finished_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (
                     task_id, subtask_id, provider.get("capability"), provider.get("id"), provider.get("name"),
                     key_row["id"] if key_row else None, attempt, "success" if result.ok else "failed",
                     latency_ms, int(result.tokens_in or 0), int(result.tokens_out or 0),
+                    cost, usage.CURRENCY,
                     truncate(request.prompt, 300),
                     truncate(result.text, 300) if result.ok else "",
                     None if result.ok else truncate(result.error, 500),

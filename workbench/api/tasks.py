@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from .http import ApiError, Request, Router
+from .http import ApiError, FileResponse, Request, Router
 
 if TYPE_CHECKING:  # 仅类型标注用，避免与 services 循环导入
     from ..services.engine import Workbench
@@ -37,7 +37,13 @@ def register(router: Router, wb: "Workbench") -> None:
     """把任务相关路由挂到路由表。"""
 
     def list_tasks(req: Request) -> dict:
-        return {"ok": True, "tasks": wb.list_tasks(int(req.query.get("limit", 100)))}
+        result = wb.search_tasks(
+            q=req.query.get("q") or "",
+            status=req.query.get("status") or "",
+            limit=int(req.query.get("limit", 100) or 100),
+            offset=int(req.query.get("offset", 0) or 0),
+        )
+        return {"ok": True, **result}
 
     def get_task(req: Request) -> dict:
         return {"ok": True, "task": _require_task(wb, req.params["task_id"])}
@@ -51,7 +57,10 @@ def register(router: Router, wb: "Workbench") -> None:
         return {"ok": True, "task": wb.task_detail(task["id"])}
 
     def approve(req: Request) -> dict:
-        return _done(wb, wb.approve(req.params["task_id"], req.body.get("opinion") or ""))
+        res = wb.approve(req.params["task_id"], req.body.get("opinion") or "")
+        out = _done(wb, res)
+        out["budget_blocked"] = bool(res.get("budget_blocked"))
+        return out
 
     def reject(req: Request) -> dict:
         return _done(wb, wb.reject(
@@ -69,6 +78,28 @@ def register(router: Router, wb: "Workbench") -> None:
     def cancel(req: Request) -> dict:
         return _done(wb, wb.cancel(req.params["task_id"], req.body.get("opinion") or ""))
 
+    def add_subtask(req: Request) -> dict:
+        detail = wb.add_subtask(req.params["task_id"], req.body or {})
+        return {"ok": True, "task": detail}
+
+    def update_subtask(req: Request) -> dict:
+        detail = wb.update_subtask(req.params["task_id"], req.params["subtask_id"], req.body or {})
+        return {"ok": True, "task": detail}
+
+    def delete_subtask(req: Request) -> dict:
+        detail = wb.delete_subtask(req.params["task_id"], req.params["subtask_id"])
+        return {"ok": True, "task": detail}
+
+    def retry_subtask(req: Request) -> dict:
+        detail = wb.retry_subtask(req.params["task_id"], req.params["subtask_id"])
+        return {"ok": True, "task": detail}
+
+    def report_markdown(req: Request) -> FileResponse:
+        task_id = req.params["task_id"]
+        text = wb.report_markdown(task_id)
+        name = f"report-{task_id}.md"
+        return FileResponse(name, text.encode("utf-8"), "text/markdown; charset=utf-8", filename_star=name)
+
     def unknown_action(req: Request) -> None:
         raise ApiError("未知操作", 404)
 
@@ -80,5 +111,10 @@ def register(router: Router, wb: "Workbench") -> None:
     router.post("/api/tasks/{task_id}/supplement", supplement)
     router.post("/api/tasks/{task_id}/intervene", intervene)
     router.post("/api/tasks/{task_id}/cancel", cancel)
+    router.get("/api/tasks/{task_id}/report.md", report_markdown)
+    router.post("/api/tasks/{task_id}/subtasks", add_subtask)
+    router.patch("/api/tasks/{task_id}/subtasks/{subtask_id}", update_subtask)
+    router.delete("/api/tasks/{task_id}/subtasks/{subtask_id}", delete_subtask)
+    router.post("/api/tasks/{task_id}/subtasks/{subtask_id}/retry", retry_subtask)
     # 兜底：/api/tasks/<id>/<未知动作> 给出明确提示（必须最后注册）
     router.post("/api/tasks/{task_id}/{action}", unknown_action)

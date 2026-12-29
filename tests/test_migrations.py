@@ -8,6 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
+import re
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -27,7 +28,12 @@ class MigrationTests(unittest.TestCase):
             conn.execute("PRAGMA journal_mode = WAL")
             schema = Path(dbmod.SCHEMA_PATH).read_text(encoding="utf-8")
             # 去掉新版本标记与 notifications 段，还原旧结构
-            schema = schema.replace("PRAGMA user_version = 1;", "")
+            schema = re.sub(r"PRAGMA user_version\s*=\s*\d+;", "", schema)
+            # 去掉 v2 新增的 executions.cost / currency 列
+            schema = "\n".join(
+                line for line in schema.splitlines()
+                if "cost            REAL" not in line and "currency        TEXT" not in line
+            )
             head, _, _tail = schema.partition("-- 11. 主动通知")
             conn.executescript(head)
             conn.execute(
@@ -79,7 +85,8 @@ class MigrationTests(unittest.TestCase):
         mig_dir = self.tmp / "migrations"
         mig_dir.mkdir()
         shutil.copy(Path(dbmod.MIGRATIONS_DIR) / "001_notifications.sql", mig_dir / "001_notifications.sql")
-        (mig_dir / "002_broken.sql").write_text(
+        shutil.copy(Path(dbmod.MIGRATIONS_DIR) / "002_execution_cost.sql", mig_dir / "002_execution_cost.sql")
+        (mig_dir / "003_broken.sql").write_text(
             "CREATE TABLE should_rollback (id INTEGER);\nTHIS IS NOT SQL;", encoding="utf-8"
         )
         path = self.tmp / "broken.db"
@@ -92,8 +99,8 @@ class MigrationTests(unittest.TestCase):
                 rolled = conn.execute(
                     "SELECT name FROM sqlite_master WHERE type='table' AND name='should_rollback'"
                 ).fetchone()
-            # 001 已提交到 1；002 失败回滚，不留半截表，版本停在 1
-            self.assertEqual(version, 1)
+            # 001/002 已提交到 2；003 失败回滚，不留半截表，版本停在 2
+            self.assertEqual(version, 2)
             self.assertIsNone(rolled)
 
 

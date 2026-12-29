@@ -196,11 +196,16 @@ class VaultAndKeyTests(unittest.TestCase):
         self.assertEqual(row2["total_requests"], 1)
         self.assertEqual(row2["total_tokens"], 100)
 
-    def test_llm_adapter_rejects_non_openai_protocol(self):
+    def test_llm_adapter_accepts_multiple_protocols_and_rejects_unknown(self):
         from workbench.adapters.base import AdapterRequest
         from workbench.adapters.llm import LLMAdapter
-        adapter = LLMAdapter({"base_url": "http://127.0.0.1:1/v1", "model": "m", "config_json": '{"protocol":"anthropic"}'})
-        ok, why = adapter.available()
+        for protocol in ("openai", "anthropic", "gemini", "openai_responses"):
+            adapter = LLMAdapter({"base_url": "http://127.0.0.1:1/v1", "model": "m",
+                                  "config_json": '{"protocol":"%s"}' % protocol})
+            ok, why = adapter.available()
+            self.assertTrue(ok, f"{protocol}: {why}")
+        bad = LLMAdapter({"base_url": "http://127.0.0.1:1/v1", "model": "m", "config_json": '{"protocol":"foo"}'})
+        ok, why = bad.available()
         self.assertFalse(ok)
         self.assertIn("openai", why)
 

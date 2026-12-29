@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 from ..domain.templates import DEFAULT_PRICING
+from ..services import usage
 from ..util import loads
 
 CAPABILITY_LABELS = {
@@ -17,7 +18,7 @@ CAPABILITY_LABELS = {
 
 
 def build_exec_plan(db, subtasks: list[dict]) -> dict:
-    pricing = loads(db.setting_get("pricing", None), None) or dict(DEFAULT_PRICING)
+    pricing = usage.global_pricing(db)
     est_in = int(pricing.get("est_tokens_in", 1200))
     est_out = int(pricing.get("est_tokens_out", 800))
     price_in = float(pricing.get("price_in_per_1k", 0.0))
@@ -29,14 +30,23 @@ def build_exec_plan(db, subtasks: list[dict]) -> dict:
     for idx, st in enumerate(subtasks):
         cap = st.get("capability") or "text"
         by_capability[cap] = by_capability.get(cap, 0) + 1
+        provider_name = ""
         if cap == "eda":
             tokens_in = tokens_out = 0
             cost = 0.0
             note = "本地工具能力，不消耗外部 Key；需要时由流程给出具体动作参数与回读校验"
         else:
-            tokens_in, tokens_out = est_in, est_out
-            cost = round(tokens_in / 1000 * price_in + tokens_out / 1000 * price_out, 4)
-            note = "按预估 token 估算"
+            provider = usage.first_provider_for(db, cap)
+            if provider:
+                provider_name = provider.get("name") or ""
+                p_in, p_out = usage.provider_pricing(provider, pricing)
+                tokens_in, tokens_out = usage.provider_estimates(provider, pricing)
+                cost = round(tokens_in / 1000 * p_in + tokens_out / 1000 * p_out, 4)
+                note = f"按提供方「{provider_name}」单价与预估 token 估算"
+            else:
+                tokens_in, tokens_out = est_in, est_out
+                cost = round(tokens_in / 1000 * price_in + tokens_out / 1000 * price_out, 4)
+                note = "按全局预估 token 估算（该能力暂无启用的提供方）"
         total_cost += cost
         items.append({
             "index": idx,
@@ -44,6 +54,7 @@ def build_exec_plan(db, subtasks: list[dict]) -> dict:
             "capability": cap,
             "capability_label": CAPABILITY_LABELS.get(cap, cap),
             "role": st.get("role"),
+            "provider": provider_name,
             "est_tokens_in": tokens_in,
             "est_tokens_out": tokens_out,
             "est_cost": cost,
@@ -56,6 +67,7 @@ def build_exec_plan(db, subtasks: list[dict]) -> dict:
         "total_est_cost": round(total_cost, 4),
         "currency": "元",
         "pricing": pricing,
+        "budget_limit": float(pricing.get("budget_limit_per_task", 0) or 0),
         "max_attempts": 3,
         "note": "预算为估算值；实际消耗以执行日志 executions 记录为准",
     }

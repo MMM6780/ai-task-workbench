@@ -17,7 +17,7 @@ import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, quote, urlparse
 
 from . import __version__
 from .api import ApiError, FileResponse, Router, build_router
@@ -111,7 +111,10 @@ def make_handler(wb: Workbench, router: Router | None = None):
                 self.send_response(status)
                 self.send_header("Content-Type", payload.content_type)
                 self.send_header("Content-Length", str(len(payload.content)))
-                self.send_header("Content-Disposition", f'attachment; filename="{payload.filename}"')
+                disposition = f'attachment; filename="{payload.filename}"'
+                if payload.filename_star:
+                    disposition += f"; filename*=UTF-8''{quote(payload.filename_star)}"
+                self.send_header("Content-Disposition", disposition)
                 self.send_header("Cache-Control", "no-store")
                 self.end_headers()
                 self.wfile.write(payload.content)
@@ -131,6 +134,9 @@ def make_handler(wb: Workbench, router: Router | None = None):
 
         def do_DELETE(self):
             return self._dispatch("DELETE")
+
+        def do_PATCH(self):
+            return self._dispatch("PATCH")
 
     return Handler
 

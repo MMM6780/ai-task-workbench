@@ -39,6 +39,7 @@ class FileResponse:
     filename: str
     content: bytes
     content_type: str = "application/octet-stream"
+    filename_star: str | None = None
 
 
 class ApiError(Exception):
@@ -75,6 +76,9 @@ class Router:
 
     def post(self, pattern: str, handler: Handler) -> None:
         self.add("POST", pattern, handler)
+
+    def patch(self, pattern: str, handler: Handler) -> None:
+        self.add("PATCH", pattern, handler)
 
     def delete(self, pattern: str, handler: Handler) -> None:
         self.add("DELETE", pattern, handler)

@@ -4,7 +4,7 @@
 
 PRAGMA foreign_keys = ON;
 -- 结构版本（新建库直接标记为最新；与 workbench/db/migrations/ 最大版本号保持一致）
-PRAGMA user_version = 1;
+PRAGMA user_version = 2;
 
 -- 1. 用户与角色
 CREATE TABLE IF NOT EXISTS users (
@@ -131,6 +131,8 @@ CREATE TABLE IF NOT EXISTS executions (
   latency_ms      INTEGER NOT NULL DEFAULT 0,
   tokens_in       INTEGER NOT NULL DEFAULT 0,
   tokens_out      INTEGER NOT NULL DEFAULT 0,
+  cost            REAL NOT NULL DEFAULT 0,    -- 本次调用实际费用（元，按调用时单价计算）
+  currency        TEXT NOT NULL DEFAULT '元',
   request_summary TEXT NOT NULL DEFAULT '',
   result_summary  TEXT NOT NULL DEFAULT '',
   error           TEXT,

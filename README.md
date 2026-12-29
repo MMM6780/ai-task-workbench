@@ -22,7 +22,7 @@ Windows 下可直接双击 `启动工作台.bat`。
 | `python -m workbench serve` | 启动本地 HTTP 服务与界面（默认 127.0.0.1:8765） |
 | `python -m workbench demo` | 命令行跑通一遍「提交→四级审批→执行→交付」闭环（本地兜底引擎） |
 | `python -m workbench stats` | 打印任务与调用统计 |
-| `python -m unittest discover -s tests` | 运行测试（41 项：核心闭环 19 项 + 接口层 8 项 + 通知 6 项 + 迁移 3 项 + 备份恢复 2 项 + 日志 3 项） |
+| `python -m unittest discover -s tests` | 运行测试（63 项：核心闭环 19 + 接口层 8 + 通知 6 + 迁移 3 + 备份恢复 2 + 日志 3 + 多协议 8 + 用量预算 4 + 任务操作 8 + 执行器健壮性 3） |
 
 常用参数：`--data-dir <目录>`（默认 `%LOCALAPPDATA%\AITaskWorkbench`，含 `workbench.db` 与 `master.key`）、`--host`、`--port`、`--no-browser`。
 
@@ -40,6 +40,7 @@ ai-task-workbench/
 │  │  ├─ system.py         系统：健康检查、设置、审计、统计、退出、界面前台状态
 │  │  ├─ notifications.py  通知：增量拉取、已读确认
 │  │  ├─ backup.py         备份与恢复：导出 zip、校验并导入恢复
+│  │  ├─ usage.py          用量与费用：按任务/提供方/Key/天汇总、CSV 导出
 │  │  └─ router.py         路由装配（build_router）
 │  ├─ desktop.py           桌面集成：日志、单实例、错误弹窗、系统通知弹窗、独立应用窗口
 │  ├─ db/
@@ -53,12 +54,13 @@ ai-task-workbench/
 │  ├─ adapters/
 │  │  ├─ base.py           适配器统一接口（任务只绑能力不绑厂商）
 │  │  ├─ builtin.py        本地兜底文本引擎（确定性输出，不耗 Key）
-│  │  ├─ llm.py            OpenAI 兼容协议模型适配器（标准库 urllib）
+│  │  ├─ llm.py            多协议模型适配器：OpenAI 兼容 / Anthropic Messages / Gemini / OpenAI Responses（标准库 urllib，支持流式与思考参数）
 │  │  ├─ eda.py            EDA 设计能力适配器（本机 easyeda CLI，无回读校验拒绝写入）
 │  │  └─ registry.py       能力注册表 + Key 池轮换 + 失败降级 + 执行日志
 │  ├─ services/
 │  │  ├─ engine.py         核心门面：提交、四关审批、驳回/补充/介入/取消、团队与密钥管理、通知触发
 │  │  ├─ notify.py         主动通知：落库、去重、广播给桌面端
+│  │  ├─ usage.py          用量与费用汇总（executions + 提供方/全局单价）
 │  │  ├─ backup.py         备份与恢复：数据库快照（剔除 api_keys）、导入校验、恢复前安全副本
 │  │  ├─ keypool.py        Key 池：轮询 + 权重 + 连续失败冷却
 │  │  ├─ audit.py          追加式审计日志
@@ -67,7 +69,7 @@ ai-task-workbench/
 │  │  ├─ intake.py         意图理解 → 需求规格书
 │  │  ├─ planner.py        任务拆解 → 子任务树（团队模板优先）
 │  │  ├─ exec_planner.py   执行计划与预算估算
-│  │  └─ executor.py       依赖拓扑排序、重试、上游产物交接
+│  │  └─ executor.py       依赖拓扑排序、重试、上游产物交接、断点续跑（已完成子任务不重跑）
 │  ├─ server.py            HTTP 服务薄壳：接路由、绑端口、启停服务
 │  ├─ ui/index.html        单文件内嵌界面（任务看板/审批中心/模型与密钥/团队编制/设置/审计）
 │  └─ __main__.py          CLI 入口
@@ -77,7 +79,11 @@ ai-task-workbench/
 │  ├─ test_notify.py       6 项通知测试（通知器/引擎推送/接口/前台状态）
 │  ├─ test_migrations.py   3 项迁移测试（新库/旧库升级+备份/失败回滚）
 │  ├─ test_backup.py       2 项备份恢复测试（导出→恢复闭环、坏包拒绝）
-│  └─ test_logging.py      3 项日志测试（轮转参数、级别环境变量）
+│  ├─ test_logging.py      3 项日志测试（轮转参数、级别环境变量）
+│  ├─ test_llm_protocols.py 8 项多协议适配测试
+│  ├─ test_usage_budget.py 4 项用量与预算测试
+│  ├─ test_task_ops.py     8 项任务操作测试（搜索分页/子任务增删改/重试/报告/超时/提供方编辑）
+│  └─ test_executor_resilience.py 3 项执行器幂等与依赖快照测试
 ├─ scripts/
 │  └─ build.ps1            一键构建：同步版本号 → 测试 → PyInstaller → icacls → 真实 exe 冒烟
 ├─ 接口文档.md             全部 REST 接口清单
@@ -139,10 +145,10 @@ intake → ①G1 提交确认 → planning → ②G2 方案审批 → exec_plann
 
 ## 已知边界
 
-- 仅支持 OpenAI 兼容协议的模型；anthropic/gemini 协议会明确提示暂不支持。
+- 模型协议支持 OpenAI 兼容（默认）、Anthropic Messages、Gemini generateContent、OpenAI Responses；由提供方 `config.protocol` 选择，`config.reasoning_effort` / `config.thinking_budget` 控制思考档位，`config.stream` 控制流式。
 - 服务器默认仅监听 127.0.0.1，无登录鉴权（单机自用定位）。
 - EDA 适配器需要本机已安装 easyeda-agent CLI 并启动 EasyEDA Pro 连接器；子任务需通过方案中的 `eda_args`/`verify_args` 提供具体动作。
-- 预算估算基于 token 单价设置，默认单价为 0；实际以 executions 记录为准。
+- 预算估算基于 token 单价设置（提供方 `config.price_in_per_1k` / `price_out_per_1k` 优先，回退全局 `pricing`），默认单价为 0；设置 `budget_limit_per_task` 后 G3 超预算会拦截并退回方案审批；实际以 executions 记录为准，可在「用量与费用」接口按任务/提供方/Key/天汇总并导出 CSV。
 
 ## 运行 exe（打包版）
 
