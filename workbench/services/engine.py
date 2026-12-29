@@ -1,0 +1,544 @@
+"""工作台核心门面：任务提交 → 四级审批 → 多 AI 协同执行 → 汇总交付。
+
+审批流状态机（见 domain/stages.py）：
+  intake → G1 提交确认 → planning → G2 方案审批 → exec_planning → G3 执行前确认
+  → executing → G4 结果验收 → summarizing → completed
+
+每个审批关支持：approve（通过）/ reject（指定回退目标）/ supplement（补充信息后重做本关前置）
+/ intervene（暂停/恢复）。审批关的开关来自 settings.approval_template，关闭时自动通过并记审计。
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from ..adapters.registry import Registry
+from ..config import AppConfig
+from ..db import Database
+from ..domain import stages as S
+from ..domain.templates import DEFAULT_APPROVAL_TEMPLATE, DEFAULT_PRICING
+from ..security.vault import Vault
+from ..util import dumps, loads, mask_secret, new_id, now_iso, truncate
+from . import audit, seed
+from .notify import KIND_APPROVAL, KIND_COMPLETED, KIND_ERROR, Notifier
+from ..orchestration import exec_planner, executor, intake, planner
+from ..adapters.base import AdapterRequest
+
+
+class Workbench:
+    def __init__(self, config: AppConfig | None = None):
+        self.config = config or AppConfig()
+        self.config.ensure_dirs()
+        self.db = Database(self.config.db_path)
+        self.db.init_schema()
+        self.vault = Vault(self.config.vault_key_path)
+        self.registry = Registry(self.db, self.config, self.vault)
+        seed.ensure_seed(self.db)
+        self._ensure_settings()
+        # 主动通知中心：到达审批关 / 任务完成 / 环节出错时写入并触发弹窗
+        self.notifier = Notifier(self.db)
+
+    # ------------------------------------------------------------------ 设置
+    def _ensure_settings(self):
+        if self.db.setting_get("approval_template", None) is None:
+            self.db.setting_set("approval_template", json.loads(json.dumps(DEFAULT_APPROVAL_TEMPLATE)))
+        if self.db.setting_get("pricing", None) is None:
+            self.db.setting_set("pricing", json.loads(json.dumps(DEFAULT_PRICING)))
+
+    def approval_template(self) -> dict:
+        return self.db.setting_get("approval_template", None) or json.loads(json.dumps(DEFAULT_APPROVAL_TEMPLATE))
+
+    def gate_enabled(self, stage: str) -> bool:
+        tmpl = self.approval_template()
+        return bool((tmpl.get("gates") or {}).get(stage, {}).get("enabled", True))
+
+    # ------------------------------------------------------------------ 任务查询
+    def get_task(self, task_id: str) -> dict | None:
+        task = self.db.query_one("SELECT * FROM tasks WHERE id = ?", (task_id,))
+        if not task:
+            return None
+        task["spec"] = loads(task.pop("spec_json", None), None)
+        task["plan"] = loads(task.pop("plan_json", None), None)
+        task["exec_plan"] = loads(task.pop("exec_plan_json", None), None)
+        task["report"] = loads(task.pop("report_json", None), None)
+        task["paused"] = bool(task["paused"])
+        task["stage_label"] = S.STAGE_LABELS.get(task["stage"], task["stage"] or "")
+        task["status_label"] = S.STATUS_LABELS.get(task["status"], task["status"])
+        task["progress"] = S.PROGRESS_STEP.get(task["stage"], 0)
+        gate = S.gate_for_stage(task["stage"])
+        task["gate"] = {"code": gate.code, "name": gate.name, "hint": gate.hint, "index": gate.index,
+                        "reject_targets": S.REJECT_TARGETS.get(task["stage"], [])} if gate else None
+        team = self.db.query_one("SELECT name FROM teams WHERE id = ?", (task["team_id"],)) if task.get("team_id") else None
+        task["team_name"] = team["name"] if team else ""
+        return task
+
+    def list_tasks(self, limit: int = 100) -> list[dict]:
+        rows = self.db.query(
+            "SELECT id, title, stage, status, paused, team_id, created_at, updated_at FROM tasks WHERE kind = 'requirement' ORDER BY created_at DESC, id DESC LIMIT ?",
+            (limit,),
+        )
+        out = []
+        for r in rows:
+            r["stage_label"] = S.STAGE_LABELS.get(r["stage"], r["stage"] or "")
+            r["status_label"] = S.STATUS_LABELS.get(r["status"], r["status"])
+            r["progress"] = S.PROGRESS_STEP.get(r["stage"], 0)
+            r["paused"] = bool(r["paused"])
+            out.append(r)
+        return out
+
+    def subtasks(self, task_id: str) -> list[dict]:
+        rows = self.db.query("SELECT * FROM tasks WHERE parent_id = ? AND kind = 'subtask' ORDER BY sort_order, id", (task_id,))
+        for r in rows:
+            r["depends_on"] = loads(r.pop("depends_on_json", None), []) or []
+        return rows
+
+    def task_detail(self, task_id: str) -> dict | None:
+        task = self.get_task(task_id)
+        if not task:
+            return None
+        task["subtasks"] = self.subtasks(task_id)
+        task["approvals"] = self.db.query("SELECT * FROM approvals WHERE task_id = ? ORDER BY id", (task_id,))
+        for a in task["approvals"]:
+            a["payload"] = loads(a.pop("payload_json", None), None)
+        task["executions"] = self.db.query("SELECT * FROM executions WHERE task_id = ? ORDER BY id DESC LIMIT 200", (task_id,))
+        task["audit"] = self.db.query(
+            "SELECT * FROM audit_log WHERE entity_type = 'task' AND entity_id = ? ORDER BY id DESC LIMIT 100", (task_id,)
+        )
+        return task
+
+    # ------------------------------------------------------------------ 提交
+    def submit(self, title: str, description: str, team_id: int | None = None, operator: str = "boss") -> dict:
+        title = (title or "").strip() or (description or "").strip()[:24] or "未命名需求"
+        now = now_iso()
+        task_id = new_id("task")
+        self.db.execute(
+            """INSERT INTO tasks (id, parent_id, kind, title, description, team_id, stage, status, paused, created_at, updated_at)
+               VALUES (?, NULL, 'requirement', ?, ?, ?, ?, ?, 0, ?, ?)""",
+            (task_id, title, description or "", team_id, S.STAGE_INTAKE, S.STATUS_RUNNING, now, now),
+        )
+        audit.log(self.db, operator, "submit", "task", task_id, {"title": title, "team_id": team_id})
+        self._drive(task_id)
+        return self.get_task(task_id)
+
+    # ------------------------------------------------------------------ 审批动作
+    def approve(self, task_id: str, opinion: str = "", operator: str = "boss") -> dict:
+        task = self._require(task_id)
+        stage = task["stage"]
+        if not S.is_gate(stage):
+            raise ValueError("当前阶段不是审批关，无法通过")
+        if task["paused"]:
+            raise ValueError("任务已暂停，请先恢复后再审批")
+        self._record_approval(task_id, stage, "approve", None, opinion, operator)
+        next_stage = S.NEXT_AFTER_APPROVE[stage]
+        self._set_task(task_id, stage=next_stage, status=S.STATUS_RUNNING, paused=0)
+        self._drive(task_id)
+        return self.get_task(task_id)
+
+    def reject(self, task_id: str, target: str, opinion: str = "", operator: str = "boss") -> dict:
+        task = self._require(task_id)
+        stage = task["stage"]
+        if not S.is_gate(stage):
+            raise ValueError("当前阶段不是审批关，无法驳回")
+        valid = {t["value"] for t in S.REJECT_TARGETS.get(stage, [])}
+        if target not in valid:
+            raise ValueError(f"驳回目标无效：{target}（可选：{'、'.join(sorted(valid)) or '无'}）")
+        self._record_approval(task_id, stage, "reject", target, opinion, operator)
+        new_stage = S.REJECT_TARGET_TO_STAGE[target]
+        self._set_task(task_id, stage=new_stage, status=S.STATUS_RUNNING, paused=0)
+        if opinion:
+            self._append_feedback(task_id, f"[驳回至{target}] {opinion}")
+        self._drive(task_id)
+        return self.get_task(task_id)
+
+    def supplement(self, task_id: str, opinion: str, operator: str = "boss") -> dict:
+        task = self._require(task_id)
+        stage = task["stage"]
+        if not S.is_gate(stage):
+            raise ValueError("当前阶段不是审批关，无法补充信息")
+        if not (opinion or "").strip():
+            raise ValueError("补充信息不能为空")
+        self._record_approval(task_id, stage, "supplement", None, opinion, operator)
+        self._append_feedback(task_id, f"[补充信息] {opinion.strip()}")
+        # 重做本关的前置阶段：G1→重做意图理解，G2→重做方案，G3→重做执行计划，G4→重做汇总
+        redo = {
+            S.STAGE_G1: S.STAGE_INTAKE,
+            S.STAGE_G2: S.STAGE_PLANNING,
+            S.STAGE_G3: S.STAGE_EXEC_PLANNING,
+            S.STAGE_G4: S.STAGE_SUMMARIZING,
+        }[stage]
+        self._set_task(task_id, stage=redo, status=S.STATUS_RUNNING, paused=0)
+        self._drive(task_id)
+        return self.get_task(task_id)
+
+    def intervene(self, task_id: str, action: str, operator: str = "boss") -> dict:
+        """人工介入：pause 暂停流水线 / resume 恢复继续。"""
+        task = self._require(task_id)
+        if task["stage"] in S.TERMINAL_STAGES:
+            raise ValueError("任务已结束，无法介入")
+        if action == "pause":
+            if task["stage"] in S.GATE_DEFS:
+                raise ValueError("任务正在等待审批，无需暂停；请直接审批或驳回")
+            self._set_task(task_id, status=S.STATUS_PAUSED, paused=1)
+            self._record_approval(task_id, task["stage"], "intervene", "pause", "", operator)
+        elif action == "resume":
+            if not task["paused"]:
+                raise ValueError("任务未处于暂停状态")
+            self._set_task(task_id, status=S.STATUS_RUNNING, paused=0)
+            self._record_approval(task_id, task["stage"], "resume", None, "", operator)
+            self._drive(task_id)
+        else:
+            raise ValueError("介入动作只能是 pause 或 resume")
+        audit.log(self.db, operator, f"intervene:{action}", "task", task_id, {"stage": task["stage"]})
+        return self.get_task(task_id)
+
+    def cancel(self, task_id: str, opinion: str = "", operator: str = "boss") -> dict:
+        task = self._require(task_id)
+        if task["stage"] in S.TERMINAL_STAGES:
+            raise ValueError("任务已结束，无法取消")
+        self._record_approval(task_id, task["stage"] or "none", "cancel", None, opinion, operator)
+        self._set_task(task_id, stage=S.STAGE_CANCELLED, status=S.STATUS_CANCELLED, paused=0)
+        audit.log(self.db, operator, "cancel", "task", task_id, {"opinion": opinion})
+        return self.get_task(task_id)
+
+    # ------------------------------------------------------------------ 驱动状态机
+    def _drive(self, task_id: str) -> None:
+        """推进任务直到抵达一个审批关或终态。"""
+        guard = 0
+        while True:
+            guard += 1
+            if guard > 60:
+                cur = self._require(task_id)
+                err = cur.get("error") or "状态机推进次数超限，可能存在循环"
+                self._set_task(task_id, status=S.STATUS_BLOCKED, error=err)
+                self._notify_blocked(task_id, err)
+                return
+            task = self._require(task_id)
+            if task["paused"] or task["stage"] in S.TERMINAL_STAGES:
+                return
+            stage = task["stage"]
+            if S.is_gate(stage):
+                if self.gate_enabled(stage):
+                    if task["status"] != S.STATUS_AWAITING:
+                        self._set_task(task_id, status=S.STATUS_AWAITING)
+                    # 到达审批关即主动推送（同一条未读通知由 Notifier 去重）
+                    self._notify_gate(task)
+                    return
+                # 审批关被关闭 → 自动通过并留痕
+                self._record_approval(task_id, stage, "auto_approve", None, "该审批关已关闭，自动通过", "system")
+                self._set_task(task_id, stage=S.NEXT_AFTER_APPROVE[stage], status=S.STATUS_RUNNING)
+                continue
+            try:
+                if stage == S.STAGE_INTAKE:
+                    self._do_intake(task)
+                elif stage == S.STAGE_PLANNING:
+                    self._do_planning(task)
+                elif stage == S.STAGE_EXEC_PLANNING:
+                    self._do_exec_planning(task)
+                elif stage == S.STAGE_EXECUTING:
+                    self._do_executing(task)
+                elif stage == S.STAGE_SUMMARIZING:
+                    self._do_summarizing(task)
+                else:
+                    raise RuntimeError(f"未知阶段：{stage}")
+            except Exception as exc:  # 单步失败 → 受阻，保留现场
+                self._set_task(task_id, status=S.STATUS_BLOCKED, error=f"{type(exc).__name__}：{exc}")
+                audit.log(self.db, "system", "stage_error", "task", task_id, {"stage": stage, "error": f"{type(exc).__name__}：{exc}"})
+                self._notify_blocked(task_id, f"{type(exc).__name__}：{exc}", stage=stage)
+                return
+
+    # ------------------------------------------------------------------ 各阶段处理
+    def _do_intake(self, task: dict):
+        spec, _res = intake.run_intake(self.registry, task, task.get("feedback") or "")
+        self._set_task(task["id"], spec_json=json.dumps(spec, ensure_ascii=False),
+                       stage=S.STAGE_G1, status=S.STATUS_AWAITING, error=None)
+        audit.log(self.db, "system", "intake_done", "task", task["id"], {"goal": truncate(spec.get("goal") or "", 120)})
+
+    def _do_planning(self, task: dict):
+        spec = task.get("spec") or {}
+        plan, _res = planner.run_plan(self.registry, self.db, task, spec, task.get("feedback") or "")
+        plan_json = json.dumps(plan, ensure_ascii=False)
+        self._set_task(task["id"], plan_json=plan_json, stage=S.STAGE_G2, status=S.STATUS_AWAITING, error=None)
+        # 子任务落库：depends_on 序号 → 子任务 id
+        self.db.execute("DELETE FROM tasks WHERE parent_id = ? AND kind = 'subtask'", (task["id"],))
+        ids: list[str] = []
+        now = now_iso()
+        for i, st in enumerate(plan.get("subtasks") or []):
+            sid = new_id("sub")
+            ids.append(sid)
+        for i, st in enumerate(plan.get("subtasks") or []):
+            dep_ids = [ids[d] for d in (st.get("depends_on") or []) if isinstance(d, int) and 0 <= d < len(ids) and d != i]
+            self.db.execute(
+                """INSERT INTO tasks (id, parent_id, kind, title, description, capability, assigned_role,
+                   depends_on_json, deliverable, acceptance, sort_order, status, created_at, updated_at)
+                   VALUES (?, ?, 'subtask', ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)""",
+                (ids[i], task["id"], st.get("title") or f"子任务 {i + 1}", st.get("description") or "",
+                 st.get("capability") or "text", st.get("role") or "",
+                 json.dumps(dep_ids, ensure_ascii=False), st.get("deliverable") or "", st.get("acceptance") or "",
+                 i, now, now),
+            )
+        audit.log(self.db, "system", "plan_done", "task", task["id"], {"subtask_count": len(plan.get("subtasks") or [])})
+
+    def _do_exec_planning(self, task: dict):
+        subtasks = self.subtasks(task["id"])
+        exec_plan = exec_planner.build_exec_plan(self.db, subtasks)
+        self._set_task(task["id"], exec_plan_json=json.dumps(exec_plan, ensure_ascii=False),
+                       stage=S.STAGE_G3, status=S.STATUS_AWAITING, error=None)
+        audit.log(self.db, "system", "exec_plan_done", "task", task["id"],
+                  {"total_est_cost": exec_plan.get("total_est_cost"), "subtasks": len(subtasks)})
+
+    def _do_executing(self, task: dict):
+        self._set_task(task["id"], status=S.STATUS_RUNNING, error=None)
+        outcome = executor.execute_task(self.registry, self.db, self.config, task)
+        if not outcome.get("ok"):
+            self._set_task(task["id"], status=S.STATUS_BLOCKED, error=outcome.get("error") or "执行失败")
+            return
+        self._set_task(task["id"], stage=S.STAGE_G4, status=S.STATUS_AWAITING, error=None)
+        audit.log(self.db, "system", "executing_done", "task", task["id"], {})
+
+    def _do_summarizing(self, task: dict):
+        subs = self.subtasks(task["id"])
+        items = [{"title": s["title"], "role": s.get("assigned_role"), "status": s["status"],
+                  "result": s.get("result_text") or ""} for s in subs]
+        meta = {"kind": "summarize", "goal": (task.get("spec") or {}).get("goal") or task.get("title"), "subtasks": items}
+        req = AdapterRequest(
+            capability="text",
+            prompt="请汇总以下子任务结果，给出交付说明：\n" + json.dumps(items, ensure_ascii=False),
+            meta=meta,
+            max_tokens=1200,
+        )
+        res = self.registry.run("text", req, task_id=task["id"])
+        summary_text = res.text if res.ok else "\n".join(f"- {it['title']}：{truncate(it['result'], 100)}" for it in items)
+
+        # 用量统计
+        row = self.db.query_one(
+            "SELECT COALESCE(SUM(tokens_in),0) AS tin, COALESCE(SUM(tokens_out),0) AS tout, COUNT(*) AS n FROM executions WHERE task_id = ?",
+            (task["id"],),
+        ) or {"tin": 0, "tout": 0, "n": 0}
+        pricing = self.db.setting_get("pricing", None) or DEFAULT_PRICING
+        cost = round(row["tin"] / 1000 * float(pricing.get("price_in_per_1k", 0)) + row["tout"] / 1000 * float(pricing.get("price_out_per_1k", 0)), 4)
+
+        report = {
+            "summary": summary_text,
+            "goal": meta["goal"],
+            "subtasks": [{"title": s["title"], "role": s.get("assigned_role"), "status": s["status"],
+                          "deliverable": s.get("deliverable"), "result": s.get("result_text") or ""} for s in subs],
+            "usage": {"attempts": row["n"], "tokens_in": row["tin"], "tokens_out": row["tout"], "est_cost": cost, "currency": "元"},
+            "generated_at": now_iso(),
+        }
+        self._set_task(task["id"], report_json=json.dumps(report, ensure_ascii=False))
+        # 若本次汇总是“④ 结果验收”补充信息后触发的重做，汇总完应回到 ④ 继续验收；否则正常完成
+        last = self.db.query_one("SELECT action, stage FROM approvals WHERE task_id = ? ORDER BY id DESC LIMIT 1", (task["id"],))
+        if last and last.get("action") == "supplement" and last.get("stage") == S.STAGE_G4:
+            self._set_task(task["id"], stage=S.STAGE_G4, status=S.STATUS_AWAITING, error=None)
+            audit.log(self.db, "system", "summary_redo", "task", task["id"], {"note": "补充信息后重新汇总，待再次验收"})
+            self._notify_gate(self._require(task["id"]))
+            return
+        self._set_task(task["id"], stage=S.STAGE_COMPLETED, status=S.STATUS_COMPLETED, error=None)
+        audit.log(self.db, "system", "completed", "task", task["id"], {"tokens_in": row["tin"], "tokens_out": row["tout"]})
+        self.notifier.push(
+            task["id"], KIND_COMPLETED, f"任务已完成：{truncate(task.get('title') or '', 40)}",
+            "AI 已完成全部环节并生成交付报告，请打开任务查看结果并归档。", "view",
+        )
+
+    # ------------------------------------------------------------------ 主动通知
+    def _task_title(self, task_id: str) -> str:
+        row = self.db.query_one("SELECT title FROM tasks WHERE id = ?", (task_id,)) or {}
+        return row.get("title") or ""
+
+    def _notify_blocked(self, task_id: str, error: str, stage: str | None = None) -> None:
+        """任务最终受阻（无法自动恢复）时推送「出现问题」通知。"""
+        title = self._task_title(task_id)
+        prefix = f"环节「{S.STAGE_LABELS.get(stage, stage)}」出错：" if stage else ""
+        self.notifier.push(
+            task_id, KIND_ERROR, f"任务出现问题：{truncate(title or '', 40)}",
+            f"{prefix}{error}\n\n请打开任务查看详情：可补充信息或驳回重试；若为模型 / 密钥问题，请到「设置」检查提供方与密钥。",
+            "fix",
+        )
+
+    def _notify_gate(self, task: dict) -> None:
+        """到达审批关：把 AI 的请求 / 问题主动推送给用户。"""
+        gate = S.gate_for_stage(task.get("stage"))
+        if not gate:
+            return
+        title = truncate(task.get("title") or "", 40)
+        lines: list[str] = []
+        if gate.code == "g1":
+            spec = loads(task.get("spec_json"), {}) or {}
+            if spec.get("restatement"):
+                lines.append("AI 对需求的理解：\n" + str(spec["restatement"]))
+            elif spec.get("goal"):
+                lines.append("AI 理解的目标：" + str(spec["goal"]))
+            questions = [str(q).strip() for q in (spec.get("open_questions") or []) if str(q).strip()]
+            if questions:
+                lines.append("需要你确认的问题：\n" + "\n".join(f"· {q}" for q in questions))
+            lines.append("请打开任务审批：确认理解无误（通过），或补充信息 / 驳回。")
+        elif gate.code == "g2":
+            plan = loads(task.get("plan_json"), {}) or {}
+            if plan.get("summary"):
+                lines.append("方案说明：" + str(plan["summary"]))
+            lines.append(f"共拆解 {len(plan.get('subtasks') or [])} 个子任务，请审批方案（可补充信息 / 驳回重做）。")
+        elif gate.code == "g3":
+            ep = loads(task.get("exec_plan_json"), {}) or {}
+            lines.append(
+                f"执行计划已生成：{len(ep.get('subtasks') or [])} 个子任务，"
+                f"预估成本约 {ep.get('total_est_cost', 0)} 元。"
+            )
+            lines.append("请确认是否开始执行（通过 / 驳回 / 补充信息）。")
+        else:  # g4
+            lines.append("全部子任务已执行完成，请对照验收标准检查结果并决定是否通过。")
+        self.notifier.push(
+            task.get("id"), KIND_APPROVAL, f"请审批 {gate.index}：{gate.name} · {title}",
+            "\n".join(lines), "approve",
+        )
+
+    # ------------------------------------------------------------------ 内部工具
+    def _require(self, task_id: str) -> dict:
+        task = self.db.query_one("SELECT * FROM tasks WHERE id = ?", (task_id,))
+        if not task:
+            raise LookupError(f"任务不存在：{task_id}")
+        return task
+
+    def _set_task(self, task_id: str, **fields) -> None:
+        if not fields:
+            return
+        fields["updated_at"] = now_iso()
+        cols = ", ".join(f"{k} = ?" for k in fields)
+        self.db.execute(f"UPDATE tasks SET {cols} WHERE id = ?", (*fields.values(), task_id))
+
+    def _append_feedback(self, task_id: str, text: str) -> None:
+        task = self._require(task_id)
+        merged = ((task.get("feedback") or "") + "\n" + text).strip()
+        self._set_task(task_id, feedback=merged[:4000])
+
+    def _record_approval(self, task_id: str, stage: str, action: str, target: str | None, opinion: str, operator: str) -> None:
+        gate = S.gate_code(stage) or stage
+        self.db.execute(
+            """INSERT INTO approvals (task_id, gate, stage, action, target, opinion, operator, payload_json, created_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (task_id, gate, stage, action, target, opinion or "", operator, None, now_iso()),
+        )
+        audit.log(self.db, operator, f"approval:{action}", "task", task_id,
+                  {"gate": gate, "stage": stage, "target": target, "opinion": truncate(opinion or "", 200)})
+
+    # ------------------------------------------------------------------ 团队与配置
+    def list_teams(self) -> list[dict]:
+        teams = self.db.query("SELECT * FROM teams ORDER BY id")
+        for t in teams:
+            t["roles"] = self.db.query("SELECT * FROM team_roles WHERE team_id = ? ORDER BY sort_order, id", (t["id"],))
+            for r in t["roles"]:
+                r["input_artifacts"] = loads(r.pop("input_artifacts_json", None), []) or []
+                r["output_artifacts"] = loads(r.pop("output_artifacts_json", None), []) or []
+                r["tools"] = loads(r.pop("tools_json", None), []) or []
+        return teams
+
+    def create_team(self, name: str, description: str = "", roles: list[dict] | None = None) -> int:
+        if not (name or "").strip():
+            raise ValueError("团队名称不能为空")
+        if self.db.query_one("SELECT id FROM teams WHERE name = ?", (name.strip(),)):
+            raise ValueError("同名团队已存在")
+        team_id = self.db.execute("INSERT INTO teams (name, description, is_builtin, created_at) VALUES (?, ?, 0, ?)",
+                                  (name.strip(), description or "", now_iso()))
+        for i, role in enumerate(roles or []):
+            self._insert_role(team_id, role, i)
+        audit.log(self.db, "boss", "create_team", "team", str(team_id), {"name": name})
+        return team_id
+
+    def add_team_role(self, team_id: int, role: dict) -> int:
+        count = len(self.db.query("SELECT id FROM team_roles WHERE team_id = ?", (team_id,)))
+        rid = self._insert_role(team_id, role, count)
+        audit.log(self.db, "boss", "add_role", "team", str(team_id), {"role": role.get("name")})
+        return rid
+
+    def _insert_role(self, team_id: int, role: dict, order: int) -> int:
+        return self.db.execute(
+            """INSERT INTO team_roles (team_id, role_key, name, duty, capability, prompt, tools_json,
+               input_artifacts_json, output_artifacts_json, sort_order)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (team_id, role.get("role_key") or f"role_{order}", role.get("name") or f"角色 {order + 1}",
+             role.get("duty") or "", role.get("capability") or "text", role.get("prompt") or "",
+             json.dumps(role.get("tools") or [], ensure_ascii=False),
+             json.dumps(role.get("input_artifacts") or [], ensure_ascii=False),
+             json.dumps(role.get("output_artifacts") or [], ensure_ascii=False), order),
+        )
+
+    # ------------------------------------------------------------------ 提供方与密钥
+    def list_providers(self) -> list[dict]:
+        rows = self.db.query("SELECT * FROM providers ORDER BY capability, sort_order, id")
+        for r in rows:
+            r["config"] = loads(r.pop("config_json", None), {}) or {}
+            r["key_count"] = (self.db.query_one("SELECT COUNT(*) AS n FROM api_keys WHERE provider_id = ?", (r["id"],)) or {"n": 0})["n"]
+        return rows
+
+    def add_provider(self, name: str, capability: str, adapter: str, base_url: str | None = None,
+                     model: str | None = None, config: dict | None = None, needs_key: bool | None = None,
+                     sort_order: int = 50) -> int:
+        if not (name or "").strip():
+            raise ValueError("提供方名称不能为空")
+        if adapter not in ("builtin", "llm", "eda"):
+            raise ValueError("适配器只能是 builtin / llm / eda")
+        if needs_key is None:
+            needs_key = adapter == "llm"
+        pid = self.db.execute(
+            """INSERT INTO providers (name, capability, adapter, base_url, model, config_json, needs_key, enabled, sort_order, created_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)""",
+            (name.strip(), capability or "text", adapter, base_url, model,
+             json.dumps(config or {}, ensure_ascii=False), 1 if needs_key else 0, int(sort_order), now_iso()),
+        )
+        audit.log(self.db, "boss", "add_provider", "provider", str(pid), {"name": name, "capability": capability})
+        return pid
+
+    def toggle_provider(self, provider_id: int, enabled: bool) -> None:
+        self.db.execute("UPDATE providers SET enabled = ? WHERE id = ?", (1 if enabled else 0, provider_id))
+
+    def delete_provider(self, provider_id: int) -> None:
+        self.db.execute("DELETE FROM providers WHERE id = ?", (provider_id,))
+        audit.log(self.db, "boss", "delete_provider", "provider", str(provider_id), {})
+
+    def add_key(self, provider_id: int, label: str, secret: str, weight: int = 1) -> dict:
+        if not (secret or "").strip():
+            raise ValueError("密钥不能为空")
+        provider = self.db.query_one("SELECT id FROM providers WHERE id = ?", (provider_id,))
+        if not provider:
+            raise ValueError("提供方不存在")
+        ciphertext = self.vault.encrypt(secret.strip())
+        hint = mask_secret(secret.strip())
+        kid = self.db.execute(
+            """INSERT INTO api_keys (provider_id, label, ciphertext, hint, weight, status, created_at)
+               VALUES (?, ?, ?, ?, ?, 'active', ?)""",
+            (provider_id, (label or "默认").strip(), ciphertext, hint, max(1, int(weight or 1)), now_iso()),
+        )
+        audit.log(self.db, "boss", "add_key", "provider", str(provider_id), {"label": label, "hint": hint})
+        return {"id": kid, "label": label, "hint": hint}
+
+    def list_keys(self) -> list[dict]:
+        rows = self.db.query(
+            "SELECT k.id, k.provider_id, p.name AS provider_name, k.label, k.hint, k.weight, k.status, k.fail_count, k.cooldown_until, k.total_requests, k.total_tokens, k.last_used_at FROM api_keys k JOIN providers p ON p.id = k.provider_id ORDER BY k.id"
+        )
+        return rows
+
+    def delete_key(self, key_id: int) -> None:
+        self.db.execute("DELETE FROM api_keys WHERE id = ?", (key_id,))
+        audit.log(self.db, "boss", "delete_key", "key", str(key_id), {})
+
+    def re_enable_key(self, key_id: int) -> None:
+        self.db.execute("UPDATE api_keys SET status = 'active', fail_count = 0, cooldown_until = NULL WHERE id = ?", (key_id,))
+        audit.log(self.db, "boss", "resume_key", "key", str(key_id), {})
+
+    # ------------------------------------------------------------------ 统计
+    def stats(self) -> dict:
+        tasks = self.db.query_one("SELECT COUNT(*) AS n FROM tasks WHERE kind = 'requirement'") or {"n": 0}
+        done = self.db.query_one("SELECT COUNT(*) AS n FROM tasks WHERE kind = 'requirement' AND stage = 'completed'") or {"n": 0}
+        waiting = self.db.query_one("SELECT COUNT(*) AS n FROM tasks WHERE kind = 'requirement' AND status = 'awaiting_approval'") or {"n": 0}
+        ex = self.db.query_one(
+            "SELECT COUNT(*) AS n, COALESCE(SUM(tokens_in),0) AS tin, COALESCE(SUM(tokens_out),0) AS tout FROM executions"
+        ) or {"n": 0, "tin": 0, "tout": 0}
+        fail = self.db.query_one("SELECT COUNT(*) AS n FROM executions WHERE status = 'failed'") or {"n": 0}
+        return {
+            "tasks_total": tasks["n"],
+            "tasks_completed": done["n"],
+            "tasks_waiting": waiting["n"],
+            "executions_total": ex["n"],
+            "executions_failed": fail["n"],
+            "tokens_in": ex["tin"],
+            "tokens_out": ex["tout"],
+        }

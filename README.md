@@ -1,0 +1,156 @@
+# AI 任务工作台（ai-task-workbench）
+
+面向非技术用户（Boss 视角）的本地「AI 员工管理平台」：
+**自然语言提需求 → 四级审批 → 多 AI 协同执行 → 汇总结果交差。**
+
+对应框架设计稿：`../ai-task-workbench-框架设计.md`；界面与模型配置参考：`../书童-界面与AI配置结构参考.md`。
+
+## 快速开始
+
+```bash
+cd ai-task-workbench
+pip install -e .            # 仅依赖 cryptography（已安装可跳过）
+python -m workbench serve   # 启动后打开 http://127.0.0.1:8765
+```
+
+Windows 下可直接双击 `启动工作台.bat`。
+
+其他命令：
+
+| 命令 | 作用 |
+|---|---|
+| `python -m workbench serve` | 启动本地 HTTP 服务与界面（默认 127.0.0.1:8765） |
+| `python -m workbench demo` | 命令行跑通一遍「提交→四级审批→执行→交付」闭环（本地兜底引擎） |
+| `python -m workbench stats` | 打印任务与调用统计 |
+| `python -m unittest discover -s tests` | 运行测试（32 项：核心闭环 19 项 + 接口层 7 项 + 通知 6 项） |
+
+常用参数：`--data-dir <目录>`（默认 `%LOCALAPPDATA%\AITaskWorkbench`，含 `workbench.db` 与 `master.key`）、`--host`、`--port`、`--no-browser`。
+
+## 目录结构
+
+```
+ai-task-workbench/
+├─ workbench/
+│  ├─ config.py            运行配置（数据目录、重试、超时、EDA 可执行文件；字段按用途分组并带注释）
+│  ├─ util.py              ID / 时间 / JSON / 脱敏
+│  ├─ api/                 接口层（REST 路由，每个资源一个文件）
+│  │  ├─ http.py           路由表 Router、Request/Response、ApiError
+│  │  ├─ tasks.py          任务：列表/详情/提交/审批/驳回/补充/暂停恢复/取消
+│  │  ├─ catalog.py        目录：团队、模型提供方、API 密钥
+│  │  ├─ system.py         系统：健康检查、设置、审计、统计、退出、界面前台状态
+│  │  ├─ notifications.py  通知：增量拉取、已读确认
+│  │  └─ router.py         路由装配（build_router）
+│  ├─ desktop.py           桌面集成：日志、单实例、错误弹窗、系统通知弹窗、独立应用窗口
+│  ├─ db/
+│  │  ├─ schema.sql        9 张核心表 + audit_log（触发器禁止改删）
+│  │  └─ database.py       SQLite 访问层（WAL、BEGIN IMMEDIATE）
+│  ├─ domain/
+│  │  ├─ stages.py         四级审批状态机：阶段、关卡、驳回目标
+│  │  └─ templates.py      默认审批模板与预算估算
+│  ├─ security/vault.py    AES-256-GCM + Windows DPAPI 密钥保险库
+│  ├─ adapters/
+│  │  ├─ base.py           适配器统一接口（任务只绑能力不绑厂商）
+│  │  ├─ builtin.py        本地兜底文本引擎（确定性输出，不耗 Key）
+│  │  ├─ llm.py            OpenAI 兼容协议模型适配器（标准库 urllib）
+│  │  ├─ eda.py            EDA 设计能力适配器（本机 easyeda CLI，无回读校验拒绝写入）
+│  │  └─ registry.py       能力注册表 + Key 池轮换 + 失败降级 + 执行日志
+│  ├─ services/
+│  │  ├─ engine.py         核心门面：提交、四关审批、驳回/补充/介入/取消、团队与密钥管理、通知触发
+│  │  ├─ notify.py         主动通知：落库、去重、广播给桌面端
+│  │  ├─ keypool.py        Key 池：轮询 + 权重 + 连续失败冷却
+│  │  ├─ audit.py          追加式审计日志
+│  │  └─ seed.py           内置种子：EDA 设计团队（7 角色）+ 默认提供方
+│  ├─ orchestration/
+│  │  ├─ intake.py         意图理解 → 需求规格书
+│  │  ├─ planner.py        任务拆解 → 子任务树（团队模板优先）
+│  │  ├─ exec_planner.py   执行计划与预算估算
+│  │  └─ executor.py       依赖拓扑排序、重试、上游产物交接
+│  ├─ server.py            HTTP 服务薄壳：接路由、绑端口、启停服务
+│  ├─ ui/index.html        单文件内嵌界面（任务看板/审批中心/模型与密钥/团队编制/设置/审计）
+│  └─ __main__.py          CLI 入口
+├─ tests/
+│  ├─ test_workbench.py    19 项核心闭环测试
+│  ├─ test_api.py          7 项接口层测试（路由分发 + HTTP 往返）
+│  └─ test_notify.py       6 项通知测试（通知器/引擎推送/接口/前台状态）
+├─ 接口文档.md             全部 REST 接口清单
+├─ pyproject.toml
+├─ AI任务工作台.spec        PyInstaller 打包配置
+└─ 启动工作台.bat
+```
+
+## 接口一览
+
+完整请求/响应说明见 [接口文档.md](接口文档.md)。所有响应都是 JSON：成功 `{"ok": true, ...}`，失败 `{"ok": false, "error": "原因"}`（400 参数/状态错误，404 不存在）。
+
+## 核心机制
+
+### 四级审批状态机
+
+```
+intake → ①G1 提交确认 → planning → ②G2 方案审批 → exec_planning → ③G3 执行前确认
+       → executing → ④G4 结果验收 → summarizing → completed
+```
+
+每关四动作：`approve` 通过 / `reject` 指定回退节点 / `supplement` 补充信息重做本关前置 / `intervene` 暂停恢复。
+驳回目标受限合法集合（如 G4 可退 `executing`/`g3`/`g2`/`g1`）。审批关可在设置中关闭，关闭时自动通过并写审计。
+
+### 内置 EDA 设计团队（7 角色）
+
+需求监理 → 方案架构师 → 选型工程师 → 原理图工程师 → PCB 工程师 → 质量评审员 → 交付工程师。
+按产物交接、设计与评审分离、不核实不编造；团队是模板，可自建团队。
+
+### 能力适配与降级
+
+- `providers` 表按 `sort_order` 排序，一个能力可挂多个提供方；失败逐个降级。
+- LLM 适配器需配置 Key，走 Key 池轮换；失败 3 次冷却 5 分钟。
+- 本地兜底引擎排在最后，保证任何情况下闭环不空转。
+- EDA 写入类动作没有回读校验参数直接拒绝执行。
+
+### 主动通知
+
+- 引擎在三个时刻写入 `notifications` 表并推送：到达审批关（需要老板审批）、任务完成、任务最终受阻/出错（含模型服务异常、循环保护、子任务不可重试失败）。
+- 界面每 3 秒轮询 `/api/notifications`，有新通知就弹窗（审批通知带「去审批」，完成通知带「查看结果」，出错通知带「去处理」）；未读数显示在标签页标题上。
+- 窗口不在前台时，桌面端按通知再弹一次系统通知（前台时只弹界面内通知，不打扰）。通知可单条已读或全部已读（`POST /api/notifications/ack`）。
+
+### 安全
+
+- API Key AES-256-GCM 加密入库，主密钥在 Windows 上用当前账户 DPAPI 包裹（`data/master.key`）。
+- 界面只显示尾 4 位；列表接口不返回密文或明文。
+- 审计日志追加式，触发器拒绝 UPDATE/DELETE。
+
+## 已知边界
+
+- 仅支持 OpenAI 兼容协议的模型；anthropic/gemini 协议会明确提示暂不支持。
+- 服务器默认仅监听 127.0.0.1，无登录鉴权（单机自用定位）。
+- EDA 适配器需要本机已安装 easyeda-agent CLI 并启动 EasyEDA Pro 连接器；子任务需通过方案中的 `eda_args`/`verify_args` 提供具体动作。
+- 预算估算基于 token 单价设置，默认单价为 0；实际以 executions 记录为准。
+
+## 运行 exe（打包版）
+
+产物在 `C:\Users\qweQW\Desktop\工作台项目\AI任务工作台\`，整个目录一起拷走即可：
+
+```
+AI任务工作台\
+├─ AI任务工作台.exe
+└─ _internal\
+```
+
+- 注意：`ai-task-workbench\build\` 是 PyInstaller 的中间缓存目录，里面的 exe 缺少 `_internal`，双击会报"找不到 python313.dll"，不要运行它；要运行的只有上面这个目录里的 exe。
+- 双击 `AI任务工作台.exe`：启动本地服务，并以独立应用窗口打开界面（无地址栏、无标签页；基于本机 Edge/Chrome 的 `--app` 模式，窗口配置存于数据目录的 `app-window\`，找不到 Chromium 浏览器时退回默认浏览器）。地址 `http://127.0.0.1:8765`，被占自动顺延，最多试到 8784，无控制台黑框。
+- 重复双击：不会启动第二个服务（单实例互斥量），只会重新打开已有实例的窗口。
+- 端口全被占 / 数据目录不可写：弹出中文提示框说明原因，不会静默闪退。
+- 数据目录：`%LOCALAPPDATA%\AITaskWorkbench\`（`workbench.db`、`port.txt`、`logs\workbench.log`、`app-window\`；`master.key` 在首次保存模型密钥时生成）。可用环境变量 `WORKBENCH_DATA_DIR` 覆盖。
+- 退出：关闭应用窗口即退出程序；也可点击界面左下角「退出程序」→ 确认。重启后任务、审批记录、审计日志保留。
+- 若把目录复制到带"低完整性标签（Low Mandatory Level）"的位置（本工作台项目目录即如此，复制出的文件会继承），exe 无权写数据目录，会弹「服务启动失败：unable to open database file」。复制后执行一次：
+  `icacls "C:\Users\qweQW\Desktop\工作台项目\AI任务工作台" /setintegritylevel "(OI)(CI)Medium" /T /C`
+- 命令行参数仍可用：`AI任务工作台.exe --port 8903 --no-browser --data-dir D:\xx`。
+
+### 重新构建
+
+```bash
+cd "C:\Users\qweQW\Desktop\工作台项目\ai-task-workbench"
+python -m PyInstaller --noconfirm --clean --distpath "C:\Users\qweQW\Desktop\工作台项目" --workpath "C:\Users\qweQW\Desktop\工作台项目\ai-task-workbench\build" "AI任务工作台.spec"
+icacls "C:\Users\qweQW\Desktop\工作台项目\AI任务工作台" /setintegritylevel "(OI)(CI)Medium" /T /C
+```
+
+spec 已包含界面与 `schema.sql` 的资源声明、cryptography 全量收集、`console=False`、中文产物名与版本信息（`version_info.txt`）。

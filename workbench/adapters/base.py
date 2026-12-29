@@ -1,0 +1,41 @@
+"""能力适配器统一接口。
+
+任务只绑定“能力”（text / image / video / search / eda），不绑定厂商；
+每个厂商实现为一个适配器，由 Registry 按 providers 表顺序挑选、失败降级。
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+
+@dataclass
+class AdapterRequest:
+    capability: str
+    prompt: str
+    system: str = ""
+    meta: dict = field(default_factory=dict)
+    max_tokens: int = 2048
+    timeout: float = 60.0
+
+
+@dataclass
+class AdapterResult:
+    ok: bool
+    text: str = ""
+    error: str = ""
+    tokens_in: int = 0
+    tokens_out: int = 0
+
+
+class Adapter:
+    adapter_type = "base"
+    needs_key = False
+
+    def __init__(self, provider: dict):
+        self.provider = provider
+
+    def available(self) -> tuple[bool, str]:
+        return True, ""
+
+    def run(self, req: AdapterRequest, api_key: str | None = None) -> AdapterResult:  # noqa: ARG002
+        raise NotImplementedError

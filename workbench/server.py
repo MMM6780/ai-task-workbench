@@ -1,0 +1,199 @@
+"""HTTP 服务（仅标准库 http.server）：REST 接口 + 内嵌静态界面 + 服务生命周期。
+
+职责边界：
+- 接口路由全部在 ``workbench/api/``（任务 / 团队与密钥 / 系统）；
+- 桌面行为（日志、单实例、弹窗、独立应用窗口）在 ``workbench/desktop.py``；
+- 本文件只做三件事：把 Router 接到 BaseHTTPRequestHandler、绑定端口、启动与关闭服务。
+
+安全：默认只监听 127.0.0.1；本地无鉴权，故不绑定 0.0.0.0。
+"""
+from __future__ import annotations
+
+import json
+import logging
+import mimetypes
+import os
+import sys
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+from .api import ApiError, Router, build_router
+from .config import AppConfig, resource_path
+from . import desktop
+from .desktop import (
+    acquire_single_instance,
+    open_existing_window,
+    open_window,
+    port_file,
+    setup_logging,
+    show_error,
+)
+from .services.engine import Workbench
+
+STATIC_DIR = resource_path("workbench", "ui")
+
+#: 端口被占时最多顺延尝试的次数（8765 → 8784）
+PORT_TRIES = 20
+
+
+def make_handler(wb: Workbench, router: Router | None = None):
+    """生成 HTTP 请求处理类。
+
+    router 省略时按 wb 现建一份（此时 /api/shutdown 只返回响应、不关闭服务；
+    正常启动路径由 create_server 注入带关闭回调的 router）。
+    """
+    router = router or build_router(wb)
+
+    class Handler(BaseHTTPRequestHandler):
+        server_version = "AITaskWorkbench/0.1"
+
+        def log_message(self, fmt, *args):  # 安静模式：请求日志不刷屏
+            return
+
+        # ---------- 响应工具 ----------
+        def _json(self, data, status: int = 200):
+            body = json.dumps(data, ensure_ascii=False).encode("utf-8")
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def _error(self, message: str, status: int = 400):
+            self._json({"ok": False, "error": message}, status)
+
+        def _body(self) -> dict:
+            length = int(self.headers.get("Content-Length") or 0)
+            if length <= 0:
+                return {}
+            raw = self.rfile.read(min(length, 2_000_000))
+            try:
+                data = json.loads(raw.decode("utf-8"))
+                return data if isinstance(data, dict) else {}
+            except ValueError:
+                return {}
+
+        def _static(self, rel: str):
+            path = (STATIC_DIR / rel).resolve()
+            if not str(path).startswith(str(STATIC_DIR.resolve())) or not path.exists() or path.is_dir():
+                return self._json({"ok": False, "error": "not found"}, 404)
+            data = path.read_bytes()
+            ctype = mimetypes.guess_type(str(path))[0] or "application/octet-stream"
+            charset = "; charset=utf-8" if ctype.startswith("text/") or ctype == "application/javascript" else ""
+            self.send_response(200)
+            self.send_header("Content-Type", ctype + charset)
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        # ---------- 路由分发 ----------
+        def _dispatch(self, method: str):
+            parsed = urlparse(self.path)
+            query = {k: v[-1] for k, v in parse_qs(parsed.query).items()}
+            body = self._body() if method in ("POST", "PUT", "PATCH") else {}
+            try:
+                status, payload = router.dispatch(method, parsed.path, query, body)
+            except ApiError as exc:
+                return self._error(exc.message, exc.status)
+            except (ValueError, LookupError) as exc:  # 业务参数/查找错误 → 400
+                return self._error(str(exc), 400)
+            except Exception as exc:  # 其他异常 → 500
+                return self._error(f"{type(exc).__name__}：{exc}", 500)
+            return self._json(payload, status)
+
+        def do_GET(self):
+            path = urlparse(self.path).path
+            if path in ("/", "/index.html"):
+                return self._static("index.html")
+            if path.startswith("/static/"):
+                return self._static(path[len("/static/"):])
+            return self._dispatch("GET")
+
+        def do_POST(self):
+            return self._dispatch("POST")
+
+        def do_DELETE(self):
+            return self._dispatch("DELETE")
+
+    return Handler
+
+
+def create_server(config: AppConfig | None = None, wb: Workbench | None = None,
+                  port_tries: int = 1) -> ThreadingHTTPServer:
+    """创建 HTTP 服务。port_tries > 1 时，端口被占会自动往后找可用端口。"""
+    config = config or AppConfig()
+    wb = wb or Workbench(config)
+    last_exc: Exception | None = None
+    for port in range(config.port, config.port + max(1, port_tries)):
+        server: ThreadingHTTPServer | None = None
+
+        def _shutdown() -> None:
+            if server is not None:
+                server.shutdown()
+
+        router = build_router(wb, on_shutdown=_shutdown)
+        try:
+            server = ThreadingHTTPServer((config.host, port), make_handler(wb, router))
+        except OSError as exc:
+            last_exc = exc
+            continue
+        config.port = port
+        server.daemon_threads = True
+        server.workbench = wb  # type: ignore[attr-defined]
+        server.router = router  # type: ignore[attr-defined]
+        return server
+    raise last_exc or OSError("端口不可用")
+
+
+def _desktop_sink(note: dict) -> None:
+    """通知中心的桌面弹窗回调：界面正被用户看着时由页面内弹窗提示，否则弹系统窗口。"""
+    if desktop.PRESENCE.attended():
+        return
+    desktop.notify_popup(note.get("title") or "AI 任务工作台", note.get("message") or "")
+
+
+def run(config: AppConfig | None = None, open_browser: bool | None = None) -> None:
+    """启动服务并阻塞运行。打包环境默认以独立应用窗口打开界面，关窗即退出。"""
+    config = config or AppConfig()
+    try:
+        config.ensure_dirs()
+    except Exception as exc:
+        show_error(f"数据目录不可写：{config.data_dir}\n{type(exc).__name__}：{exc}")
+        return
+    setup_logging(config)
+    log = logging.getLogger("workbench")
+    if open_browser is None:
+        open_browser = bool(getattr(sys, "frozen", False))
+    if not acquire_single_instance():
+        open_existing_window(config)
+        return
+    try:
+        server = create_server(config, port_tries=PORT_TRIES)
+    except Exception as exc:
+        log.exception("服务启动失败")
+        show_error(
+            f"服务启动失败：{type(exc).__name__}：{exc}\n"
+            f"可能端口 {config.port}~{config.port + PORT_TRIES - 1} 都被占用，或数据目录不可写。"
+        )
+        return
+    server.workbench.notifier.add_sink(_desktop_sink)
+    url = f"http://{config.host}:{config.port}"
+    try:
+        port_file(config).write_text(str(config.port), encoding="utf-8")
+    except Exception:
+        pass
+    print(f"AI 任务工作台已启动：{url}")
+    print(f"数据目录：{config.data_dir}")
+    log.info("服务已启动：%s，数据目录：%s", url, config.data_dir)
+    if open_browser:
+        threading.Timer(0.8, lambda: open_window(config, url, on_close=server.shutdown)).start()
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\n正在关闭…")
+    finally:
+        server.server_close()
+        log.info("服务已关闭")
