@@ -175,6 +175,17 @@ def create_server(config: AppConfig | None = None, wb: Workbench | None = None,
     raise last_exc or OSError("端口不可用")
 
 
+def _data_dir_writable(path: Path) -> tuple[bool, str]:
+    """启动预检：数据目录能否真正创建/写入文件（SQLite 打不开多半是这里失败）。"""
+    probe = path / f".write-probe-{os.getpid()}.tmp"
+    try:
+        probe.write_text("ok", encoding="utf-8")
+        probe.unlink()
+        return True, ""
+    except OSError as exc:
+        return False, f"{type(exc).__name__}：{exc}"
+
+
 def _desktop_sink(note: dict) -> None:
     """通知中心的桌面弹窗回调：界面正被用户看着时由页面内弹窗提示，否则弹系统窗口。"""
     if desktop.PRESENCE.attended():
@@ -190,6 +201,18 @@ def run(config: AppConfig | None = None, open_browser: bool | None = None) -> No
     except Exception as exc:
         show_error(f"数据目录不可写：{config.data_dir}\n{type(exc).__name__}：{exc}")
         return
+    ok, why = _data_dir_writable(Path(config.data_dir))
+    if not ok:
+        app_dir = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path.cwd()
+        show_error(
+            f"数据目录不可写：{config.data_dir}\n{why}\n\n"
+            "常见原因：程序所在目录带有「低完整性标签（Low Mandatory Level）」（例如从低完整性位置复制而来），"
+            "系统会把从该目录启动的程序也降到低完整性，从而无权写入用户数据目录。\n\n"
+            "修复：在 PowerShell 执行一次（把程序目录整体设为 Medium 完整性级别）：\n"
+            f'icacls "{app_dir}" /setintegritylevel "(OI)(CI)Medium" /T /C\n'
+            "然后重新启动程序。"
+        )
+        return
     setup_logging(config)
     log = logging.getLogger("workbench")
     if open_browser is None:
@@ -201,9 +224,15 @@ def run(config: AppConfig | None = None, open_browser: bool | None = None) -> No
         server = create_server(config, port_tries=PORT_TRIES)
     except Exception as exc:
         log.exception("服务启动失败")
+        hint = ""
+        if "unable to open database" in str(exc).lower():
+            hint = (
+                "\n提示：数据库文件打不开，多为数据目录不可写（检查目录权限/完整性标签，"
+                "程序目录被标为 Low Mandatory Level 时需设为 Medium）。"
+            )
         show_error(
             f"服务启动失败：{type(exc).__name__}：{exc}\n"
-            f"可能端口 {config.port}~{config.port + PORT_TRIES - 1} 都被占用，或数据目录不可写。"
+            f"可能端口 {config.port}~{config.port + PORT_TRIES - 1} 都被占用，或数据目录不可写。{hint}"
         )
         return
     server.workbench.notifier.add_sink(_desktop_sink)

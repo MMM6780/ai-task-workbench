@@ -97,12 +97,41 @@ try {
     }
     Write-Host "产物：$appDir"
 
-    # 5) 完整性级别 Medium（允许普通权限进程加载）
+    # 5) 完整性级别 Medium：产物目录会继承父目录的标签（父目录是 Low 时，
+    #    从 exe 启动的进程也会被降到低完整性，写不了 %LOCALAPPDATA% 数据目录，
+    #    表现为启动弹「unable to open database file」）。直接调用 Win32 API 设置，
+    #    不依赖 icacls（部分受限环境里 icacls 不可用），子文件自动继承。
     if (-not $SkipIntegrity -and $env:OS -eq "Windows_NT") {
         Write-Step "设置目录完整性级别 Medium"
-        Invoke-Checked "icacls 设置完整性级别" {
-            icacls $appDir /setintegritylevel "(OI)(CI)Medium" /T /C /Q
+        $labelCode = @'
+using System;
+using System.Runtime.InteropServices;
+public static class WorkbenchIntegrity {
+    [DllImport("advapi32.dll", CharSet=CharSet.Unicode, SetLastError=true)]
+    static extern uint SetNamedSecurityInfoW(string pObjectName, int ObjectType, uint SecurityInfo, IntPtr psidOwner, IntPtr psidGroup, IntPtr pDacl, IntPtr pSacl);
+    [DllImport("advapi32.dll", CharSet=CharSet.Unicode, SetLastError=true)]
+    static extern bool ConvertStringSecurityDescriptorToSecurityDescriptorW(string sddl, uint rev, out IntPtr sd, out uint len);
+    [DllImport("advapi32.dll", SetLastError=true)]
+    static extern bool GetSecurityDescriptorSacl(IntPtr sd, out bool present, out IntPtr sacl, out bool defaulted);
+    [DllImport("kernel32.dll")]
+    static extern IntPtr LocalFree(IntPtr h);
+    public static uint SetMedium(string path) {
+        IntPtr sd; uint len;
+        if (!ConvertStringSecurityDescriptorToSecurityDescriptorW("S:(ML;OICI;NW;;;ME)", 1, out sd, out len)) return 0xFFFFFFFF;
+        IntPtr sacl; bool present; bool def;
+        GetSecurityDescriptorSacl(sd, out present, out sacl, out def);
+        uint rc = SetNamedSecurityInfoW(path, 1, 0x10, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, sacl);
+        LocalFree(sd);
+        return rc;
+    }
+}
+'@
+        if (-not ("WorkbenchIntegrity" -as [type])) {
+            Add-Type -TypeDefinition $labelCode -Language CSharp
         }
+        $rc = [WorkbenchIntegrity]::SetMedium($appDir)
+        if ($rc -ne 0) { throw "设置完整性级别失败（Win32 错误 $rc）" }
+        Write-Host "已将 $appDir 设为 Medium 完整性级别（子文件自动继承）" -ForegroundColor Green
     } else {
         Write-Host "已跳过完整性级别设置" -ForegroundColor Yellow
     }
