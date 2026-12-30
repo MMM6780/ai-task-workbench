@@ -29,10 +29,11 @@ class MigrationTests(unittest.TestCase):
             schema = Path(dbmod.SCHEMA_PATH).read_text(encoding="utf-8")
             # 去掉新版本标记与 notifications 段，还原旧结构
             schema = re.sub(r"PRAGMA user_version\s*=\s*\d+;", "", schema)
-            # 去掉 v2 新增的 executions.cost / currency 列
+            # 去掉 v2 新增的 executions.cost / currency 列与 v3 新增的 tasks.approval_template_json 列
             schema = "\n".join(
                 line for line in schema.splitlines()
                 if "cost            REAL" not in line and "currency        TEXT" not in line
+                and "approval_template_json" not in line
             )
             head, _, _tail = schema.partition("-- 11. 主动通知")
             conn.executescript(head)
@@ -86,7 +87,8 @@ class MigrationTests(unittest.TestCase):
         mig_dir.mkdir()
         shutil.copy(Path(dbmod.MIGRATIONS_DIR) / "001_notifications.sql", mig_dir / "001_notifications.sql")
         shutil.copy(Path(dbmod.MIGRATIONS_DIR) / "002_execution_cost.sql", mig_dir / "002_execution_cost.sql")
-        (mig_dir / "003_broken.sql").write_text(
+        shutil.copy(Path(dbmod.MIGRATIONS_DIR) / "003_task_approval_template.sql", mig_dir / "003_task_approval_template.sql")
+        (mig_dir / "004_broken.sql").write_text(
             "CREATE TABLE should_rollback (id INTEGER);\nTHIS IS NOT SQL;", encoding="utf-8"
         )
         path = self.tmp / "broken.db"
@@ -99,8 +101,8 @@ class MigrationTests(unittest.TestCase):
                 rolled = conn.execute(
                     "SELECT name FROM sqlite_master WHERE type='table' AND name='should_rollback'"
                 ).fetchone()
-            # 001/002 已提交到 2；003 失败回滚，不留半截表，版本停在 2
-            self.assertEqual(version, 2)
+            # 001–003 已提交到 3；004 失败回滚，不留半截表，版本停在 3
+            self.assertEqual(version, 3)
             self.assertIsNone(rolled)
 
 

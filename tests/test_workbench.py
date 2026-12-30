@@ -152,14 +152,14 @@ class TeamTests(unittest.TestCase):
 
     def test_create_custom_team(self):
         wb = make_wb()
-        tid = wb.create_team("调研团队", "做调研", [
+        tid = wb.create_team("自建测试团队", "做调研", [
             {"role_key": "researcher", "name": "调研员", "duty": "收集资料", "capability": "text"},
             {"role_key": "writer", "name": "撰稿员", "duty": "汇总成稿", "capability": "text"},
         ])
         team = [t for t in wb.list_teams() if t["id"] == tid][0]
         self.assertEqual(len(team["roles"]), 2)
         with self.assertRaises(ValueError):
-            wb.create_team("调研团队")
+            wb.create_team("自建测试团队")
 
 
 class VaultAndKeyTests(unittest.TestCase):

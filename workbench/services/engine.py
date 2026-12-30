@@ -54,8 +54,9 @@ class Workbench:
     def approval_template(self) -> dict:
         return self.db.setting_get("approval_template", None) or json.loads(json.dumps(DEFAULT_APPROVAL_TEMPLATE))
 
-    def gate_enabled(self, stage: str) -> bool:
-        tmpl = self.approval_template()
+    def gate_enabled(self, stage: str, task: dict | None = None) -> bool:
+        """该审批关是否开启。任务级审批模板（来自任务模板）优先于全局设置。"""
+        tmpl = loads((task or {}).get("approval_template_json"), None) or self.approval_template()
         return bool((tmpl.get("gates") or {}).get(stage, {}).get("enabled", True))
 
     # ------------------------------------------------------------------ 任务查询
@@ -67,6 +68,7 @@ class Workbench:
         task["plan"] = loads(task.pop("plan_json", None), None)
         task["exec_plan"] = loads(task.pop("exec_plan_json", None), None)
         task["report"] = loads(task.pop("report_json", None), None)
+        task["approval_template"] = loads(task.pop("approval_template_json", None), None)
         task["paused"] = bool(task["paused"])
         task["stage_label"] = S.STAGE_LABELS.get(task["stage"], task["stage"] or "")
         task["status_label"] = S.STATUS_LABELS.get(task["status"], task["status"])
@@ -137,14 +139,20 @@ class Workbench:
         return task
 
     # ------------------------------------------------------------------ 提交
-    def submit(self, title: str, description: str, team_id: int | None = None, operator: str = "boss") -> dict:
+    def submit(self, title: str, description: str, team_id: int | None = None, operator: str = "boss",
+               approval_template: dict | None = None) -> dict:
         title = (title or "").strip() or (description or "").strip()[:24] or "未命名需求"
         now = now_iso()
         task_id = new_id("task")
+        if approval_template is not None and not isinstance(approval_template, dict):
+            raise ValueError("审批模板必须是对象")
         self.db.execute(
-            """INSERT INTO tasks (id, parent_id, kind, title, description, team_id, stage, status, paused, created_at, updated_at)
-               VALUES (?, NULL, 'requirement', ?, ?, ?, ?, ?, 0, ?, ?)""",
-            (task_id, title, description or "", team_id, S.STAGE_INTAKE, S.STATUS_RUNNING, now, now),
+            """INSERT INTO tasks (id, parent_id, kind, title, description, team_id, stage, status, paused,
+               approval_template_json, created_at, updated_at)
+               VALUES (?, NULL, 'requirement', ?, ?, ?, ?, ?, 0, ?, ?, ?)""",
+            (task_id, title, description or "", team_id, S.STAGE_INTAKE, S.STATUS_RUNNING,
+             json.dumps(approval_template, ensure_ascii=False) if approval_template is not None else None,
+             now, now),
         )
         audit.log(self.db, operator, "submit", "task", task_id, {"title": title, "team_id": team_id})
         self._drive(task_id)
@@ -268,7 +276,7 @@ class Workbench:
                 return
             stage = task["stage"]
             if S.is_gate(stage):
-                if self.gate_enabled(stage):
+                if self.gate_enabled(stage, task):
                     if task["status"] != S.STATUS_AWAITING:
                         self._set_task(task_id, status=S.STATUS_AWAITING)
                     # 到达审批关即主动推送（同一条未读通知由 Notifier 去重）
@@ -594,7 +602,6 @@ class Workbench:
     def check_timeouts(self) -> int:
         """扫描待审批任务：超过该关超时分钟数且动作为 remind 时推送超时提醒。"""
         tmpl = self.approval_template()
-        gates = tmpl.get("gates") or {}
         now = datetime.fromisoformat(now_iso())
         rows = self.db.query(
             "SELECT * FROM tasks WHERE kind = 'requirement' AND status = ?", (S.STATUS_AWAITING,)
@@ -602,6 +609,8 @@ class Workbench:
         pushed = 0
         for task in rows:
             stage = task.get("stage")
+            task_tmpl = loads(task.get("approval_template_json"), None) or tmpl
+            gates = task_tmpl.get("gates") or {}
             cfg = gates.get(stage) or {}
             minutes = int(cfg.get("timeout_minutes") or 0)
             if minutes <= 0 or str(cfg.get("timeout_action") or "wait") != "remind":
@@ -750,6 +759,145 @@ class Workbench:
              json.dumps(role.get("input_artifacts") or [], ensure_ascii=False),
              json.dumps(role.get("output_artifacts") or [], ensure_ascii=False), order),
         )
+
+    def _require_team(self, team_id: int) -> dict:
+        team = self.db.query_one("SELECT * FROM teams WHERE id = ?", (team_id,))
+        if not team:
+            raise ValueError("团队不存在")
+        return team
+
+    def get_team(self, team_id: int) -> dict | None:
+        team = self.db.query_one("SELECT * FROM teams WHERE id = ?", (team_id,))
+        if not team:
+            return None
+        team["roles"] = self.db.query("SELECT * FROM team_roles WHERE team_id = ? ORDER BY sort_order, id", (team_id,))
+        for r in team["roles"]:
+            r["input_artifacts"] = loads(r.pop("input_artifacts_json", None), []) or []
+            r["output_artifacts"] = loads(r.pop("output_artifacts_json", None), []) or []
+            r["tools"] = loads(r.pop("tools_json", None), []) or []
+        return team
+
+    def update_team(self, team_id: int, data: dict) -> dict:
+        team = self._require_team(team_id)
+        name = (data.get("name") if data.get("name") is not None else team["name"] or "").strip()
+        if not name:
+            raise ValueError("团队名称不能为空")
+        if self.db.query_one("SELECT id FROM teams WHERE name = ? AND id != ?", (name, team_id)):
+            raise ValueError("同名团队已存在")
+        description = data.get("description") if data.get("description") is not None else team["description"]
+        self.db.execute("UPDATE teams SET name = ?, description = ? WHERE id = ?", (name, description or "", team_id))
+        audit.log(self.db, "boss", "update_team", "team", str(team_id), {"name": name})
+        return self.get_team(team_id)
+
+    def delete_team(self, team_id: int) -> None:
+        team = self._require_team(team_id)
+        if team.get("is_builtin"):
+            raise ValueError("内置团队不可删除，可复制为自定义团队后再修改")
+        self.db.execute("DELETE FROM teams WHERE id = ?", (team_id,))
+        # 任务模板里引用的团队一并清空
+        templates = self.list_task_templates()
+        changed = False
+        for t in templates:
+            if t.get("team_id") == team_id:
+                t["team_id"] = None
+                changed = True
+        if changed:
+            self.db.setting_set("task_templates", templates)
+        audit.log(self.db, "boss", "delete_team", "team", str(team_id), {"name": team["name"]})
+
+    def copy_team(self, team_id: int, new_name: str | None = None) -> int:
+        team = self._require_team(team_id)
+        base = (new_name or "").strip() or f"{team['name']}（副本）"
+        name = base
+        i = 2
+        while self.db.query_one("SELECT id FROM teams WHERE name = ?", (name,)):
+            name = f"{base}{i}"
+            i += 1
+        roles = [
+            {k: r.get(k) for k in ("role_key", "name", "duty", "capability", "prompt", "tools", "input_artifacts", "output_artifacts")}
+            for r in (self.get_team(team_id) or {}).get("roles", [])
+        ]
+        return self.create_team(name, team.get("description") or "", roles)
+
+    def update_team_role(self, team_id: int, role_id: int, data: dict) -> dict:
+        role = self.db.query_one("SELECT * FROM team_roles WHERE id = ? AND team_id = ?", (role_id, team_id))
+        if not role:
+            raise ValueError("角色不存在")
+        fields: dict = {}
+        for key in ("name", "duty", "capability", "prompt"):
+            if key in data and data[key] is not None:
+                fields[key] = str(data[key]).strip() if key in ("name", "capability") else str(data[key])
+        if "name" in fields and not fields["name"]:
+            raise ValueError("角色名称不能为空")
+        if data.get("role_key"):
+            rk = str(data["role_key"]).strip()
+            if self.db.query_one("SELECT id FROM team_roles WHERE team_id = ? AND role_key = ? AND id != ?", (team_id, rk, role_id)):
+                raise ValueError("角色标识已存在")
+            fields["role_key"] = rk
+        for key, col in (("tools", "tools_json"), ("input_artifacts", "input_artifacts_json"), ("output_artifacts", "output_artifacts_json")):
+            if key in data and data[key] is not None:
+                val = data[key]
+                if isinstance(val, str):
+                    sep = "," if key == "tools" else "\n"
+                    val = [s.strip() for s in val.replace("，", sep).replace("、", sep).split(sep) if s.strip()]
+                if not isinstance(val, list):
+                    raise ValueError(f"{key} 必须是列表")
+                fields[col] = json.dumps(val, ensure_ascii=False)
+        if fields:
+            sets = ", ".join(f"{k} = ?" for k in fields)
+            self.db.execute(f"UPDATE team_roles SET {sets} WHERE id = ? AND team_id = ?", [*fields.values(), role_id, team_id])
+        audit.log(self.db, "boss", "update_role", "team", str(team_id), {"role_id": role_id, "name": fields.get("name") or role["name"]})
+        return self.db.query_one("SELECT * FROM team_roles WHERE id = ?", (role_id,))
+
+    def delete_team_role(self, team_id: int, role_id: int) -> None:
+        role = self.db.query_one("SELECT id, name FROM team_roles WHERE id = ? AND team_id = ?", (role_id, team_id))
+        if not role:
+            raise ValueError("角色不存在")
+        self.db.execute("DELETE FROM team_roles WHERE id = ?", (role_id,))
+        audit.log(self.db, "boss", "delete_role", "team", str(team_id), {"role_id": role_id, "name": role["name"]})
+
+    # ------------------------------------------------------------------ 任务模板库
+    def list_task_templates(self) -> list[dict]:
+        items = self.db.setting_get("task_templates", []) or []
+        return [t for t in items if isinstance(t, dict)]
+
+    def save_task_template(self, data: dict) -> dict:
+        name = (data.get("name") or "").strip()
+        if not name:
+            raise ValueError("模板名称不能为空")
+        description = data.get("description") or ""
+        team_id = data.get("team_id")
+        team_id = int(team_id) if team_id not in (None, "", 0) else None
+        if team_id is not None and not self.db.query_one("SELECT id FROM teams WHERE id = ?", (team_id,)):
+            raise ValueError("默认团队不存在")
+        approval = data.get("approval_template")
+        if approval is not None and not isinstance(approval, dict):
+            raise ValueError("审批模板必须是对象")
+        items = self.list_task_templates()
+        tid = data.get("id")
+        now = now_iso()
+        if tid:
+            cur = next((t for t in items if t.get("id") == tid), None)
+            if not cur:
+                raise ValueError("模板不存在")
+            cur.update({"name": name, "description": description, "team_id": team_id,
+                        "approval_template": approval, "updated_at": now})
+            saved = cur
+        else:
+            saved = {"id": new_id("tpl"), "name": name, "description": description, "team_id": team_id,
+                     "approval_template": approval, "created_at": now, "updated_at": now}
+            items.append(saved)
+        self.db.setting_set("task_templates", items)
+        audit.log(self.db, "boss", "save_task_template", "template", str(saved["id"]), {"name": name})
+        return saved
+
+    def delete_task_template(self, template_id: str) -> None:
+        items = self.list_task_templates()
+        keep = [t for t in items if t.get("id") != template_id]
+        if len(keep) == len(items):
+            raise ValueError("模板不存在")
+        self.db.setting_set("task_templates", keep)
+        audit.log(self.db, "boss", "delete_task_template", "template", str(template_id), {})
 
     # ------------------------------------------------------------------ 提供方与密钥
     def list_providers(self) -> list[dict]:

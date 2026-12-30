@@ -4,6 +4,15 @@
 |---|---|---|---|
 | GET    | /api/teams | - | 团队列表（含角色） |
 | POST   | /api/teams | {name, description?, roles?} | 新建团队 |
+| GET    | /api/teams/{team_id} | - | 团队详情（含角色） |
+| PATCH  | /api/teams/{team_id} | {name?, description?} | 修改团队名称 / 说明 |
+| DELETE | /api/teams/{team_id} | - | 删除自定义团队（内置团队不可删） |
+| POST   | /api/teams/{team_id}/copy | {name?} | 复制团队为自定义模板 |
+| PATCH  | /api/teams/{team_id}/roles/{role_id} | {name?, duty?, capability?, prompt?, tools?, input_artifacts?, output_artifacts?} | 修改角色 |
+| DELETE | /api/teams/{team_id}/roles/{role_id} | - | 删除角色 |
+| GET    | /api/task-templates | - | 任务模板列表 |
+| POST   | /api/task-templates | {id?, name, description?, team_id?, approval_template?} | 新建 / 保存任务模板 |
+| DELETE | /api/task-templates/{template_id} | - | 删除任务模板 |
 | GET    | /api/providers | - | 提供方列表（不返回密钥） |
 | POST   | /api/providers | {name, capability, adapter, base_url?, model?, config?, needs_key?, sort_order?} | 新增提供方 |
 | PATCH  | /api/providers/{provider_id} | {name?, base_url?, model?, capability?, config?, enabled?} | 修改提供方（协议/单价/流式等） |
@@ -18,7 +27,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from .http import Request, Router
+from .http import ApiError, Request, Router
 
 if TYPE_CHECKING:
     from ..services.engine import Workbench
@@ -42,6 +51,44 @@ def register(router: Router, wb: "Workbench") -> None:
     def add_role(req: Request) -> dict:
         rid = wb.add_team_role(int(req.params["team_id"]), req.body or {})
         return {"ok": True, "id": rid}
+
+    def get_team(req: Request) -> dict:
+        team = wb.get_team(int(req.params["team_id"]))
+        if not team:
+            raise ApiError("团队不存在", 404)
+        return {"ok": True, "team": team}
+
+    def update_team(req: Request) -> dict:
+        team = wb.update_team(int(req.params["team_id"]), req.body or {})
+        return {"ok": True, "team": team}
+
+    def delete_team(req: Request) -> dict:
+        wb.delete_team(int(req.params["team_id"]))
+        return {"ok": True}
+
+    def copy_team(req: Request) -> dict:
+        tid = wb.copy_team(int(req.params["team_id"]), (req.body or {}).get("name"))
+        return {"ok": True, "id": tid, "team": wb.get_team(tid)}
+
+    def update_role(req: Request) -> dict:
+        role = wb.update_team_role(int(req.params["team_id"]), int(req.params["role_id"]), req.body or {})
+        return {"ok": True, "role": role}
+
+    def delete_role(req: Request) -> dict:
+        wb.delete_team_role(int(req.params["team_id"]), int(req.params["role_id"]))
+        return {"ok": True}
+
+    # ---------- 任务模板库 ----------
+    def list_task_templates(req: Request) -> dict:
+        return {"ok": True, "templates": wb.list_task_templates()}
+
+    def save_task_template(req: Request) -> dict:
+        tpl = wb.save_task_template(req.body or {})
+        return {"ok": True, "template": tpl}
+
+    def delete_task_template(req: Request) -> dict:
+        wb.delete_task_template(str(req.params["template_id"]))
+        return {"ok": True}
 
     # ---------- 提供方 ----------
     def list_providers(req: Request) -> dict:
@@ -95,7 +142,16 @@ def register(router: Router, wb: "Workbench") -> None:
 
     router.get("/api/teams", list_teams)
     router.post("/api/teams", create_team)
+    router.get("/api/teams/{team_id}", get_team)
+    router.patch("/api/teams/{team_id}", update_team)
+    router.delete("/api/teams/{team_id}", delete_team)
+    router.post("/api/teams/{team_id}/copy", copy_team)
     router.post("/api/teams/{team_id}/roles", add_role)
+    router.patch("/api/teams/{team_id}/roles/{role_id}", update_role)
+    router.delete("/api/teams/{team_id}/roles/{role_id}", delete_role)
+    router.get("/api/task-templates", list_task_templates)
+    router.post("/api/task-templates", save_task_template)
+    router.delete("/api/task-templates/{template_id}", delete_task_template)
     router.get("/api/providers", list_providers)
     router.post("/api/providers", add_provider)
     router.patch("/api/providers/{provider_id}", update_provider)

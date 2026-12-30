@@ -22,7 +22,7 @@ Windows 下可直接双击 `启动工作台.bat`。
 | `python -m workbench serve` | 启动本地 HTTP 服务与界面（默认 127.0.0.1:8765） |
 | `python -m workbench demo` | 命令行跑通一遍「提交→四级审批→执行→交付」闭环（本地兜底引擎） |
 | `python -m workbench stats` | 打印任务与调用统计 |
-| `python -m unittest discover -s tests` | 运行测试（63 项：核心闭环 19 + 接口层 8 + 通知 6 + 迁移 3 + 备份恢复 2 + 日志 3 + 多协议 8 + 用量预算 4 + 任务操作 8 + 执行器健壮性 3） |
+| `python -m unittest discover -s tests` | 运行测试（73 项：核心闭环 19 + 接口层 8 + 通知 6 + 迁移 4 + 备份恢复 2 + 日志 3 + 多协议 8 + 用量预算 4 + 任务操作 8 + 执行器健壮性 3 + 团队与模板 8） |
 
 常用参数：`--data-dir <目录>`（默认 `%LOCALAPPDATA%\AITaskWorkbench`，含 `workbench.db` 与 `master.key`）、`--host`、`--port`、`--no-browser`。
 
@@ -45,7 +45,7 @@ ai-task-workbench/
 │  ├─ desktop.py           桌面集成：日志、单实例、错误弹窗、系统通知弹窗、独立应用窗口
 │  ├─ db/
 │  │  ├─ schema.sql        9 张核心表 + audit_log（触发器禁止改删），顶部声明结构版本 user_version
-│  │  ├─ migrations/       结构迁移脚本（001_notifications.sql …，按版本号顺序执行）
+│  │  ├─ migrations/       结构迁移脚本（001_notifications.sql / 002_execution_cost.sql / 003_task_approval_template.sql，按版本号顺序执行）
 │  │  └─ database.py       SQLite 访问层（WAL、BEGIN IMMEDIATE、结构版本与迁移）
 │  ├─ domain/
 │  │  ├─ stages.py         四级审批状态机：阶段、关卡、驳回目标
@@ -64,7 +64,7 @@ ai-task-workbench/
 │  │  ├─ backup.py         备份与恢复：数据库快照（剔除 api_keys）、导入校验、恢复前安全副本
 │  │  ├─ keypool.py        Key 池：轮询 + 权重 + 连续失败冷却
 │  │  ├─ audit.py          追加式审计日志
-│  │  └─ seed.py           内置种子：EDA 设计团队（7 角色）+ 默认提供方
+│  │  └─ seed.py           内置种子：EDA 设计团队（7 角色）、调研 / 内容 / 数据分析团队（各 3 角色）+ 默认提供方
 │  ├─ orchestration/
 │  │  ├─ intake.py         意图理解 → 需求规格书
 │  │  ├─ planner.py        任务拆解 → 子任务树（团队模板优先）
@@ -77,13 +77,14 @@ ai-task-workbench/
 │  ├─ test_workbench.py    19 项核心闭环测试
 │  ├─ test_api.py          8 项接口层测试（路由分发 + HTTP 往返 + 备份接口）
 │  ├─ test_notify.py       6 项通知测试（通知器/引擎推送/接口/前台状态）
-│  ├─ test_migrations.py   3 项迁移测试（新库/旧库升级+备份/失败回滚）
+│  ├─ test_migrations.py   4 项迁移测试（新库/旧库升级+备份/失败回滚/版本起点）
 │  ├─ test_backup.py       2 项备份恢复测试（导出→恢复闭环、坏包拒绝）
 │  ├─ test_logging.py      3 项日志测试（轮转参数、级别环境变量）
 │  ├─ test_llm_protocols.py 8 项多协议适配测试
 │  ├─ test_usage_budget.py 4 项用量与预算测试
 │  ├─ test_task_ops.py     8 项任务操作测试（搜索分页/子任务增删改/重试/报告/超时/提供方编辑）
-│  └─ test_executor_resilience.py 3 项执行器幂等与依赖快照测试
+│  ├─ test_executor_resilience.py 3 项执行器幂等与依赖快照测试
+│  └─ test_teams_templates.py 8 项团队编辑、内置团队与任务模板测试
 ├─ scripts/
 │  └─ build.ps1            一键构建：同步版本号 → 测试 → PyInstaller → icacls → 真实 exe 冒烟
 ├─ 接口文档.md             全部 REST 接口清单
@@ -108,10 +109,16 @@ intake → ①G1 提交确认 → planning → ②G2 方案审批 → exec_plann
 每关四动作：`approve` 通过 / `reject` 指定回退节点 / `supplement` 补充信息重做本关前置 / `intervene` 暂停恢复。
 驳回目标受限合法集合（如 G4 可退 `executing`/`g3`/`g2`/`g1`）。审批关可在设置中关闭，关闭时自动通过并写审计。
 
-### 内置 EDA 设计团队（7 角色）
+### 内置团队与团队可视化编辑（Phase 2）
 
-需求监理 → 方案架构师 → 选型工程师 → 原理图工程师 → PCB 工程师 → 质量评审员 → 交付工程师。
-按产物交接、设计与评审分离、不核实不编造；团队是模板，可自建团队。
+- 内置 4 支团队：**EDA 设计团队**（需求监理 → 方案架构师 → 选型工程师 → 原理图工程师 → PCB 工程师 → 质量评审员 → 交付工程师，7 角色）、**调研团队**（检索员 → 归纳员 → 成稿员）、**内容团队**（选题策划 → 撰稿人 → 审校员）、**数据分析团队**（需求理解员 → 数据处理员 → 结论顾问）。
+- 团队页可新建、复制、改名改说明、删除自定义团队；角色可增删改（名称 / 能力 / 职责 / 提示词 / 可用工具 / 输入输出产物）。内置团队不可删除，可复制为自定义团队后修改，改动对之后新提交的任务拆解生效。
+- 按产物交接、设计与评审分离、不核实不编造。
+
+### 任务模板库
+
+- 模板 = 需求描述 + 默认团队（+ 可选默认审批模板），存于 settings 的 `task_templates`。
+- 任务看板提交页可选用模板自动填入需求与团队，也可把填好的需求「存为模板」；模板携带的审批模板对该任务生效，覆盖全局审批开关（全局设置不被改写）。
 
 ### 能力适配与降级
 

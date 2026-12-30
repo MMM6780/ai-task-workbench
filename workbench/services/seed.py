@@ -85,30 +85,139 @@ GENERIC_ROLES = [
     {"role_key": "executor", "name": "执行者", "duty": "按子任务说明完成内容产出", "capability": "text"},
 ]
 
+RESEARCH_TEAM = {
+    "name": "调研团队",
+    "description": "检索 → 归纳 → 成稿：把一个问题拆成事实检索、要点归纳与结构化报告。",
+    "roles": [
+        {
+            "role_key": "researcher",
+            "name": "检索员",
+            "duty": "围绕主题收集事实、来源与数据，标注出处；区分事实与推测",
+            "capability": "search",
+            "prompt": "你是检索员。列出需要查证的关键问题，逐条给出事实、来源与可信度；查不到的内容标注「未找到」，不得编造来源。输出：事实清单（含来源）。",
+            "input_artifacts": ["Boss 原始需求"],
+            "output_artifacts": ["事实清单（含来源）"],
+        },
+        {
+            "role_key": "synthesizer",
+            "name": "归纳员",
+            "duty": "把事实清单整理成要点、对比与结论，指出分歧与证据缺口",
+            "capability": "text",
+            "prompt": "你是归纳员。基于上游事实清单提炼要点、对比不同来源、给出结论；证据不足处必须标注「证据不足」。输出：要点归纳。",
+            "input_artifacts": ["事实清单（含来源）"],
+            "output_artifacts": ["要点归纳"],
+        },
+        {
+            "role_key": "writer",
+            "name": "成稿员",
+            "duty": "把要点归纳写成结构清晰、可直接交付的调研报告",
+            "capability": "text",
+            "prompt": "你是成稿员。依据要点归纳撰写调研报告：摘要、正文、结论与建议；所有引用保留来源。输出：调研报告。",
+            "input_artifacts": ["要点归纳", "事实清单（含来源）"],
+            "output_artifacts": ["调研报告"],
+        },
+    ],
+}
+
+CONTENT_TEAM = {
+    "name": "内容团队",
+    "description": "选题 → 撰稿 → 审校：把素材变成可发布的文章、脚本或文案。",
+    "roles": [
+        {
+            "role_key": "topic_planner",
+            "name": "选题策划",
+            "duty": "确定目标读者、核心观点、切入点与内容结构大纲",
+            "capability": "text",
+            "prompt": "你是选题策划。明确目标读者、核心观点与差异化角度，给出内容大纲与各段要点。输出：选题与大纲。",
+            "input_artifacts": ["Boss 原始需求"],
+            "output_artifacts": ["选题与大纲"],
+        },
+        {
+            "role_key": "copywriter",
+            "name": "撰稿人",
+            "duty": "按大纲写成完整初稿，语言风格与受众匹配",
+            "capability": "text",
+            "prompt": "你是撰稿人。严格按大纲写成完整初稿，标题、开头、正文、结尾齐全；不得留空或写「待补充」。输出：内容初稿。",
+            "input_artifacts": ["选题与大纲"],
+            "output_artifacts": ["内容初稿"],
+        },
+        {
+            "role_key": "proofreader",
+            "name": "审校员",
+            "duty": "独立校对事实、逻辑、措辞与合规风险，给出修改后定稿",
+            "capability": "text",
+            "prompt": "你是独立审校员。逐段核对事实、逻辑与措辞，列出修改点并输出审校后的定稿；涉及承诺、数据、绝对化用语要特别标注。输出：审校意见 + 定稿。",
+            "input_artifacts": ["内容初稿", "选题与大纲"],
+            "output_artifacts": ["审校意见", "定稿"],
+        },
+    ],
+}
+
+DATA_TEAM = {
+    "name": "数据分析团队",
+    "description": "理解 → 处理 → 结论：把业务问题转化为可验证的数据结论与建议。",
+    "roles": [
+        {
+            "role_key": "data_analyst",
+            "name": "需求理解员",
+            "duty": "把业务问题转成可量化的分析问题、指标口径与数据需求",
+            "capability": "text",
+            "prompt": "你是数据分析需求理解员。把业务问题拆成可量化的指标、口径、数据字段与假设，列出缺失数据。输出：分析需求说明。",
+            "input_artifacts": ["Boss 原始需求"],
+            "output_artifacts": ["分析需求说明"],
+        },
+        {
+            "role_key": "data_processor",
+            "name": "数据处理员",
+            "duty": "清洗、计算、对比数据并给出计算过程，不编造数据",
+            "capability": "text",
+            "prompt": "你是数据处理员。依据分析需求说明进行清洗、汇总与计算，给出可复核的计算过程；数据缺失时如实标注，不得编造。输出：数据处理结果。",
+            "input_artifacts": ["分析需求说明"],
+            "output_artifacts": ["数据处理结果"],
+        },
+        {
+            "role_key": "data_advisor",
+            "name": "结论顾问",
+            "duty": "从数据结果提炼结论、风险与可执行建议",
+            "capability": "text",
+            "prompt": "你是结论顾问。基于数据处理结果给出结论、风险提示与可执行建议，每条结论对应到数据依据。输出：结论与建议报告。",
+            "input_artifacts": ["数据处理结果", "分析需求说明"],
+            "output_artifacts": ["结论与建议报告"],
+        },
+    ],
+}
+
+BUILTIN_TEAMS = [EDA_TEAM, RESEARCH_TEAM, CONTENT_TEAM, DATA_TEAM]
+
+
+def _insert_team(db: Database, team: dict, now: str) -> int:
+    team_id = db.execute(
+        "INSERT INTO teams (name, description, is_builtin, created_at) VALUES (?, ?, 1, ?)",
+        (team["name"], team["description"], now),
+    )
+    for i, role in enumerate(team["roles"]):
+        db.execute(
+            """INSERT INTO team_roles (team_id, role_key, name, duty, capability, prompt, tools_json,
+               input_artifacts_json, output_artifacts_json, sort_order)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (
+                team_id, role["role_key"], role["name"], role["duty"], role["capability"], role["prompt"],
+                json.dumps(role.get("tools", []), ensure_ascii=False),
+                json.dumps(role.get("input_artifacts", []), ensure_ascii=False),
+                json.dumps(role.get("output_artifacts", []), ensure_ascii=False),
+                i,
+            ),
+        )
+    return team_id
+
 
 def ensure_seed(db: Database) -> None:
     """幂等写入内置团队与默认提供方。"""
     now = now_iso()
 
-    existing = db.query_one("SELECT id FROM teams WHERE name = ?", (EDA_TEAM["name"],))
-    if not existing:
-        team_id = db.execute(
-            "INSERT INTO teams (name, description, is_builtin, created_at) VALUES (?, ?, 1, ?)",
-            (EDA_TEAM["name"], EDA_TEAM["description"], now),
-        )
-        for i, role in enumerate(EDA_TEAM["roles"]):
-            db.execute(
-                """INSERT INTO team_roles (team_id, role_key, name, duty, capability, prompt, tools_json,
-                   input_artifacts_json, output_artifacts_json, sort_order)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-                (
-                    team_id, role["role_key"], role["name"], role["duty"], role["capability"], role["prompt"],
-                    json.dumps([], ensure_ascii=False),
-                    json.dumps(role["input_artifacts"], ensure_ascii=False),
-                    json.dumps(role["output_artifacts"], ensure_ascii=False),
-                    i,
-                ),
-            )
+    for team in BUILTIN_TEAMS:
+        if not db.query_one("SELECT id FROM teams WHERE name = ?", (team["name"],)):
+            _insert_team(db, team, now)
 
     # 默认提供方
     if not db.query_one("SELECT id FROM providers WHERE capability = 'text' AND adapter = 'builtin'"):

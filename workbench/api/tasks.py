@@ -49,11 +49,23 @@ def register(router: Router, wb: "Workbench") -> None:
         return {"ok": True, "task": _require_task(wb, req.params["task_id"])}
 
     def create_task(req: Request) -> dict:
-        task = wb.submit(
-            req.body.get("title") or "",
-            req.body.get("description") or "",
-            req.body.get("team_id") or None,
-        )
+        body = req.body or {}
+        title = body.get("title") or ""
+        description = body.get("description") or ""
+        team_id = body.get("team_id") or None
+        approval = body.get("approval_template")
+        template_id = body.get("template_id")
+        if template_id:
+            tpl = next((t for t in wb.list_task_templates() if t.get("id") == template_id), None)
+            if not tpl:
+                raise ApiError("任务模板不存在", 404)
+            if not description:
+                description = tpl.get("description") or ""
+            if not team_id:
+                team_id = tpl.get("team_id")
+            if approval is None:
+                approval = tpl.get("approval_template")
+        task = wb.submit(title, description, team_id, approval_template=approval)
         return {"ok": True, "task": wb.task_detail(task["id"])}
 
     def approve(req: Request) -> dict:

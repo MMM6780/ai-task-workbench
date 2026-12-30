@@ -4,7 +4,7 @@
 
 PRAGMA foreign_keys = ON;
 -- 结构版本（新建库直接标记为最新；与 workbench/db/migrations/ 最大版本号保持一致）
-PRAGMA user_version = 2;
+PRAGMA user_version = 3;
 
 -- 1. 用户与角色
 CREATE TABLE IF NOT EXISTS users (
@@ -96,6 +96,7 @@ CREATE TABLE IF NOT EXISTS tasks (
   result_text      TEXT,                      -- 子任务执行结果
   error            TEXT,
   feedback         TEXT NOT NULL DEFAULT '',  -- 驳回 / 补充信息累积的上下文
+  approval_template_json TEXT,                -- 任务级审批模板（任务模板携带，覆盖全局）
   created_at       TEXT NOT NULL,
   updated_at       TEXT NOT NULL
 );

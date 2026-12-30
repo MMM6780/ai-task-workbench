@@ -194,10 +194,11 @@ async function renderBoard(){
   if(b.q) qs.set("q", b.q);
   if(b.status) qs.set("status", b.status);
   qs.set("limit", b.limit); qs.set("offset", b.offset);
-  const [{tasks, total}, {stats}, {teams}] = await Promise.all([
-    api("GET","/api/tasks?" + qs.toString()), api("GET","/api/stats"), api("GET","/api/teams")]);
-  state.teams = teams;
+  const [{tasks, total}, {stats}, {teams}, {templates}] = await Promise.all([
+    api("GET","/api/tasks?" + qs.toString()), api("GET","/api/stats"), api("GET","/api/teams"), api("GET","/api/task-templates")]);
+  state.teams = teams; state.templates = templates;
   const teamOpts = teams.map(t => `<option value="${t.id}">${esc(t.name)}（${t.roles.length} 个角色）</option>`).join("");
+  const tplOpts = templates.map(tp => `<option value="${esc(tp.id)}">${esc(tp.name)}</option>`).join("");
   const statuses = {running:"处理中", awaiting_approval:"待审批", paused:"已暂停", blocked:"执行受阻", completed:"已完成", cancelled:"已取消"};
   const statusOpts = Object.keys(statuses).map(k => `<option value="${k}" ${b.status === k ? "selected" : ""}>${statuses[k]}</option>`).join("");
   const page = Math.floor(b.offset / b.limit) + 1;
@@ -217,10 +218,12 @@ async function renderBoard(){
         <div class="grow"><label class="f">需求标题（可留空，系统自动起名）</label><input type="text" id="newTitle" placeholder="例如：写一份竞品调研纪要"></div>
         <div style="width:260px"><label class="f">选择团队（可不选，走通用拆分）</label><select id="newTeam"><option value="">不指定团队</option>${teamOpts}</select></div>
       </div>
+      ${templates.length ? `<div style="max-width:360px;margin-bottom:10px"><label class="f">选用任务模板（自动填入需求与默认团队，可再修改）</label><select id="newTpl" onchange="applyTemplate()"><option value="">不选用模板</option>${tplOpts}</select></div>` : ""}
       <label class="f">把需求讲清楚（目标、交付物、限制、验收要求）</label>
       <textarea id="newDesc" placeholder="例如：调研三款同类产品的价格和功能，交付一份不超过 800 字的纪要。不要编造数据，来源要标注。"></textarea>
       <div class="row" style="margin-top:10px">
         <button class="btn" id="submitBtn">提交需求，让 AI 复述确认</button>
+        <button class="btn ghost" onclick="saveAsTemplate()">存为模板</button>
         <span class="small muted">提交后会先出「需求复述」给你确认，不会直接开干、不会直接花钱。</span>
       </div>
     </div>
@@ -250,8 +253,11 @@ async function renderBoard(){
     if(!description){ toast("请先把需求写下来"); return; }
     const teamVal = $("#newTeam").value;
     $("#submitBtn").disabled = true; $("#submitBtn").textContent = "AI 正在理解需求…";
+    const tplVal = $("#newTpl") ? $("#newTpl").value : "";
     try{
-      const {task} = await api("POST","/api/tasks",{title, description, team_id: teamVal ? Number(teamVal) : null});
+      const body = {title, description, team_id: teamVal ? Number(teamVal) : null};
+      if(tplVal) body.template_id = tplVal;
+      const {task} = await api("POST","/api/tasks",body);
       openTask(task.id);
     }catch(e){ toast(e.message); $("#submitBtn").disabled = false; $("#submitBtn").textContent = "提交需求，让 AI 复述确认"; }
   };
@@ -269,6 +275,26 @@ function resetTaskSearch(){
 function pageTasks(delta){
   state.board.offset = Math.max(0, state.board.offset + delta * state.board.limit);
   renderBoard();
+}
+function applyTemplate(){
+  const sel = $("#newTpl");
+  if(!sel) return;
+  const tp = (state.templates || []).find(t => t.id === sel.value);
+  if(!tp) return;
+  if(!$("#newTitle").value.trim()) $("#newTitle").value = tp.name;
+  $("#newDesc").value = tp.description || "";
+  if(tp.team_id && $("#newTeam")) $("#newTeam").value = String(tp.team_id);
+}
+async function saveAsTemplate(){
+  const description = $("#newDesc").value.trim();
+  if(!description){ toast("请先填写需求内容，再存为模板"); return; }
+  const name = prompt("模板名称", $("#newTitle").value.trim() || description.slice(0, 16));
+  if(!name) return;
+  const teamVal = $("#newTeam").value;
+  try{
+    await api("POST","/api/task-templates",{name, description, team_id: teamVal ? Number(teamVal) : null});
+    toast("已存为模板，可在团队编制页查看"); renderBoard();
+  }catch(e){ toast(e.message); }
 }
 
 /* ============ 视图：任务详情（弹层） ============ */
@@ -673,17 +699,46 @@ async function toggleProvider(id, enabled){
 
 /* ============ 视图：团队编制 ============ */
 async function renderTeams(){
-  const {teams} = await api("GET","/api/teams");
-  state.teams = teams;
+  const [{teams}, {templates}] = await Promise.all([api("GET","/api/teams"), api("GET","/api/task-templates")]);
+  state.teams = teams; state.templates = templates;
   const capLabel = {text:"文本", image:"图像", video:"视频", search:"搜索", eda:"EDA 设计"};
+  const teamName = id => (teams.find(t => t.id === id) || {}).name || "—";
   $("#main").innerHTML = `<h1>团队编制</h1>
-    <div class="sub">有些任务不是「一个 AI 一步做完」的。团队把角色分工、产物交接、评审分离固化下来，可在方案审批时调整。</div>
-    ${teams.map(t => `<div class="card">
-      <h3>${esc(t.name)} ${t.is_builtin ? '<span class="tag brand">内置</span>' : '<span class="tag">自定义</span>'}</h3>
-      <div class="muted small" style="margin-bottom:10px">${esc(t.description||"")}</div>
-      ${t.roles.map((r,i) => `<div class="role"><b>${i+1}. ${esc(r.name)}</b> <span class="tag">${esc(capLabel[r.capability]||r.capability)}</span>
-        <p>职责：${esc(r.duty)}</p>
+    <div class="sub">团队把角色分工、产物交接、评审分离固化下来。内置团队不可删除，可复制为自定义团队后修改；角色改动对之后新提交的任务拆解生效。</div>
+    ${teams.map(t => `<div class="card" data-team="${t.id}">
+      <div class="row" style="justify-content:space-between;align-items:flex-start">
+        <div><h3 style="margin-bottom:4px">${esc(t.name)} ${t.is_builtin ? '<span class="tag brand">内置</span>' : '<span class="tag">自定义</span>'}</h3>
+        <div class="muted small" style="margin-bottom:6px">${esc(t.description||"")}</div></div>
+        <div class="ops">
+          <button class="btn ghost sm" onclick="copyTeam(${t.id})">复制</button>
+          <button class="btn ghost sm" onclick="editTeamInfo(${t.id})">编辑信息</button>
+          ${t.is_builtin ? "" : `<button class="btn ghost sm" onclick="deleteTeam(${t.id})">删除</button>`}
+        </div>
+      </div>
+      ${t.roles.map((r,i) => `<div class="role">
+        <div class="row" style="justify-content:space-between;align-items:center">
+          <div><b>${i+1}. ${esc(r.name)}</b> <span class="tag">${esc(capLabel[r.capability]||r.capability)}</span></div>
+          <div class="ops">
+            <button class="btn ghost sm" onclick="toggleRoleEdit(${t.id},${r.id})">编辑</button>
+            <button class="btn ghost sm" onclick="deleteRole(${t.id},${r.id})">删除</button>
+          </div>
+        </div>
+        <p>职责：${esc(r.duty||"—")}</p>
+        ${r.prompt ? `<p class="small muted">提示词：${esc(r.prompt)}</p>` : ""}
         <p>输入：${esc((r.input_artifacts||[]).join("、")||"—")} → 交付：${esc((r.output_artifacts||[]).join("、")||"—")}</p>
+        <p class="small muted">可用工具：${esc((r.tools||[]).join("、")||"不限")}</p>
+        <div class="editbox" data-roleedit="${t.id}:${r.id}" style="display:none">
+          <div class="grid2">
+            <div><label class="f">角色名</label><input type="text" data-ef="name" value="${esc(r.name)}"></div>
+            <div><label class="f">能力</label><select data-ef="capability">${Object.keys(capLabel).map(k => `<option value="${k}" ${r.capability===k?"selected":""}>${capLabel[k]}</option>`).join("")}</select></div>
+            <div><label class="f">职责</label><input type="text" data-ef="duty" value="${esc(r.duty||"")}"></div>
+            <div><label class="f">可用工具（逗号分隔，留空不限）</label><input type="text" data-ef="tools" value="${esc((r.tools||[]).join(", "))}"></div>
+            <div><label class="f">输入产物（逗号分隔）</label><input type="text" data-ef="input_artifacts" value="${esc((r.input_artifacts||[]).join(", "))}"></div>
+            <div><label class="f">输出产物（逗号分隔）</label><input type="text" data-ef="output_artifacts" value="${esc((r.output_artifacts||[]).join(", "))}"></div>
+          </div>
+          <label class="f">角色提示词</label><textarea data-ef="prompt">${esc(r.prompt||"")}</textarea>
+          <div class="ops"><button class="btn sm" onclick="saveRole(${t.id},${r.id})">保存修改</button></div>
+        </div>
       </div>`).join("")}
       <div class="editbox" data-roleadd="${t.id}">
         <div style="font-weight:600;margin-bottom:6px">添加角色</div>
@@ -691,22 +746,83 @@ async function renderTeams(){
           <div><label class="f">角色名</label><input type="text" data-rf="name" placeholder="例如：审校员"></div>
           <div><label class="f">能力</label><select data-rf="capability">${Object.keys(capLabel).map(k => `<option value="${k}">${capLabel[k]}</option>`).join("")}</select></div>
           <div><label class="f">职责</label><input type="text" data-rf="duty" placeholder="负责什么"></div>
+          <div><label class="f">可用工具（逗号分隔，可留空）</label><input type="text" data-rf="tools" placeholder="web_search"></div>
           <div><label class="f">输入产物（逗号分隔）</label><input type="text" data-rf="input_artifacts" placeholder="草稿"></div>
           <div><label class="f">输出产物（逗号分隔）</label><input type="text" data-rf="output_artifacts" placeholder="成稿"></div>
         </div>
+        <label class="f">角色提示词（可留空）</label><textarea data-rf="prompt"></textarea>
         <div class="ops"><button class="btn sm" onclick="addRole(${t.id})">添加角色</button></div>
       </div>
     </div>`).join("")}
     <div class="card">
+      <h3>任务模板库 <span class="muted small" style="font-weight:400">共 ${templates.length} 个</span></h3>
+      <div class="sub">模板 = 需求模板 + 默认团队（+ 可选默认审批模板）。在任务看板提交时一键选用。</div>
+      ${templates.length ? templates.map(tp => `<div class="task" style="cursor:default">
+        <div class="row" style="justify-content:space-between;align-items:center">
+          <div><b>${esc(tp.name)}</b> <span class="tag">${esc(teamName(tp.team_id))}</span>${tp.approval_template ? ' <span class="tag brand">含审批模板</span>' : ""}
+            <div class="small muted" style="margin-top:4px">${esc(tp.description||"")}</div></div>
+          <button class="btn ghost sm" onclick="deleteTemplate('${esc(tp.id)}')">删除</button>
+        </div></div>`).join("") : `<div class="muted">还没有模板。在任务看板填好需求后点「存为模板」即可创建。</div>`}
+    </div>
+    <div class="card">
       <h3>新建自定义团队</h3>
       <div class="grid2">
-        <div><label class="f">团队名称</label><input type="text" id="tmName" placeholder="例如：调研团队"></div>
+        <div><label class="f">团队名称</label><input type="text" id="tmName" placeholder="例如：市场调研小队"></div>
         <div><label class="f">说明</label><input type="text" id="tmDesc" placeholder="做什么的"></div>
       </div>
-      <label class="f" style="margin-top:10px">角色（每行一个：角色名 | 职责 | 能力 text/eda）</label>
-      <textarea id="tmRoles" placeholder="调研员 | 收集资料并给出来源 | text&#10;撰稿员 | 汇总成稿 | text"></textarea>
+      <label class="f" style="margin-top:10px">角色（每行一个：角色名 | 职责 | 能力 text/eda/search/image/video）</label>
+      <textarea id="tmRoles" placeholder="调研员 | 收集资料并给出来源 | search&#10;撰稿员 | 汇总成稿 | text"></textarea>
       <div class="row" style="margin-top:10px"><button class="btn" onclick="createTeam()">创建团队</button></div>
     </div>`;
+}
+async function copyTeam(teamId){
+  try{
+    const {team} = await api("POST", `/api/teams/${teamId}/copy`, {});
+    toast(`已复制为「${team.name}」`); renderTeams();
+  }catch(e){ toast(e.message); }
+}
+async function editTeamInfo(teamId){
+  const team = state.teams.find(t => t.id === teamId);
+  const name = prompt("团队名称", team ? team.name : "");
+  if(name === null) return;
+  const description = prompt("团队说明", team ? team.description : "");
+  if(description === null) return;
+  try{ await api("PATCH", `/api/teams/${teamId}`, {name, description}); toast("已保存"); renderTeams(); }
+  catch(e){ toast(e.message); }
+}
+async function deleteTeam(teamId){
+  const team = state.teams.find(t => t.id === teamId);
+  if(!confirm(`确定删除团队「${team ? team.name : teamId}」？该团队下的任务会保留但不再关联团队。`)) return;
+  try{ await api("DELETE", `/api/teams/${teamId}`); toast("已删除"); renderTeams(); }
+  catch(e){ toast(e.message); }
+}
+function toggleRoleEdit(teamId, roleId){
+  const box = document.querySelector(`[data-roleedit="${teamId}:${roleId}"]`);
+  if(box) box.style.display = box.style.display === "none" ? "block" : "none";
+}
+async function saveRole(teamId, roleId){
+  const box = document.querySelector(`[data-roleedit="${teamId}:${roleId}"]`);
+  if(!box) return;
+  const val = f => { const el = box.querySelector(`[data-ef="${f}"]`); return el ? el.value : ""; };
+  const splitList = s => s.split(/[,，、]/).map(x => x.trim()).filter(Boolean);
+  try{
+    await api("PATCH", `/api/teams/${teamId}/roles/${roleId}`, {
+      name: val("name").trim(), capability: val("capability"), duty: val("duty").trim(), prompt: val("prompt"),
+      tools: splitList(val("tools")), input_artifacts: splitList(val("input_artifacts")),
+      output_artifacts: splitList(val("output_artifacts")),
+    });
+    toast("角色已保存"); renderTeams();
+  }catch(e){ toast(e.message); }
+}
+async function deleteRole(teamId, roleId){
+  if(!confirm("确定删除该角色？")) return;
+  try{ await api("DELETE", `/api/teams/${teamId}/roles/${roleId}`); toast("角色已删除"); renderTeams(); }
+  catch(e){ toast(e.message); }
+}
+async function deleteTemplate(id){
+  if(!confirm("确定删除该任务模板？")) return;
+  try{ await api("DELETE", `/api/task-templates/${id}`); toast("模板已删除"); renderTeams(); }
+  catch(e){ toast(e.message); }
 }
 async function createTeam(){
   const name = $("#tmName").value.trim();
@@ -729,6 +845,8 @@ async function addRole(teamId){
       name,
       capability: box.querySelector('[data-rf="capability"]').value,
       duty: box.querySelector('[data-rf="duty"]').value.trim(),
+      prompt: box.querySelector('[data-rf="prompt"]').value,
+      tools: splitList(box.querySelector('[data-rf="tools"]').value),
       input_artifacts: splitList(box.querySelector('[data-rf="input_artifacts"]').value),
       output_artifacts: splitList(box.querySelector('[data-rf="output_artifacts"]').value),
     });
