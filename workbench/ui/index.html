@@ -24,6 +24,7 @@ button{cursor:pointer}
 .nav:hover{background:#232d40;color:#fff}
 .nav.on{background:#2a3854;color:#fff;font-weight:600}
 .nav .dot{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.5}
+.nav .badge{margin-left:auto;background:var(--brand);color:#fff;border-radius:999px;font-size:11px;line-height:18px;padding:0 7px}
 .side .foot{margin-top:auto;font-size:11px;color:#63708a;padding:8px 10px}
 .main{padding:22px 26px 40px;max-width:1180px;width:100%}
 h1{font-size:20px;margin:0 0 4px}
@@ -112,6 +113,12 @@ tr:last-child td{border-bottom:none}
 .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#1f2937;color:#fff;padding:9px 18px;border-radius:9px;font-size:13px;z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .usage{display:flex;gap:18px;flex-wrap:wrap;font-size:13px}
 .usage b{font-size:15px}
+.pager{display:flex;gap:10px;align-items:center;justify-content:flex-end;margin-top:10px}
+.editbox{margin-top:8px;padding:10px 12px;border:1px dashed var(--line);border-radius:8px;background:#fff}
+.editbox .grid2{gap:8px}
+.editbox input,.editbox select,.editbox textarea{font-size:13px}
+.editbox textarea{min-height:52px}
+.editbox .ops{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 .pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11px}
 .pill.ok{background:var(--ok-soft);color:var(--ok)}
 .pill.bad{background:var(--bad-soft);color:var(--bad)}
@@ -140,7 +147,9 @@ tr:last-child td{border-bottom:none}
     <div class="nav" data-view="teams"><span class="dot"></span>团队编制</div>
     <div class="nav" data-view="settings"><span class="dot"></span>审批与设置</div>
     <div class="nav" data-view="audit"><span class="dot"></span>审计日志</div>
-    <div class="foot">数据全部保存在本机<br>版本 0.1.0<br><span class="small" style="cursor:pointer;text-decoration:underline" onclick="quitApp()">退出程序</span></div>
+    <div class="nav" data-view="usage"><span class="dot"></span>用量与费用</div>
+    <div class="nav" data-view="notifications"><span class="dot"></span>通知中心<span class="badge hidden" id="navUnread"></span></div>
+    <div class="foot">数据全部保存在本机<br>版本 0.2.0<br><span class="small" style="cursor:pointer;text-decoration:underline" onclick="quitApp()">退出程序</span></div>
   </aside>
   <main class="main" id="main"></main>
 </div>
@@ -150,7 +159,9 @@ tr:last-child td{border-bottom:none}
 <script>
 const $ = (s, el=document) => el.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let state = { view: "board", taskId: null, teams: [], providers: [], settings: null };
+let state = { view: "board", taskId: null, teams: [], providers: [], settings: null,
+  board: { q: "", status: "", offset: 0, limit: 20 },
+  usage: { group_by: "task", start: "", end: "", task_id: "" } };
 
 async function api(method, path, body){
   const opt = { method, headers: {} };
@@ -178,9 +189,19 @@ function stageTag(t){
 
 /* ============ 视图：任务看板 ============ */
 async function renderBoard(){
-  const [{tasks}, {stats}, {teams}] = await Promise.all([api("GET","/api/tasks"), api("GET","/api/stats"), api("GET","/api/teams")]);
+  const b = state.board;
+  const qs = new URLSearchParams();
+  if(b.q) qs.set("q", b.q);
+  if(b.status) qs.set("status", b.status);
+  qs.set("limit", b.limit); qs.set("offset", b.offset);
+  const [{tasks, total}, {stats}, {teams}] = await Promise.all([
+    api("GET","/api/tasks?" + qs.toString()), api("GET","/api/stats"), api("GET","/api/teams")]);
   state.teams = teams;
   const teamOpts = teams.map(t => `<option value="${t.id}">${esc(t.name)}（${t.roles.length} 个角色）</option>`).join("");
+  const statuses = {running:"处理中", awaiting_approval:"待审批", paused:"已暂停", blocked:"执行受阻", completed:"已完成", cancelled:"已取消"};
+  const statusOpts = Object.keys(statuses).map(k => `<option value="${k}" ${b.status === k ? "selected" : ""}>${statuses[k]}</option>`).join("");
+  const page = Math.floor(b.offset / b.limit) + 1;
+  const pages = Math.max(1, Math.ceil(total / b.limit));
   $("#main").innerHTML = `
     <h1>任务看板</h1>
     <div class="sub">用一句话说清你要什么，剩下的交给系统拆解、找 AI 干活，每个关键节点都等你点头。</div>
@@ -204,13 +225,25 @@ async function renderBoard(){
       </div>
     </div>
     <div class="card">
-      <h3>任务列表</h3>
+      <h3>任务列表 <span class="muted small" style="font-weight:400">共 ${total} 条</span></h3>
+      <div class="row" style="margin-bottom:10px">
+        <div class="grow"><input type="text" id="taskQ" placeholder="搜索标题、描述或任务编号（回车搜索）" value="${esc(b.q)}"
+          onkeydown="if(event.key==='Enter')searchTasks()"></div>
+        <div style="width:150px"><select id="taskStatus" onchange="searchTasks()"><option value="">全部状态</option>${statusOpts}</select></div>
+        <button class="btn sm" onclick="searchTasks()">搜索</button>
+        ${(b.q || b.status) ? '<button class="btn ghost sm" onclick="resetTaskSearch()">清空</button>' : ''}
+      </div>
       ${tasks.length ? tasks.map(t => `
         <div class="task" onclick="openTask('${esc(t.id)}')">
           <div class="t">${esc(t.title)}</div>
           <div class="meta">${fmtTime(t.created_at)}</div>
           ${stageTag(t)}
-        </div>`).join("") : '<div class="muted">还没有任务，先提一个吧。</div>'}
+        </div>`).join("") : `<div class="muted">${(b.q || b.status) ? "没有匹配的任务。" : "还没有任务，先提一个吧。"}</div>`}
+      <div class="pager">
+        <button class="btn ghost sm" ${b.offset <= 0 ? "disabled" : ""} onclick="pageTasks(-1)">上一页</button>
+        <span class="small muted">第 ${page} / ${pages} 页</span>
+        <button class="btn ghost sm" ${b.offset + b.limit >= total ? "disabled" : ""} onclick="pageTasks(1)">下一页</button>
+      </div>
     </div>`;
   $("#submitBtn").onclick = async () => {
     const title = $("#newTitle").value.trim(), description = $("#newDesc").value.trim();
@@ -222,6 +255,20 @@ async function renderBoard(){
       openTask(task.id);
     }catch(e){ toast(e.message); $("#submitBtn").disabled = false; $("#submitBtn").textContent = "提交需求，让 AI 复述确认"; }
   };
+}
+function searchTasks(){
+  state.board.q = ($("#taskQ") ? $("#taskQ").value.trim() : state.board.q);
+  state.board.status = $("#taskStatus") ? $("#taskStatus").value : state.board.status;
+  state.board.offset = 0;
+  renderBoard();
+}
+function resetTaskSearch(){
+  state.board.q = ""; state.board.status = ""; state.board.offset = 0;
+  renderBoard();
+}
+function pageTasks(delta){
+  state.board.offset = Math.max(0, state.board.offset + delta * state.board.limit);
+  renderBoard();
 }
 
 /* ============ 视图：任务详情（弹层） ============ */
@@ -284,20 +331,60 @@ function renderTaskModal(t){
       </div>`;
   }
   if(t.plan){
-    body += `<div class="sec-title">任务方案 <span class="tag">第②关确认对象</span></div>
+    const g2Edit = t.stage === "g2_plan_approval" && t.status === "awaiting_approval";
+    const capLabel = {text:"文本", image:"图像", video:"视频", search:"搜索", eda:"EDA 设计"};
+    const subs = t.subtasks || [];
+    body += `<div class="sec-title">任务方案 <span class="tag">第②关确认对象</span>${g2Edit ? '<span class="small muted" style="font-weight:400">（可在此增删改子任务与依赖，改完再审批通过）</span>' : ""}</div>
       <div style="margin-bottom:8px">${esc(t.plan.summary || "")}</div>
-      ${(t.subtasks||[]).map((s,i) => {
+      ${subs.map((s,i) => {
         const st = s.status === "completed" ? '<span class="pill ok">已完成</span>'
           : s.status === "running" ? '<span class="pill wait">进行中</span>'
           : s.status === "blocked" ? '<span class="pill bad">失败</span>' : '<span class="pill">待执行</span>';
+        const retryable = s.status !== "completed" && t.stage !== "completed" && t.stage !== "cancelled";
+        const capOpts = Object.keys(capLabel).map(k => `<option value="${k}" ${(s.capability || "text") === k ? "selected" : ""}>${capLabel[k]}</option>`).join("");
+        const depOpts = subs.filter(x => x.id !== s.id).map(x => `<option value="${esc(x.id)}" ${(s.depends_on || []).includes(x.id) ? "selected" : ""}>${esc(x.title)}</option>`).join("");
         return `<div class="subtask">
-          <div class="st"><span class="muted">${i+1}.</span><span class="name">${esc(s.title)}</span>${st}</div>
-          <div class="small muted">角色：${esc(s.assigned_role || "—")} · 能力：${esc(s.capability || "text")} · 交付：${esc(s.deliverable || "—")}</div>
+          <div class="st"><span class="muted">${i+1}.</span><span class="name">${esc(s.title)}</span>${st}
+            ${retryable ? `<button class="btn ghost sm" onclick="retrySubtask('${t.id}','${esc(s.id)}')">重试</button>` : ""}
+          </div>
+          <div class="small muted">角色：${esc(s.assigned_role || "—")} · 能力：${esc(s.capability || "text")} · 交付：${esc(s.deliverable || "—")}${(s.depends_on || []).length ? ` · 依赖：${s.depends_on.map(id => esc((subs.find(x => x.id === id) || {}).title || id)).join("、")}` : ""}</div>
           <div class="small" style="margin-top:4px">${esc(s.description || "")}</div>
           ${s.error ? `<div class="small" style="color:#c0392b;margin-top:4px">失败原因：${esc(s.error)}</div>` : ""}
           ${s.result_text ? `<div class="result">${esc(s.result_text)}</div>` : ""}
+          ${g2Edit ? `<div class="editbox" data-subedit="${esc(s.id)}">
+            <div class="grid2">
+              <div><label class="f">标题</label><input type="text" data-f="title" value="${esc(s.title)}"></div>
+              <div><label class="f">角色</label><input type="text" data-f="assigned_role" value="${esc(s.assigned_role || "")}"></div>
+              <div><label class="f">能力</label><select data-f="capability">${capOpts}</select></div>
+              <div><label class="f">交付物</label><input type="text" data-f="deliverable" value="${esc(s.deliverable || "")}"></div>
+            </div>
+            <label class="f" style="margin-top:6px">依赖（可多选，Ctrl/⌘ 点选）</label>
+            <select data-f="depends_on" multiple size="2" style="min-height:52px">${depOpts}</select>
+            <label class="f" style="margin-top:6px">说明</label>
+            <textarea data-f="description">${esc(s.description || "")}</textarea>
+            <div class="ops">
+              <button class="btn sm" onclick="saveSubtask('${t.id}','${esc(s.id)}')">保存修改</button>
+              <button class="btn danger sm" onclick="deleteSubtask('${t.id}','${esc(s.id)}')">删除子任务</button>
+            </div>
+          </div>` : ""}
         </div>`;
       }).join("") || '<div class="muted">暂无子任务</div>'}`;
+    if(g2Edit){
+      body += `<div class="editbox" id="newSubtask">
+        <div style="font-weight:600;margin-bottom:6px">添加子任务</div>
+        <div class="grid2">
+          <div><label class="f">标题</label><input type="text" data-nf="title" placeholder="例如：整理调研结论"></div>
+          <div><label class="f">角色</label><input type="text" data-nf="assigned_role" placeholder="例如：调研员"></div>
+          <div><label class="f">能力</label><select data-nf="capability">${Object.keys(capLabel).map(k => `<option value="${k}">${capLabel[k]}</option>`).join("")}</select></div>
+          <div><label class="f">交付物</label><input type="text" data-nf="deliverable" placeholder="例如：结论清单"></div>
+        </div>
+        <label class="f" style="margin-top:6px">依赖（可多选）</label>
+        <select data-nf="depends_on" multiple size="2" style="min-height:52px">${subs.map(x => `<option value="${esc(x.id)}">${esc(x.title)}</option>`).join("")}</select>
+        <label class="f" style="margin-top:6px">说明</label>
+        <textarea data-nf="description" placeholder="这个子任务要做什么"></textarea>
+        <div class="ops"><button class="btn sm" onclick="addSubtask('${t.id}')">添加</button></div>
+      </div>`;
+    }
   }
   if(t.exec_plan){
     body += `<div class="sec-title">执行计划与预算 <span class="tag">第③关确认对象</span></div>
@@ -315,6 +402,9 @@ function renderTaskModal(t){
     body += `<div class="sec-title">结果报告 <span class="tag done">已交付</span></div>
       <div class="card" style="margin:0 0 12px;background:#fbfcfe">
         <div style="white-space:pre-wrap">${esc(t.report.summary || "")}</div>
+      </div>
+      <div class="row" style="margin-bottom:10px">
+        <a class="btn ghost sm" href="/api/tasks/${t.id}/report.md" download="report-${t.id}.md">导出 Markdown 报告</a>
       </div>
       <div class="usage">
         <div>调用次数 <b>${t.report.usage.attempts}</b></div>
@@ -366,10 +456,50 @@ function renderTaskModal(t){
 
 async function act(taskId, action, payload, okMsg){
   try{
-    const {task} = await api("POST", `/api/tasks/${taskId}/${action}`, payload || {});
-    toast(okMsg);
+    const data = await api("POST", `/api/tasks/${taskId}/${action}`, payload || {});
+    const task = data.task;
+    if(action === "approve" && data.budget_blocked) toast("已通过，但预估费用超过预算上限，已退回②方案审批");
+    else toast(okMsg);
     renderTaskModal(task);
     if(state.view === "approvals") renderApprovals();
+  }catch(e){ toast(e.message); }
+}
+function readForm(el, prefix){
+  const data = {};
+  el.querySelectorAll(`[data-${prefix}]`).forEach(inp => {
+    const f = inp.dataset[prefix];
+    if(inp.tagName === "SELECT" && inp.multiple) data[f] = Array.from(inp.selectedOptions).map(o => o.value);
+    else data[f] = inp.value;
+  });
+  return data;
+}
+async function saveSubtask(taskId, subId){
+  const box = document.querySelector(`[data-subedit="${subId}"]`);
+  if(!box) return;
+  try{
+    const {task} = await api("PATCH", `/api/tasks/${taskId}/subtasks/${subId}`, readForm(box, "f"));
+    toast("子任务已保存"); renderTaskModal(task);
+  }catch(e){ toast(e.message); }
+}
+async function deleteSubtask(taskId, subId){
+  if(!confirm("确定删除这个子任务吗？其它子任务对它的依赖会自动移除。")) return;
+  try{
+    const {task} = await api("DELETE", `/api/tasks/${taskId}/subtasks/${subId}`);
+    toast("子任务已删除"); renderTaskModal(task);
+  }catch(e){ toast(e.message); }
+}
+async function addSubtask(taskId){
+  const box = $("#newSubtask");
+  if(!box) return;
+  try{
+    const {task} = await api("POST", `/api/tasks/${taskId}/subtasks`, readForm(box, "nf"));
+    toast("子任务已添加"); renderTaskModal(task);
+  }catch(e){ toast(e.message); }
+}
+async function retrySubtask(taskId, subId){
+  try{
+    const {task} = await api("POST", `/api/tasks/${taskId}/subtasks/${subId}/retry`, {});
+    toast("已重试该子任务"); renderTaskModal(task);
   }catch(e){ toast(e.message); }
 }
 function opinion(){ const n = $("#opOpinion"); return n ? n.value.trim() : ""; }
@@ -407,32 +537,41 @@ async function renderProviders(){
   state.providers = providers;
   const byProvider = {}; keys.forEach(k => (byProvider[k.provider_id] = byProvider[k.provider_id] || []).push(k));
   const capLabel = {text:"文本", image:"图像", video:"视频", search:"搜索", eda:"EDA 设计"};
+  const protoLabel = {openai:"OpenAI 兼容", anthropic:"Anthropic 兼容", gemini:"Gemini", openai_responses:"OpenAI Responses"};
   $("#main").innerHTML = `<h1>模型与密钥</h1>
     <div class="sub">任务只认「能力」不认厂商：同一能力可挂多个提供方和多组密钥，失败自动切换。密钥加密保存，界面只显示尾号。</div>
     <div class="card">
       <h3>现有提供方</h3>
-      ${providers.length ? `<table><thead><tr><th>名称</th><th>能力</th><th>适配器</th><th>接口地址 / 模型</th><th>启用</th><th>密钥</th><th></th></tr></thead><tbody>
+      ${providers.length ? `<table><thead><tr><th>名称</th><th>能力</th><th>适配器 / 协议</th><th>接口地址 / 模型</th><th>启用</th><th>密钥</th><th></th></tr></thead><tbody>
         ${providers.map(p => `<tr>
           <td><b>${esc(p.name)}</b></td>
           <td>${esc(capLabel[p.capability] || p.capability)}</td>
-          <td>${esc(p.adapter)}</td>
+          <td class="small">${esc(p.adapter)}${(p.config && p.config.protocol) ? `<br><span class="muted">${esc(protoLabel[p.config.protocol] || p.config.protocol)}</span>` : ""}</td>
           <td class="small">${esc(p.base_url || "—")}<br>${esc(p.model || "")}</td>
           <td><button class="btn ghost sm" onclick="toggleProvider(${p.id}, ${p.enabled ? 0 : 1})">${p.enabled ? "已启用" : "已停用"}</button></td>
           <td>${(byProvider[p.id]||[]).map(k => `<div class="small" style="margin-bottom:3px">
               <span class="mono">${esc(k.hint)}</span> <span class="muted">${esc(k.label)}</span>
-              ${k.status === "cooling" ? '<span class="pill wait">冷却中</span>' : ""}
+              ${k.status === "cooling" ? '<span class="pill wait">冷却中</span>' : k.status === "disabled" ? '<span class="pill bad">已停用</span>' : ""}
+              ${k.status !== "active" ? `<button class="btn ghost sm" onclick="enableKey(${k.id})">重新启用</button>` : ""}
               <button class="btn ghost sm" onclick="delKey(${k.id})">删</button></div>`).join("") || '<span class="muted small">未配置</span>'}
           </td>
-          <td><button class="btn ghost sm" onclick="delProvider(${p.id})">删除</button></td>
+          <td><button class="btn ghost sm" onclick="openProviderEdit(${p.id})">编辑</button>
+              <button class="btn ghost sm" onclick="delProvider(${p.id})">删除</button></td>
         </tr>`).join("")}</tbody></table>` : '<div class="muted">暂无提供方</div>'}
     </div>
     <div class="card">
-      <h3>添加模型提供方（OpenAI 兼容接口）</h3>
+      <h3>添加模型提供方</h3>
       <div class="grid2">
         <div><label class="f">名称</label><input type="text" id="pvName" placeholder="例如：DeepSeek / 本地 Ollama"></div>
         <div><label class="f">能力</label><select id="pvCap"><option value="text">文本</option><option value="image">图像</option><option value="video">视频</option><option value="search">搜索</option><option value="eda">EDA 设计</option></select></div>
         <div><label class="f">接口地址 baseUrl</label><input type="text" id="pvUrl" placeholder="https://api.deepseek.com/v1"></div>
         <div><label class="f">模型名</label><input type="text" id="pvModel" placeholder="deepseek-chat"></div>
+        <div><label class="f">协议</label><select id="pvProto">
+          <option value="openai">OpenAI 兼容（/chat/completions）</option>
+          <option value="anthropic">Anthropic 兼容（/messages）</option>
+          <option value="gemini">Gemini（generateContent）</option>
+          <option value="openai_responses">OpenAI Responses（/responses）</option>
+        </select></div>
       </div>
       <div class="row" style="margin-top:10px">
         <button class="btn" onclick="addProvider()">添加提供方</button>
@@ -454,9 +593,64 @@ async function addProvider(){
   try{
     await api("POST","/api/providers",{name:$("#pvName").value.trim(), capability:$("#pvCap").value, adapter:"llm",
       base_url:$("#pvUrl").value.trim(), model:$("#pvModel").value.trim(),
-      config:{protocol:"openai"}});
+      config:{protocol:$("#pvProto").value}});
     toast("已添加"); renderProviders();
   }catch(e){ toast(e.message); }
+}
+function openProviderEdit(pid){
+  const p = (state.providers || []).find(x => x.id === pid);
+  if(!p) return;
+  const cfg = p.config || {};
+  const capLabel = {text:"文本", image:"图像", video:"视频", search:"搜索", eda:"EDA 设计"};
+  const protoOpts = [["openai","OpenAI 兼容"],["anthropic","Anthropic 兼容"],["gemini","Gemini"],["openai_responses","OpenAI Responses"]]
+    .map(([k,v]) => `<option value="${k}" ${(cfg.protocol || "openai") === k ? "selected" : ""}>${v}</option>`).join("");
+  $("#modalRoot").innerHTML = `<div class="mask" onclick="if(event.target===this)closeGenericModal()"><div class="modal">
+    <button class="close" onclick="closeGenericModal()">✕</button>
+    <h2>编辑提供方：${esc(p.name)}</h2>
+    <div class="grid2">
+      <div><label class="f">名称</label><input type="text" id="epName" value="${esc(p.name)}"></div>
+      <div><label class="f">能力</label><select id="epCap">${Object.keys(capLabel).map(k => `<option value="${k}" ${p.capability === k ? "selected" : ""}>${capLabel[k]}</option>`).join("")}</select></div>
+      <div><label class="f">接口地址 baseUrl</label><input type="text" id="epUrl" value="${esc(p.base_url || "")}"></div>
+      <div><label class="f">模型名</label><input type="text" id="epModel" value="${esc(p.model || "")}"></div>
+      <div><label class="f">协议</label><select id="epProto">${protoOpts}</select></div>
+      <div><label class="f">推理强度 reasoning_effort</label><input type="text" id="epEffort" value="${esc(cfg.reasoning_effort || "")}" placeholder="留空=默认，如 low / medium / high"></div>
+      <div><label class="f">思考预算 thinking_budget</label><input type="number" id="epThink" value="${cfg.thinking_budget ?? ""}" placeholder="留空=不启用"></div>
+      <div><label class="f">流式输出</label><select id="epStream"><option value="">默认</option><option value="1" ${cfg.stream === true ? "selected" : ""}>开启</option><option value="0" ${cfg.stream === false ? "selected" : ""}>关闭</option></select></div>
+      <div><label class="f">输入单价（元/千 tokens，留空用全局）</label><input type="number" step="0.0001" id="epPriceIn" value="${cfg.price_in_per_1k ?? ""}"></div>
+      <div><label class="f">输出单价（元/千 tokens，留空用全局）</label><input type="number" step="0.0001" id="epPriceOut" value="${cfg.price_out_per_1k ?? ""}"></div>
+    </div>
+    <div class="ops" style="margin-top:14px">
+      <button class="btn" onclick="saveProvider(${p.id})">保存修改</button>
+      <button class="btn ghost" onclick="closeGenericModal()">取消</button>
+    </div>
+  </div></div>`;
+}
+function closeGenericModal(){ $("#modalRoot").innerHTML = ""; }
+async function saveProvider(pid){
+  const p = (state.providers || []).find(x => x.id === pid) || {};
+  const cfg = Object.assign({}, p.config || {});
+  cfg.protocol = $("#epProto").value;
+  const effort = $("#epEffort").value.trim();
+  if(effort) cfg.reasoning_effort = effort; else delete cfg.reasoning_effort;
+  const think = $("#epThink").value.trim();
+  if(think !== "") cfg.thinking_budget = Number(think); else delete cfg.thinking_budget;
+  const stream = $("#epStream").value;
+  if(stream === "1") cfg.stream = true; else if(stream === "0") cfg.stream = false; else delete cfg.stream;
+  const pin = $("#epPriceIn").value.trim();
+  if(pin !== "") cfg.price_in_per_1k = Number(pin); else delete cfg.price_in_per_1k;
+  const pout = $("#epPriceOut").value.trim();
+  if(pout !== "") cfg.price_out_per_1k = Number(pout); else delete cfg.price_out_per_1k;
+  try{
+    await api("PATCH", `/api/providers/${pid}`, {
+      name: $("#epName").value.trim(), capability: $("#epCap").value,
+      base_url: $("#epUrl").value.trim(), model: $("#epModel").value.trim(), config: cfg,
+    });
+    toast("已保存"); closeGenericModal(); renderProviders();
+  }catch(e){ toast(e.message); }
+}
+async function enableKey(id){
+  try{ await api("POST", `/api/keys/${id}/enable`, {}); toast("密钥已重新启用"); renderProviders(); }
+  catch(e){ toast(e.message); }
 }
 async function addKey(){
   const pid = $("#keyProvider").value;
@@ -491,6 +685,17 @@ async function renderTeams(){
         <p>职责：${esc(r.duty)}</p>
         <p>输入：${esc((r.input_artifacts||[]).join("、")||"—")} → 交付：${esc((r.output_artifacts||[]).join("、")||"—")}</p>
       </div>`).join("")}
+      <div class="editbox" data-roleadd="${t.id}">
+        <div style="font-weight:600;margin-bottom:6px">添加角色</div>
+        <div class="grid2">
+          <div><label class="f">角色名</label><input type="text" data-rf="name" placeholder="例如：审校员"></div>
+          <div><label class="f">能力</label><select data-rf="capability">${Object.keys(capLabel).map(k => `<option value="${k}">${capLabel[k]}</option>`).join("")}</select></div>
+          <div><label class="f">职责</label><input type="text" data-rf="duty" placeholder="负责什么"></div>
+          <div><label class="f">输入产物（逗号分隔）</label><input type="text" data-rf="input_artifacts" placeholder="草稿"></div>
+          <div><label class="f">输出产物（逗号分隔）</label><input type="text" data-rf="output_artifacts" placeholder="成稿"></div>
+        </div>
+        <div class="ops"><button class="btn sm" onclick="addRole(${t.id})">添加角色</button></div>
+      </div>
     </div>`).join("")}
     <div class="card">
       <h3>新建自定义团队</h3>
@@ -513,6 +718,23 @@ async function createTeam(){
   try{ await api("POST","/api/teams",{name, description:$("#tmDesc").value.trim(), roles}); toast("团队已创建"); renderTeams(); }
   catch(e){ toast(e.message); }
 }
+async function addRole(teamId){
+  const box = document.querySelector(`[data-roleadd="${teamId}"]`);
+  if(!box) return;
+  const name = box.querySelector('[data-rf="name"]').value.trim();
+  if(!name){ toast("请填写角色名"); return; }
+  const splitList = s => s.split(/[,，、]/).map(x => x.trim()).filter(Boolean);
+  try{
+    await api("POST", `/api/teams/${teamId}/roles`, {
+      name,
+      capability: box.querySelector('[data-rf="capability"]').value,
+      duty: box.querySelector('[data-rf="duty"]').value.trim(),
+      input_artifacts: splitList(box.querySelector('[data-rf="input_artifacts"]').value),
+      output_artifacts: splitList(box.querySelector('[data-rf="output_artifacts"]').value),
+    });
+    toast("角色已添加"); renderTeams();
+  }catch(e){ toast(e.message); }
+}
 
 /* ============ 视图：审批与设置 ============ */
 async function renderSettings(){
@@ -522,8 +744,18 @@ async function renderSettings(){
   $("#main").innerHTML = `<h1>审批与设置</h1>
     <div class="sub">审批关可以按需关闭（关闭后自动通过并留下审计记录）；预算估算按这里的单价换算。</div>
     <div class="card"><h3>四级审批开关</h3>
-      ${Object.keys(names).map(k => `<div class="row" style="justify-content:space-between;padding:9px 0;border-bottom:1px solid #eef1f5">
-        <div><b>${names[k]}</b><div class="small muted">${k === "g2_plan_approval" ? "质量主闸门，建议保持开启" : k === "g3_exec_confirm" ? "成本主闸门，建议保持开启" : ""}</div></div>
+      ${Object.keys(names).map(k => `<div class="row" style="justify-content:space-between;padding:9px 0;border-bottom:1px solid #eef1f5;gap:12px">
+        <div style="flex:1"><b>${names[k]}</b><div class="small muted">${k === "g2_plan_approval" ? "质量主闸门，建议保持开启" : k === "g3_exec_confirm" ? "成本主闸门，建议保持开启" : ""}</div>
+          <div class="row" style="margin-top:6px;gap:8px;align-items:center">
+            <span class="small muted">超时提醒</span>
+            <input type="number" min="0" style="width:80px" data-gate-timeout="${k}" value="${Number((gates[k] || {}).timeout_minutes ?? 0)}" title="等待超过该分钟数仍未处理时推送一条提醒；0 表示不启用">
+            <span class="small muted">分钟</span>
+            <select data-gate-action="${k}" style="width:auto">
+              <option value="wait" ${(gates[k] && gates[k].timeout_action) === "remind" ? "" : "selected"}>仅等待（不提醒）</option>
+              <option value="remind" ${(gates[k] && gates[k].timeout_action) === "remind" ? "selected" : ""}>超时后推送提醒</option>
+            </select>
+          </div>
+        </div>
         <label class="switch"><input type="checkbox" data-gate="${k}" ${gates[k] && gates[k].enabled ? "checked" : ""}><i></i></label>
       </div>`).join("")}
       <div class="row" style="margin-top:12px"><button class="btn" onclick="saveGates()">保存审批开关</button></div>
@@ -534,6 +766,7 @@ async function renderSettings(){
         <div><label class="f">预估每次输出 tokens</label><input type="number" id="pOut" value="${pricing.est_tokens_out ?? 800}"></div>
         <div><label class="f">输入单价（元 / 千 tokens）</label><input type="number" step="0.0001" id="pPriceIn" value="${pricing.price_in_per_1k ?? 0}"></div>
         <div><label class="f">输出单价（元 / 千 tokens）</label><input type="number" step="0.0001" id="pPriceOut" value="${pricing.price_out_per_1k ?? 0}"></div>
+        <div><label class="f">单任务预算上限（元，0 表示不限）</label><input type="number" step="0.01" id="pBudget" value="${pricing.budget_limit_per_task ?? 0}"></div>
       </div>
       <div class="row" style="margin-top:12px"><button class="btn" onclick="savePricing()">保存预算参数</button></div>
     </div>
@@ -548,12 +781,18 @@ async function renderSettings(){
 }
 async function saveGates(){
   const g = {};
-  document.querySelectorAll("[data-gate]").forEach(el => g[el.dataset.gate] = {enabled: el.checked});
+  document.querySelectorAll("[data-gate]").forEach(el => {
+    const k = el.dataset.gate;
+    const t = document.querySelector(`[data-gate-timeout="${k}"]`);
+    const a = document.querySelector(`[data-gate-action="${k}"]`);
+    g[k] = {enabled: el.checked, timeout_minutes: Math.max(0, Number(t ? t.value : 0) || 0), timeout_action: a ? a.value : "wait"};
+  });
   try{ await api("POST","/api/settings/approval-template",{gates:g}); toast("已保存"); }catch(e){ toast(e.message); }
 }
 async function savePricing(){
   try{ await api("POST","/api/settings/pricing",{est_tokens_in:Number($("#pIn").value), est_tokens_out:Number($("#pOut").value),
-    price_in_per_1k:Number($("#pPriceIn").value), price_out_per_1k:Number($("#pPriceOut").value)}); toast("已保存"); }catch(e){ toast(e.message); }
+    price_in_per_1k:Number($("#pPriceIn").value), price_out_per_1k:Number($("#pPriceOut").value),
+    budget_limit_per_task:Math.max(0, Number($("#pBudget").value) || 0)}); toast("已保存"); }catch(e){ toast(e.message); }
 }
 function exportBackup(){
   const a = document.createElement("a");
@@ -595,6 +834,89 @@ async function renderAudit(){
     </div>`;
 }
 
+/* ============ 视图：用量与费用 ============ */
+async function renderUsage(){
+  const u = state.usage;
+  const qs = new URLSearchParams();
+  qs.set("group_by", u.group_by || "task");
+  if(u.start) qs.set("start", u.start);
+  if(u.end) qs.set("end", u.end);
+  if(u.task_id) qs.set("task_id", u.task_id);
+  const data = await api("GET", "/api/usage?" + qs.toString());
+  const t = data.totals || {};
+  const labels = {task:"按任务", provider:"按提供方", key:"按密钥", day:"按天"};
+  const items = data.items || [];
+  $("#main").innerHTML = `<h1>用量与费用</h1>
+    <div class="sub">按任务 / 提供方 / 密钥 / 天汇总执行调用量与费用（元）；单价优先取提供方配置，未配置时用全局预算单价。</div>
+    <div class="card">
+      <div class="row" style="gap:10px;flex-wrap:wrap;align-items:flex-end">
+        <div><label class="f">分组维度</label><select id="uGroup">
+          ${Object.keys(labels).map(k => `<option value="${k}" ${k === (u.group_by || "task") ? "selected" : ""}>${labels[k]}</option>`).join("")}
+        </select></div>
+        <div><label class="f">开始日期</label><input type="date" id="uStart" value="${esc(u.start)}"></div>
+        <div><label class="f">结束日期</label><input type="date" id="uEnd" value="${esc(u.end)}"></div>
+        <div><label class="f">任务 ID</label><input id="uTask" value="${esc(u.task_id)}" placeholder="可选"></div>
+        <div><button class="btn" onclick="applyUsage()">查询</button></div>
+        <div><a class="btn ghost" style="text-decoration:none;display:inline-block" href="/api/usage/export?${qs.toString()}" download>导出 CSV</a></div>
+      </div>
+    </div>
+    <div class="card"><h3>合计</h3>
+      <div class="usage">
+        <div>调用次数 <b>${t.attempts ?? 0}</b>（成功 ${t.successes ?? 0} / 失败 ${t.failures ?? 0}）</div>
+        <div>输入 tokens <b>${t.tokens_in ?? 0}</b></div>
+        <div>输出 tokens <b>${t.tokens_out ?? 0}</b></div>
+        <div>费用 <b>${Number(t.cost ?? 0).toFixed(6)} ${esc(data.currency || "元")}</b></div>
+      </div>
+    </div>
+    <div class="card"><h3>明细</h3>
+      ${items.length ? `<table><thead><tr><th>分组</th><th>名称</th><th>调用</th><th>成功</th><th>失败</th><th>输入 tokens</th><th>输出 tokens</th><th>费用（元）</th></tr></thead><tbody>
+      ${items.map(i => `<tr><td class="mono">${esc(i.key)}</td><td>${esc(i.label)}</td><td>${i.attempts}</td><td>${i.successes}</td><td>${i.failures}</td><td>${i.tokens_in}</td><td>${i.tokens_out}</td><td>${Number(i.cost).toFixed(6)}</td></tr>`).join("")}
+      </tbody></table>` : '<div class="sub">暂无符合条件的执行记录。</div>'}
+    </div>`;
+}
+function applyUsage(){
+  state.usage = {group_by: $("#uGroup").value, start: $("#uStart").value, end: $("#uEnd").value, task_id: $("#uTask").value.trim()};
+  renderUsage().catch(e => toast(e.message));
+}
+
+/* ============ 视图：通知中心 ============ */
+async function renderNotifications(){
+  const data = await api("GET", "/api/notifications?limit=100");
+  setTitleUnread(data.unread || 0);
+  const list = data.notifications || [];
+  const kinds = {approval:"需要你处理", completed:"环节完成", error:"出现问题", timeout:"审批超时"};
+  $("#main").innerHTML = `<h1>通知中心</h1>
+    <div class="sub">历史通知列表；未读 ${data.unread || 0} 条。点击「查看任务」可打开对应任务。</div>
+    <div class="card"><div class="row" style="justify-content:space-between"><span class="small muted">共 ${list.length} 条</span>
+      <button class="btn ghost" onclick="ackAllNotifications()">全部已读</button></div></div>
+    <div class="card">
+      ${list.length ? `<table><thead><tr><th>时间</th><th>类型</th><th>标题</th><th>内容</th><th>状态</th><th>操作</th></tr></thead><tbody>
+      ${list.map(n => `<tr>
+        <td class="mono">${fmtTime(n.ts)}</td>
+        <td><span class="pill ${n.kind === "completed" ? "ok" : n.kind === "error" ? "bad" : "wait"}">${esc(kinds[n.kind] || n.kind)}</span></td>
+        <td>${esc(n.title)}</td>
+        <td class="small muted" style="max-width:320px">${esc(n.message)}</td>
+        <td>${n.read_at ? '<span class="pill ok">已读</span>' : '<span class="pill wait">未读</span>'}</td>
+        <td>${n.read_at ? "" : `<button class="btn ghost" onclick="ackOneNotification(${n.id})">已读</button>`}${n.task_id ? ` <button class="btn ghost" onclick="openTask('${esc(n.task_id)}')">查看任务</button>` : ""}</td>
+      </tr>`).join("")}
+      </tbody></table>` : '<div class="sub">暂无通知。</div>'}
+    </div>`;
+}
+async function ackOneNotification(id){
+  try{
+    const data = await api("POST", "/api/notifications/ack", {ids:[id]});
+    setTitleUnread(data.unread || 0);
+    if(state.view === "notifications") await renderNotifications();
+  }catch(e){ toast(e.message); }
+}
+async function ackAllNotifications(){
+  try{
+    const data = await api("POST", "/api/notifications/ack", {all:true});
+    setTitleUnread(data.unread || 0);
+    if(state.view === "notifications") await renderNotifications();
+  }catch(e){ toast(e.message); }
+}
+
 async function quitApp(){
   if(!confirm("确定要退出 AI 任务工作台吗？退出后服务会关闭，正在填写的表单内容会丢失。")) return;
   try { await fetch("/api/shutdown", { method: "POST" }); } catch(e) {}
@@ -623,6 +945,8 @@ async function presencePing(){
 }
 function setTitleUnread(n){
   document.title = n > 0 ? `(${n}) AI 任务工作台` : "AI 任务工作台";
+  const b = $("#navUnread");
+  if(b){ if(n > 0){ b.textContent = n > 99 ? "99+" : String(n); b.classList.remove("hidden"); } else { b.classList.add("hidden"); } }
 }
 async function pollNotifications(){
   if(notifBusy) return; notifBusy = true;
@@ -681,7 +1005,7 @@ pollNotifications();
 setInterval(pollNotifications, 3000);
 
 /* ============ 路由 ============ */
-const views = { board: renderBoard, approvals: renderApprovals, providers: renderProviders, teams: renderTeams, settings: renderSettings, audit: renderAudit };
+const views = { board: renderBoard, approvals: renderApprovals, providers: renderProviders, teams: renderTeams, settings: renderSettings, audit: renderAudit, usage: renderUsage, notifications: renderNotifications };
 document.querySelectorAll(".nav").forEach(n => n.onclick = () => {
   document.querySelectorAll(".nav").forEach(x => x.classList.remove("on"));
   n.classList.add("on"); state.view = n.dataset.view; views[state.view]();

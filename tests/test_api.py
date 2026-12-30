@@ -53,6 +53,8 @@ class RouterTests(unittest.TestCase):
         self.assertIn(("POST", "/api/tasks/{task_id}/approve"), routes)
         self.assertIn(("GET", "/api/tasks"), routes)
         self.assertIn(("POST", "/api/shutdown"), routes)
+        self.assertIn(("POST", "/api/keys/{key_id}/enable"), routes)
+        self.assertIn(("POST", "/api/teams/{team_id}/roles"), routes)
 
 
 class HttpRoundTripTests(unittest.TestCase):
@@ -125,6 +127,40 @@ class HttpRoundTripTests(unittest.TestCase):
         self.assertIn("approval_template", data)
         status, data = self._call("GET", "/api/stats")
         self.assertTrue(data["ok"])
+
+    def test_key_enable_over_http(self):
+        status, data = self._call("POST", "/api/providers", {
+            "name": "测试提供方", "capability": "text", "adapter": "llm",
+            "base_url": "http://127.0.0.1:1/v1", "model": "m",
+        })
+        pid = data["id"]
+        status, data = self._call("POST", "/api/keys", {
+            "provider_id": pid, "label": "k1", "secret": "sk-test-123456", "weight": 1,
+        })
+        kid = data["key"]["id"]
+        self.wb.db.execute("UPDATE api_keys SET status = 'cooling', fail_count = 3 WHERE id = ?", (kid,))
+        status, data = self._call("POST", f"/api/keys/{kid}/enable", {})
+        self.assertEqual((status, data["ok"]), (200, True))
+        row = self.wb.db.query_one("SELECT * FROM api_keys WHERE id = ?", (kid,))
+        self.assertEqual(row["status"], "active")
+        self.assertEqual(row["fail_count"], 0)
+
+    def test_team_add_role_over_http(self):
+        status, data = self._call("POST", "/api/teams", {
+            "name": "HTTP 测试团队", "description": "加角色",
+            "roles": [{"role_key": "r1", "name": "甲", "duty": "先做", "capability": "text"}],
+        })
+        self.assertEqual(status, 200)
+        tid = data["id"]
+        status, data = self._call("POST", f"/api/teams/{tid}/roles", {
+            "role_key": "r2", "name": "乙", "duty": "后做", "capability": "text",
+            "input_artifacts": ["草稿"], "output_artifacts": ["成稿"],
+        })
+        self.assertEqual((status, data["ok"]), (200, True))
+        status, data = self._call("GET", "/api/teams")
+        team = [t for t in data["teams"] if t["id"] == tid][0]
+        self.assertEqual([r["name"] for r in team["roles"]], ["甲", "乙"])
+        self.assertEqual(team["roles"][1]["input_artifacts"], ["草稿"])
 
     def test_backup_export_and_import_over_http(self):
         with urllib.request.urlopen(f"http://127.0.0.1:{self.port}/api/backup/export", timeout=10) as resp:

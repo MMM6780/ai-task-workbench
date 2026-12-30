@@ -12,6 +12,7 @@
 | GET    | /api/keys | - | 密钥列表（仅显示尾号提示） |
 | POST   | /api/keys | {provider_id, label?, secret, weight?} | 新增密钥（加密入库） |
 | DELETE | /api/keys/{key_id} | - | 删除密钥 |
+| POST   | /api/keys/{key_id}/enable | - | 重新启用被冷却/禁用的密钥 |
 """
 from __future__ import annotations
 
@@ -37,6 +38,10 @@ def register(router: Router, wb: "Workbench") -> None:
             req.body.get("roles"),
         )
         return {"ok": True, "id": tid}
+
+    def add_role(req: Request) -> dict:
+        rid = wb.add_team_role(int(req.params["team_id"]), req.body or {})
+        return {"ok": True, "id": rid}
 
     # ---------- 提供方 ----------
     def list_providers(req: Request) -> dict:
@@ -84,8 +89,13 @@ def register(router: Router, wb: "Workbench") -> None:
         wb.delete_key(int(req.params["key_id"]))
         return {"ok": True}
 
+    def enable_key(req: Request) -> dict:
+        wb.re_enable_key(int(req.params["key_id"]))
+        return {"ok": True}
+
     router.get("/api/teams", list_teams)
     router.post("/api/teams", create_team)
+    router.post("/api/teams/{team_id}/roles", add_role)
     router.get("/api/providers", list_providers)
     router.post("/api/providers", add_provider)
     router.patch("/api/providers/{provider_id}", update_provider)
@@ -94,3 +104,4 @@ def register(router: Router, wb: "Workbench") -> None:
     router.get("/api/keys", list_keys)
     router.post("/api/keys", add_key)
     router.delete("/api/keys/{key_id}", delete_key)
+    router.post("/api/keys/{key_id}/enable", enable_key)
