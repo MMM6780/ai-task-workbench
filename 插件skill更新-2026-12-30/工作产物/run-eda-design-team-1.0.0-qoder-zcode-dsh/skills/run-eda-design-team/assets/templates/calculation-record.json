@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "intent": "decision being justified",
+  "formula": "equation with symbols",
+  "units": "SI or engineering units",
+  "inputs": {"symbol": "value"},
+  "worstCase": {"assumption": "value"},
+  "result": "numeric result",
+  "margin": "acceptable margin",
+  "failureMode": "what fails if assumption is wrong",
+  "verification": "simulation or measurement method"
+}

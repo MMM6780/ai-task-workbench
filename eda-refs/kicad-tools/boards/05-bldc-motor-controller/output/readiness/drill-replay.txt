@@ -1,0 +1,1 @@
+Board 05 revision B passed the JLCPCB via-in-pad and silk-over-hole checks on the saved routed PCB. The manufacturer report has zero errors, warnings and waivers. The six revised U2 thermal barrels are included in the 149-pad copper LVS and refilled native DRC results.

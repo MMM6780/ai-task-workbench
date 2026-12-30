@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 任务工作台</title>
+<link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="logo">AI 任务工作台<small>说话 → 审批 → 干活 → 交差</small></div>
+    <div class="nav-group">工作</div>
+    <div class="nav on" data-view="board"><span class="dot"></span>任务看板</div>
+    <div class="nav" data-view="approvals"><span class="dot"></span>审批中心</div>
+    <div class="nav" data-view="notifications"><span class="dot"></span>通知中心<span class="badge hidden" id="navUnread"></span></div>
+    <div class="nav-group">团队与模型</div>
+    <div class="nav" data-view="teams"><span class="dot"></span>团队编制</div>
+    <div class="nav" data-view="skills"><span class="dot"></span>技能与插件</div>
+    <div class="nav" data-view="providers"><span class="dot"></span>模型与密钥</div>
+    <div class="nav" data-view="env"><span class="dot"></span>运行环境<span class="env-pill wait" id="navEnvPill">检测中</span></div>
+    <div class="nav-group">数据</div>
+    <div class="nav" data-view="usage"><span class="dot"></span>用量与费用</div>
+    <div class="nav" data-view="audit"><span class="dot"></span>审计日志</div>
+    <div class="nav-group">系统</div>
+    <div class="nav" data-view="settings"><span class="dot"></span>审批与设置</div>
+    <div class="foot">数据全部保存在本机<br>版本 <span id="appVersion">1.0.0</span><br><span class="small" style="cursor:pointer;text-decoration:underline" onclick="quitApp()">退出程序</span></div>
+  </aside>
+  <div class="workspace">
+    <header class="topbar">
+      <div class="topbar-left">
+        <select id="wsSelect" title="切换工作区" onchange="switchWorkspace(this.value)"></select>
+        <button class="btn sm ghost" onclick="newWorkspace()" title="新建工作区">＋ 工作区</button>
+      </div>
+      <div class="topbar-search" onclick="openPalette()" title="全局搜索（Ctrl+K）">
+        <span class="search-icon">⌕</span><span class="search-ph">搜索任务、页面与操作…</span><kbd>Ctrl K</kbd>
+      </div>
+      <div class="topbar-right">
+        <span class="top-pill wait" id="topStatus">环境检测中</span>
+        <button class="icon-btn" id="themeBtn" title="切换浅色 / 暗色主题" onclick="toggleTheme()">◐</button>
+        <button class="icon-btn" title="通知中心" onclick="showView('notifications')">🔔<span class="top-badge hidden" id="topUnread"></span></button>
+      </div>
+    </header>
+    <main class="main" id="main"></main>
+  </div>
+</div>
+<div id="modalRoot"></div>
+<div id="notifRoot"></div>
+<div id="loginRoot"></div>
+<div id="paletteRoot"></div>
+
+<script type="module" src="/static/js/app.js"></script>
+</body>
+</html>

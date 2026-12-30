@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "name": "audit-native-bom",
+  "version": "1.0.0",
+  "purpose": "Audit an EasyEDA Pro native BOM export or CSV plus optional live PCB dump for expanded designators, Supplier Part coverage, duplicates and MPN parity.",
+  "inputs": [
+    {"name": "bom", "schema": "UTF-16/TAB or UTF-8/CSV BOM with Designator and Supplier Part columns"},
+    {"name": "pcb_dump", "schema": "optional JSON object with components[].designator and device"}
+  ],
+  "outputs": [{"name": "report", "schema": "JSON status, row/component counts, coverage, duplicates, PCB cross-check"}],
+  "readOnlyDefault": false,
+  "mutations": ["optional exclusive-create JSON report via --output; inputs are never modified"],
+  "allowedRoots": ["."],
+  "hashBindings": ["bom.sha256", "pcbDump.sha256"],
+  "atomicWritePolicy": "Report is fully built in memory then written once with mode x; existing output is refused",
+  "exitCodes": {"0": "all BOM checks pass", "2": "finding, parser failure or invalid input"},
+  "tests": ["success", "invalid input", "hash mismatch", "path escape", "overwrite refusal", "duplicate designator", "MPN mismatch"],
+  "limitations": [
+    "Checks native export/PCB dump parity and coverage, not stock, price, lifecycle or datasheet correctness.",
+    "Native BOM row count is not a completeness metric; expanded designator count is checked."
+  ]
+}

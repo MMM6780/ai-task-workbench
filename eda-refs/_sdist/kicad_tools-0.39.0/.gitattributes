@@ -1,0 +1,20 @@
+# BEGIN LOOM-MANAGED (merge drivers, #4528)
+# install-metadata.json is a machine-local install stamp (loom_version,
+# loom_commit, last_resync, loom_source) that every host's resync
+# re-writes -- always keep our side on a merge conflict; the file is
+# fully re-derived by the next resync regardless of which side "wins".
+.loom/install-metadata.json merge=ours
+# END LOOM-MANAGED (merge drivers, #4528)
+
+# Board readiness and manufacturing manifests bind exact file bytes.
+# Preserve exported CSV line endings and checked source bytes on every platform.
+boards/** -text
+
+# Vendored copies of past revisions carry the digests their tests check
+# (tests/_historical_fixture.py, Issue #11897). Keep their bytes exact too.
+tests/fixtures/board04_unrepaired_10664_stm32_devboard_routed.kicad_pcb -text
+tests/fixtures/board07_pre8603_authored_source.kicad_pcb -text
+tests/fixtures/board07_pre8603_reviewed_routing.kicad_pcb -text
+
+# Native PDF cross-reference records contain significant trailing spaces.
+boards/**/*.pdf binary

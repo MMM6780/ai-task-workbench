@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "name": "aggregate-evidence",
+  "version": "1.0.0",
+  "purpose": "Aggregate EDA evidence with source hashes, gate status, metrics, and freshness checks.",
+  "inputs": [{"name": "manifest", "schema": "JSON sources/evidence/requiredGates/generatedAt"}, {"name": "evidence", "schema": "JSON evidence files"}],
+  "outputs": [{"name": "report", "schema": "JSON summary and errors"}],
+  "readOnlyDefault": false,
+  "mutations": ["explicit report write"],
+  "allowedRoots": ["."],
+  "hashBindings": ["manifest.sources", "evidence.sourceSha256"],
+  "atomicWritePolicy": "refuse existing output unless --overwrite",
+  "exitCodes": {"0": "pass", "2": "validation failure"},
+  "tests": ["success", "invalid input", "hash mismatch", "path escape", "overwrite refusal"],
+  "limitations": ["Does not run EDA tools; trusts the declared evidence schema."]
+}

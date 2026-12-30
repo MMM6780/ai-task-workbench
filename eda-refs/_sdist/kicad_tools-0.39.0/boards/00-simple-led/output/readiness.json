@@ -1,0 +1,195 @@
+{
+  "schema_version": 1,
+  "checked_at": "2026-12-25T21:40:00+00:00",
+  "mode": "assembly",
+  "status": "ready",
+  "blockers": [],
+  "checks": [
+    {
+      "name": "zone_fill",
+      "status": "passed",
+      "detail": "Saved copper area agrees with an independent refill on 2 layer(s)."
+    },
+    {
+      "name": "kct_check",
+      "status": "passed",
+      "detail": "0 electrical/manufacturing errors; DRC and ERC sub-checks passed; warning counts: none. Manifest verification is deferred to the artifacts gate."
+    },
+    {
+      "name": "native_drc",
+      "status": "passed",
+      "detail": "0 error-level findings on saved copper."
+    },
+    {
+      "name": "native_refilled_drc",
+      "status": "passed",
+      "detail": "0 error-level findings on saved copper."
+    },
+    {
+      "name": "lvs",
+      "status": "passed",
+      "detail": "LVS PASSED over 6 bound pad(s)."
+    },
+    {
+      "name": "warning_review",
+      "status": "passed",
+      "detail": "Per-rule warning table reviewed: none."
+    },
+    {
+      "name": "artifacts",
+      "status": "passed",
+      "detail": "Fresh assembly bundle of 20 file(s); SHA256 integrity and source ZIP provenance verified."
+    },
+    {
+      "name": "bom",
+      "status": "passed",
+      "detail": "3 BOM line(s) carry procurement identifiers; part check WARN: 1 of 3 assigned item(s) verified (offline catalog); 2 unverifiable (not in parts cache or offline catalog) [unverified: R1 -> C17630, D1 -> C87271]; CPL includes 2 through-hole component(s) for fab assembly."
+    }
+  ],
+  "engine": {
+    "kicad_tools_version": "0.32.0",
+    "dirty": false,
+    "manufacturer": "jlcpcb",
+    "commit": "1f678a14ea959fe52e716021a96169b5aaeb6028",
+    "source_digest": "1dd20dda217f3d80b49b1a75ca0e55baedf76c4e032a298af5e88d0c9f1427cf",
+    "kicad_cli_version": "10.0.6",
+    "rules_digest": "7cc48922398d094261e15d9c0ae3076ff6f151cc7a8b20198b856c20518eaded"
+  },
+  "manufacturer": "jlcpcb",
+  "evidence": {
+    "zone_fill": "output/readiness/fill-consistency.json",
+    "kct_check": "output/readiness/kct-check.json",
+    "native_drc": "output/readiness/native-drc.json",
+    "native_refilled_drc": "output/readiness/refilled-native/native-drc.json"
+  },
+  "metrics": {
+    "copper_cleanup": {
+      "copper_cleanup": "applied",
+      "removed": {
+        "segments": 0,
+        "vias": 0
+      },
+      "steps": {
+        "dedupe": {
+          "status": "applied",
+          "segments": 0,
+          "vias": 0
+        },
+        "redundant_copper": {
+          "status": "not-needed",
+          "findings": 0
+        },
+        "prune": {
+          "status": "applied",
+          "segments_removed": 0,
+          "ends_snapped": 0
+        },
+        "optimize_traces": {
+          "status": "applied",
+          "segments_before": 2,
+          "segments_after": 2,
+          "corners_before": 1,
+          "corners_after": 1,
+          "layers": 2,
+          "copper_oz": 1.0
+        }
+      }
+    },
+    "assembly_prep": {
+      "fiducials": "applied",
+      "board_info": "applied"
+    },
+    "lcsc_merge_source": "none",
+    "silk_fix": {
+      "applied": true,
+      "manufacturer": "jlcpcb",
+      "total_fixed": 0,
+      "total_moved": 0,
+      "unresolved": [],
+      "board": null,
+      "output_sha256": null
+    },
+    "lvs_clean": true,
+    "lvs_mismatches": 0,
+    "lcsc_stock_order": {
+      "order_boards": 5,
+      "inventory_covered": [],
+      "status": "WARN",
+      "message": "Stock not verified: 2 assigned LCSC number(s) found in neither the parts cache nor the offline catalog; 1 other part(s) have recorded stock; parts cache searched, no matching row; offline catalog searched, match found",
+      "details": "C17630, C87271",
+      "sources": {
+        "offline_catalog": "hit",
+        "parts_cache": "miss"
+      }
+    },
+    "drc_violations": 0,
+    "nets_routed_pct": 100.0
+  },
+  "inputs": {
+    "output/manufacturing/README.txt": "ccee2279d2a83f981facfda31b80ef70622b58695d7c927eaf4b48a76e8112eb",
+    "output/manufacturing/assembly-back.pdf": "06744c88359bc56c85a13ec41991c2bfd7a3f25c33bc69a794f0d3fdbaae72e1",
+    "output/manufacturing/assembly-front.pdf": "fc92cf14b51c4a65ef5649bf8a2e9af93f961957fa9e06875ef41ad4f3dba4fb",
+    "output/manufacturing/bom_jlcpcb.csv": "bff6f5bac21cb349473f4bd2c2a55f1245bfe32e5a3a804ce99a46b8d502801c",
+    "output/manufacturing/check-report.json": "47e44580dccb64a63dbc836c464433ae1af7810d08459003ea141f521920b3e3",
+    "output/manufacturing/cpl_jlcpcb.csv": "aae5fc27c33e43d1e058dab990fddd66a2092c4c9ada334c6f839e16a56cf811",
+    "output/manufacturing/gerbers/gerbers.zip": "485e32e7f9d277557bc26877616a817098c4b61f75e7eb04fd565aac96fb5e57",
+    "output/manufacturing/images/assembly.png": "7088f9c757679c93aaf08e90f1eaca4e46b1ce32ac59184e91d1d7963de763e6",
+    "output/manufacturing/images/layer_B_Cu.png": "020d8d05263f15aa381c09fd9646ea3a767e13b87a7fe9225157800dff7ca655",
+    "output/manufacturing/images/layer_F_Cu.png": "522cc0393505f8ab8b6c2cf1c0dc12b723455b5714bec3dae161cdf65e30359a",
+    "output/manufacturing/images/pcb_back.png": "ba073176765de3d510c915ffcbb5e186f3426785d946aeaa000ff49eb9c0bfbf",
+    "output/manufacturing/images/pcb_copper.png": "81b20d05f69dedfacf5e9dab8fac767ff235a6157ecba0794776cd8b5aa5c30b",
+    "output/manufacturing/images/pcb_front.png": "f66352be4783cd7b1ebde04adb5abfbd57e0cb7d5cfd8839a89e6a6e2340d3cf",
+    "output/manufacturing/images/schematic_simple_led.png": "c90b07e37b51eb037d80cf8bcac2ab4392d8eca7868d0f6409ff154e62b7727a",
+    "output/manufacturing/kicad_project.zip": "1087c9665db09fd14fcbe06f08df639dcd90f5f6121e5520ef4a745153f30c0d",
+    "output/manufacturing/manifest.json": "7ebf636fc9700c53993027ff580fc73faca5b1f74b9c6ba313c462baf0e20726",
+    "output/manufacturing/native-drc.json": "360a511bc1089cdfc823b5d3f881fffa32c4c9b4b90810aa8540cf2bb8eb6079",
+    "output/manufacturing/procurement-review.md": "9031a5c3b93e948252943a0d3211e727c20aa2eff9d32fc3632386a931af9d80",
+    "output/manufacturing/report.md": "1a0ea3725e94898779360154c12b4e2cf6bf67fd041e91133664c83ebfe835e4",
+    "output/manufacturing/report.pdf": "6b7851a489eca30d14827fed90963eb40b233df583567aa01d1d6063fb2bc78d",
+    "output/manufacturing/schematic.pdf": "97eaed4a7f4dc26caa27bb97a299188bf3cc21b6a8be18ba522a2e818d3647fd",
+    "output/manufacturing.zip": "704c88f2bb024ed2c51d3d3dc55fcb3f1a8a1a6b51af68bf5863c334c104075d",
+    "output/net_class_map.json": "091d7580244d0e2d09f69bc150aeea7686c52cd318b93ff013d080bc73c091fc",
+    "output/readiness/fill-consistency.json": "c74a8f516c5f132ff02797a5180f6b3f94446ac18c44f38870cacf70e14a8178",
+    "output/readiness/fill-refilled/simple_led_routed.kicad_dru": "b1be95e9fb56ff826f5ca6d9ee9b5c085987f1257ec1cd0e8d41c23e0f396f81",
+    "output/readiness/fill-refilled/simple_led_routed.kicad_pcb": "3cccde58c75cd3df1334e7af01c19491ebd6ed9da77deb750a4fca0e8f7aa44d",
+    "output/readiness/fill-refilled/simple_led_routed.kicad_pro": "53d8f23774031e1bb024cfc201c2fb0ae800afd2f4bb554b46a4359b8834b4f8",
+    "output/readiness/fill-saved/simple_led_routed.kicad_dru": "b1be95e9fb56ff826f5ca6d9ee9b5c085987f1257ec1cd0e8d41c23e0f396f81",
+    "output/readiness/fill-saved/simple_led_routed.kicad_pcb": "3cccde58c75cd3df1334e7af01c19491ebd6ed9da77deb750a4fca0e8f7aa44d",
+    "output/readiness/fill-saved/simple_led_routed.kicad_pro": "53d8f23774031e1bb024cfc201c2fb0ae800afd2f4bb554b46a4359b8834b4f8",
+    "output/readiness/kct-check.json": "47e44580dccb64a63dbc836c464433ae1af7810d08459003ea141f521920b3e3",
+    "output/readiness/native-drc-raw.json": "a690539d6f9cd1e6ed09d84e0fc08660e135ec7198c30dbda47804db764222a1",
+    "output/readiness/native-drc.json": "360a511bc1089cdfc823b5d3f881fffa32c4c9b4b90810aa8540cf2bb8eb6079",
+    "output/readiness/refilled-native/native-drc-raw.json": "a690539d6f9cd1e6ed09d84e0fc08660e135ec7198c30dbda47804db764222a1",
+    "output/readiness/refilled-native/native-drc.json": "360a511bc1089cdfc823b5d3f881fffa32c4c9b4b90810aa8540cf2bb8eb6079",
+    "output/simple_led.kicad_pro": "3caf1e78675ae98ed2583327391677b4ce51e4f2fd712c2c155529f81476265a",
+    "output/simple_led.kicad_sch": "7bf48919acda56a5946f61af8dff60fcb96f7ff1f785535635b8dd4044d5ac3e",
+    "output/simple_led_routed.kicad_dru": "b1be95e9fb56ff826f5ca6d9ee9b5c085987f1257ec1cd0e8d41c23e0f396f81",
+    "output/simple_led_routed.kicad_pcb": "3cccde58c75cd3df1334e7af01c19491ebd6ed9da77deb750a4fca0e8f7aa44d",
+    "output/simple_led_routed.kicad_pro": "53d8f23774031e1bb024cfc201c2fb0ae800afd2f4bb554b46a4359b8834b4f8",
+    "project.kct": "97212ac6bd4c357972b9bdedb01235675efe63da05946c1d76bf3c8ea5ce5e51"
+  },
+  "source_pcb": "output/simple_led_routed.kicad_pcb",
+  "report_sources": {
+    "output/readiness/native-drc.json": "3cccde58c75cd3df1334e7af01c19491ebd6ed9da77deb750a4fca0e8f7aa44d",
+    "output/readiness/native-drc-raw.json": "3cccde58c75cd3df1334e7af01c19491ebd6ed9da77deb750a4fca0e8f7aa44d"
+  },
+  "cpl_rotations": {
+    "sidecar": null,
+    "sidecar_sha256": null,
+    "applied": [],
+    "unreviewed": [
+      {
+        "reference": "D1",
+        "footprint": "LED_THT:LED_D5.0mm",
+        "lcsc": "C87271",
+        "rotation": "0.0"
+      },
+      {
+        "reference": "J1",
+        "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical",
+        "lcsc": "C7501260",
+        "rotation": "0.0"
+      }
+    ]
+  }
+}

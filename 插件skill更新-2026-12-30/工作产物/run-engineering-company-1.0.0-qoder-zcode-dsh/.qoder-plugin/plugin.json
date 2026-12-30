@@ -1,0 +1,8 @@
+{
+  "name": "run-engineering-company",
+  "displayName": "Engineering Company Workflow",
+  "version": "1.0.0",
+  "description": "Stage-gated company workflow for multi-agent engineering delivery, evidence, review, rollback, and release; EDA projects pair with the easyeda-agent general-electronics skill and its offline 802-case reference library.",
+  "author": { "name": "HungerG" },
+  "keywords": ["qoder-plugin", "engineering", "workflow", "multi-agent", "qa"]
+}

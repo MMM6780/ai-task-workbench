@@ -1,0 +1,1504 @@
+{
+  "acknowledged_trace_quality": {},
+  "acknowledged_warning_rules": [],
+  "assembly_prep": {
+    "board_info": "applied",
+    "fiducials": "applied"
+  },
+  "board": {
+    "name": "charlieplex_3x3_routed",
+    "pcb_file": "charlieplex_3x3_routed.kicad_pcb"
+  },
+  "copper_cleanup": {
+    "copper_cleanup": "applied",
+    "removed": {
+      "segments": 0,
+      "vias": 0
+    },
+    "steps": {
+      "dedupe": {
+        "segments": 0,
+        "status": "applied",
+        "vias": 0
+      },
+      "optimize_traces": {
+        "copper_oz": 1.0,
+        "corners_after": 131,
+        "corners_before": 131,
+        "layers": 2,
+        "segments_after": 161,
+        "segments_before": 161,
+        "status": "applied"
+      },
+      "prune": {
+        "ends_snapped": 0,
+        "segments_removed": 0,
+        "status": "applied"
+      },
+      "redundant_copper": {
+        "findings": 0,
+        "status": "not-needed"
+      }
+    }
+  },
+  "copper_weights": {
+    "inner_oz": null,
+    "outer_oz": null
+  },
+  "files": {
+    "HARDWARE.md": {
+      "sha256": "03cc0a3b9c4b58cede788dd0c066c33709a2df1a0c2c970fbc508b41da3c59cf",
+      "size": 5328
+    },
+    "README.txt": {
+      "sha256": "a80c20d7598503500adf434a7a7792556db1889ad69c8ded7b4cc3d09a07f531",
+      "size": 4017
+    },
+    "assembly-back.pdf": {
+      "sha256": "acd2cc6b7a5e6de20452af88d23acbdd0f1afafef881bb31796f7dbe0d59134e",
+      "size": 21763
+    },
+    "assembly-front.pdf": {
+      "sha256": "1151e39f38b215addf30715f7262fd9069ec2b4f45da35571ec8da772b758b2c",
+      "size": 39816
+    },
+    "bom_jlcpcb.csv": {
+      "sha256": "40cca22f95ebb76f0deabf943bc2fff9e33f6e7fe087b6491a34bc90f9a50dc3",
+      "size": 512
+    },
+    "check-report.json": {
+      "sha256": "6dab1daeaba565b498dfec428b1795d934bdd97e225c3e62049a6f4c78a92ab0",
+      "size": 566173
+    },
+    "cpl_jlcpcb.csv": {
+      "sha256": "cd53004603cfefc7146f71b00d3ff72082534c85d7595fc848b2a7e3c7d622f3",
+      "size": 1423
+    },
+    "design-source.zip": {
+      "sha256": "d8d6f5ae833482272a1778cd12a3e4ee9ee0cd92039028dc1e47193e6657e4ee",
+      "size": 55842
+    },
+    "fill-consistency.json": {
+      "sha256": "21ce743dab6e7b6aebad93e0704600c22f91dd87d39898ffa95093c0bc8eb764",
+      "size": 1061
+    },
+    "firmware/Makefile": {
+      "sha256": "8f2c32f565080e8423a872dcb5c236a3a297a705a729f3d2585e0f6b21428f64",
+      "size": 363
+    },
+    "firmware/charlieplex.hex": {
+      "sha256": "7956fb57f17750f476cd50460e275e6282ca35babb4b9f62f08c0eedb862c9ad",
+      "size": 623
+    },
+    "firmware/main.c": {
+      "sha256": "352605415b7d26e64ed0f1e279f43645fd858809b4667382508ac001b38426cd",
+      "size": 1064
+    },
+    "gerbers/gerbers.zip": {
+      "sha256": "e93d205f38cf305172e0487d8be9ea38f390faa1ad0b9954f3bf00db37ef8d8d",
+      "size": 17531
+    },
+    "images/assembly.png": {
+      "sha256": "25e329075771e445f00fbcc228a4493eacb7ebed2cff2d1f83b168c7f9c7434a",
+      "size": 328706
+    },
+    "images/layer_B_Cu.png": {
+      "sha256": "efed0720f2296ba352f03e38ab1726a140bdfcd621d6b740605b0067b96831a9",
+      "size": 158902
+    },
+    "images/layer_F_Cu.png": {
+      "sha256": "81b96316e9dcfeb914728978dcda859af9f0f6944635623f14cafa99f9472ebd",
+      "size": 188518
+    },
+    "images/pcb_back.png": {
+      "sha256": "1eb142235362395aaa6bdb48bf5f242c03b08e7926a9f46454958a8b615b35a5",
+      "size": 162374
+    },
+    "images/pcb_copper.png": {
+      "sha256": "54a8145e5c01f5bc52c4379ed7c0d367a30bdbcc026a242cd5d2ef11f81a0de1",
+      "size": 227586
+    },
+    "images/pcb_front.png": {
+      "sha256": "e76416b82c1513447bd61c3387e3692c79bd561451ff0c87b2250e7e168c3abb",
+      "size": 307401
+    },
+    "images/schematic_charlieplex_3x3.png": {
+      "sha256": "f5847921cad05d82fe2f86088dc9376f905bbbc9c36f262b78f23a34d1dfb6ec",
+      "size": 277628
+    },
+    "kct-check.json": {
+      "sha256": "6dab1daeaba565b498dfec428b1795d934bdd97e225c3e62049a6f4c78a92ab0",
+      "size": 566173
+    },
+    "kicad_project.zip": {
+      "sha256": "21fc962de4aaf683e48a0ec37b886bee69667bbdc66eb951aced4a3b8388fb61",
+      "size": 34134
+    },
+    "lvs.json": {
+      "sha256": "356b61ec235c657fe133747d662656d6f96f88531c6e0e77250dee36c9dab123",
+      "size": 214
+    },
+    "native-drc.json": {
+      "sha256": "c2daae4afc37e7f7d6e7603cf7f4062d5ba99b0e599ccfe9dbd95fbe0269691a",
+      "size": 252
+    },
+    "native-erc.json": {
+      "sha256": "347988a7703dc08c69fecedc1242fdb889b4811abdd0394729a33801ad202857",
+      "size": 988
+    },
+    "project.kct": {
+      "sha256": "ad81a3e98f42c046320478e23207dedcde13832d39765b062d9e0e094e539093",
+      "size": 5126
+    },
+    "renders/3d-back.png": {
+      "sha256": "fd4d4f369bfd480bdb8e2d20af6d4737fc634da2b45ebe5bf4176b8e31255762",
+      "size": 204186
+    },
+    "renders/3d-front.png": {
+      "sha256": "3d108b94e6984f2afce1295d17fb7cadecb7781e29a30cb44e4f4732312d4c1d",
+      "size": 324754
+    },
+    "renders/pcb-back.svg": {
+      "sha256": "79afb2cbffe9310b935a952ca3d76d8fd20a9a71dfdc1f738a1903efbdd57d92",
+      "size": 79381
+    },
+    "renders/pcb-front.svg": {
+      "sha256": "d420b76703ec70c4a0bc2844605a2bb37e48c0d53a769692be3e6c334ec2f9d6",
+      "size": 139807
+    },
+    "renders/render-provenance.json": {
+      "sha256": "0d0e1d2321f94932e2cbd668fdfedf40dd0fa187a5db6cd46a56a8479de21511",
+      "size": 532
+    },
+    "report.md": {
+      "sha256": "a80a3ab0aa7d7bef0f8ad512969c939481f94c49eedf66c0b4ef52c9abc0ae07",
+      "size": 3079
+    },
+    "report.pdf": {
+      "sha256": "093b6f1b0069cb32054471b84269715cbee4c340b3985518a89af06441acd236",
+      "size": 1817980
+    },
+    "schematic.pdf": {
+      "sha256": "27e01810d0beadf8e78c981de4f6721280af3ce37003f636087c0db924893908",
+      "size": 86059
+    }
+  },
+  "generated_at": "2026-12-02T20:34:39+00:00",
+  "kicad_tools_version": "0.32.0",
+  "manufacturer": "jlcpcb",
+  "mode": "assembly",
+  "native_rule_source": "existing_project_files",
+  "ordered_copper": {
+    "board_thickness_mm": 1.6,
+    "construction": null,
+    "dfm_table": {
+      "construction": null,
+      "entry": "2layer_1oz",
+      "resolved_by": "weight",
+      "unsourced": [],
+      "version": 5
+    },
+    "layers": 2,
+    "ordered_inner_oz": 0.0,
+    "ordered_outer_oz": 1.0,
+    "profile_options": [
+      [
+        1.0,
+        0.0
+      ],
+      [
+        2.0,
+        0.0
+      ]
+    ],
+    "stackup_inner_oz": null,
+    "stackup_outer_oz": null,
+    "status": "undeclared"
+  },
+  "preflight": [
+    {
+      "details": "Footprints: 22",
+      "message": "PCB file parsed successfully",
+      "name": "pcb_file",
+      "status": "OK"
+    },
+    {
+      "message": "Schematic file found: charlieplex_3x3.kicad_sch",
+      "name": "schematic_file",
+      "status": "OK"
+    },
+    {
+      "message": "All schematic symbols have a footprint assigned",
+      "name": "schematic_footprints",
+      "status": "OK"
+    },
+    {
+      "message": "Board outline is closed (5 points)",
+      "name": "board_outline",
+      "status": "OK"
+    },
+    {
+      "message": "All 22 footprints have library footprint names",
+      "name": "footprints",
+      "status": "OK"
+    },
+    {
+      "message": "Board dimensions within limits (50.00 x 55.00 mm)",
+      "name": "board_dimensions",
+      "status": "OK"
+    },
+    {
+      "message": "Drill holes present (41 vias, 16 TH pads)",
+      "name": "drill_holes",
+      "status": "OK"
+    },
+    {
+      "data": {
+        "no_lead_pads_not_applied": [],
+        "pads": [
+          {
+            "bore_sweep": {
+              "evidence_declared": false,
+              "missing": [
+                "min_free_length_mm",
+                "standoff_mm",
+                "form"
+              ],
+              "reason": "no verified lead profile declared",
+              "status": "unassessed"
+            },
+            "hole": {
+              "diameter_mm": 1.0,
+              "shape": "round"
+            },
+            "lead": null,
+            "mpn": "ZX-PZ2.54-1-2PZZ",
+            "no_lead": null,
+            "pad": "1",
+            "reach": {
+              "evidence_declared": false,
+              "missing": [
+                "min_free_length_mm",
+                "standoff_mm",
+                "form"
+              ],
+              "reason": "no verified lead profile declared",
+              "status": "unassessed"
+            },
+            "reason": "no verified lead dimensions declared for pad 1 of ZX-PZ2.54-1-2PZZ",
+            "reference": "J1",
+            "status": "unassessed",
+            "transverse_status": "unassessed",
+            "wire": null
+          },
+          {
+            "bore_sweep": {
+              "evidence_declared": false,
+              "missing": [
+                "min_free_length_mm",
+                "standoff_mm",
+                "form"
+              ],
+              "reason": "no verified lead profile declared",
+              "status": "unassessed"
+            },
+            "hole": {
+              "diameter_mm": 1.0,
+              "shape": "round"
+            },
+            "lead": null,
+            "mpn": "ZX-PZ2.54-1-2PZZ",
+            "no_lead": null,
+            "pad": "2",
+            "reach": {
+              "evidence_declared": false,
+              "missing": [
+                "min_free_length_mm",
+                "standoff_mm",
+                "form"
+              ],
+              "reason": "no verified lead profile declared",
+              "status": "unassessed"
+            },
+            "reason": "no verified lead dimensions declared for pad 2 of ZX-PZ2.54-1-2PZZ",
+            "reference": "J1",
+            "status": "unassessed",
+            "transverse_status": "unassessed",
+            "wire": null
+          },
+          {
+            "bore_sweep": {
+              "evidence_declared": false,
+              "missing": [
+                "min_free_length_mm",
+                "standoff_mm",
+                "form"
+              ],
+              "reason": "no verified lead profile declared",
+              "status": "unassessed"
+            },
+            "hole": {
+              "diameter_mm": 0.8,
+              "shape": "round"
+            },
+            "lead": null,
+            "mpn": "ATTINY85-20PU",
+            "no_lead": null,
+            "pad": "1",
+            "reach": {
+              "evidence_declared": false,
+              "missing": [
+                "min_free_length_mm",
+                "standoff_mm",
+                "form"
+              ],
+              "reason": "no verified lead profile declared",
+              "status": "unassessed"
+            },
+            "reason": "no verified lead dimensions declared for pad 1 of ATTINY85-20PU",
+            "reference": "U1",
+            "status": "unassessed",
+            "transverse_status": "unassessed",
+            "wire": null
+          },
+          {
+            "bore_sweep": {
+              "evidence_declared": false,
+              "missing": [
+                "min_free_length_mm",
+                "standoff_mm",
+                "form"
+              ],
+              "reason": "no verified lead profile declared",
+              "status": "unassessed"
+            },
+            "hole": {
+              "diameter_mm": 0.8,
+              "shape": "round"
+            },
+            "lead": null,
+            "mpn": "ATTINY85-20PU",
+            "no_lead": null,
+            "pad": "2",
+            "reach": {
+              "evidence_declared": false,
+              "missing": [
+                "min_free_length_mm",
+                "standoff_mm",
+                "form"
+              ],
+              "reason": "no verified lead profile declared",
+              "status": "unassessed"
+            },
+            "reason": "no verified lead dimensions declared for pad 2 of ATTINY85-20PU",
+            "reference": "U1",
+            "status": "unassessed",
+            "transverse_status": "unassessed",
+            "wire": null
+          },
+          {
+            "bore_sweep": {
+              "evidence_declared": false,
+              "missing": [
+                "min_free_length_mm",
+                "standoff_mm",
+                "form"
+              ],
+              "reason": "no verified lead profile declared",
+              "status": "unassessed"
+            },
+            "hole": {
+              "diameter_mm": 0.8,
+              "shape": "round"
+            },
+            "lead": null,
+            "mpn": "ATTINY85-20PU",
+            "no_lead": null,
+            "pad": "3",
+            "reach": {
+              "evidence_declared": false,
+              "missing": [
+                "min_free_length_mm",
+                "standoff_mm",
+                "form"
+              ],
+              "reason": "no verified lead profile declared",
+              "status": "unassessed"
+            },
+            "reason": "no verified lead dimensions declared for pad 3 of ATTINY85-20PU",
+            "reference": "U1",
+            "status": "unassessed",
+            "transverse_status": "unassessed",
+            "wire": null
+          },
+          {
+            "bore_sweep": {
+              "evidence_declared": false,
+              "missing": [
+                "min_free_length_mm",
+                "standoff_mm",
+                "form"
+              ],
+              "reason": "no verified lead profile declared",
+              "status": "unassessed"
+            },
+            "hole": {
+              "diameter_mm": 0.8,
+              "shape": "round"
+            },
+            "lead": null,
+            "mpn": "ATTINY85-20PU",
+            "no_lead": null,
+            "pad": "4",
+            "reach": {
+              "evidence_declared": false,
+              "missing": [
+                "min_free_length_mm",
+                "standoff_mm",
+                "form"
+              ],
+              "reason": "no verified lead profile declared",
+              "status": "unassessed"
+            },
+            "reason": "no verified lead dimensions declared for pad 4 of ATTINY85-20PU",
+            "reference": "U1",
+            "status": "unassessed",
+            "transverse_status": "unassessed",
+            "wire": null
+          },
+          {
+            "bore_sweep": {
+              "evidence_declared": false,
+              "missing": [
+                "min_free_length_mm",
+                "standoff_mm",
+                "form"
+              ],
+              "reason": "no verified lead profile declared",
+              "status": "unassessed"
+            },
+            "hole": {
+              "diameter_mm": 0.8,
+              "shape": "round"
+            },
+            "lead": null,
+            "mpn": "ATTINY85-20PU",
+            "no_lead": null,
+            "pad": "5",
+            "reach": {
+              "evidence_declared": false,
+              "missing": [
+                "min_free_length_mm",
+                "standoff_mm",
+                "form"
+              ],
+              "reason": "no verified lead profile declared",
+              "status": "unassessed"
+            },
+            "reason": "no verified lead dimensions declared for pad 5 of ATTINY85-20PU",
+            "reference": "U1",
+            "status": "unassessed",
+            "transverse_status": "unassessed",
+            "wire": null
+          },
+          {
+            "bore_sweep": {
+              "evidence_declared": false,
+              "missing": [
+                "min_free_length_mm",
+                "standoff_mm",
+                "form"
+              ],
+              "reason": "no verified lead profile declared",
+              "status": "unassessed"
+            },
+            "hole": {
+              "diameter_mm": 0.8,
+              "shape": "round"
+            },
+            "lead": null,
+            "mpn": "ATTINY85-20PU",
+            "no_lead": null,
+            "pad": "6",
+            "reach": {
+              "evidence_declared": false,
+              "missing": [
+                "min_free_length_mm",
+                "standoff_mm",
+                "form"
+              ],
+              "reason": "no verified lead profile declared",
+              "status": "unassessed"
+            },
+            "reason": "no verified lead dimensions declared for pad 6 of ATTINY85-20PU",
+            "reference": "U1",
+            "status": "unassessed",
+            "transverse_status": "unassessed",
+            "wire": null
+          },
+          {
+            "bore_sweep": {
+              "evidence_declared": false,
+              "missing": [
+                "min_free_length_mm",
+                "standoff_mm",
+                "form"
+              ],
+              "reason": "no verified lead profile declared",
+              "status": "unassessed"
+            },
+            "hole": {
+              "diameter_mm": 0.8,
+              "shape": "round"
+            },
+            "lead": null,
+            "mpn": "ATTINY85-20PU",
+            "no_lead": null,
+            "pad": "7",
+            "reach": {
+              "evidence_declared": false,
+              "missing": [
+                "min_free_length_mm",
+                "standoff_mm",
+                "form"
+              ],
+              "reason": "no verified lead profile declared",
+              "status": "unassessed"
+            },
+            "reason": "no verified lead dimensions declared for pad 7 of ATTINY85-20PU",
+            "reference": "U1",
+            "status": "unassessed",
+            "transverse_status": "unassessed",
+            "wire": null
+          },
+          {
+            "bore_sweep": {
+              "evidence_declared": false,
+              "missing": [
+                "min_free_length_mm",
+                "standoff_mm",
+                "form"
+              ],
+              "reason": "no verified lead profile declared",
+              "status": "unassessed"
+            },
+            "hole": {
+              "diameter_mm": 0.8,
+              "shape": "round"
+            },
+            "lead": null,
+            "mpn": "ATTINY85-20PU",
+            "no_lead": null,
+            "pad": "8",
+            "reach": {
+              "evidence_declared": false,
+              "missing": [
+                "min_free_length_mm",
+                "standoff_mm",
+                "form"
+              ],
+              "reason": "no verified lead profile declared",
+              "status": "unassessed"
+            },
+            "reason": "no verified lead dimensions declared for pad 8 of ATTINY85-20PU",
+            "reference": "U1",
+            "status": "unassessed",
+            "transverse_status": "unassessed",
+            "wire": null
+          },
+          {
+            "bore_sweep": {
+              "evidence_declared": false,
+              "missing": [
+                "min_free_length_mm",
+                "standoff_mm",
+                "form"
+              ],
+              "reason": "no verified lead profile declared",
+              "status": "unassessed"
+            },
+            "hole": {
+              "diameter_mm": 1.0,
+              "shape": "round"
+            },
+            "lead": null,
+            "mpn": "2.54-2*3P",
+            "no_lead": null,
+            "pad": "1",
+            "reach": {
+              "evidence_declared": false,
+              "missing": [
+                "min_free_length_mm",
+                "standoff_mm",
+                "form"
+              ],
+              "reason": "no verified lead profile declared",
+              "status": "unassessed"
+            },
+            "reason": "no verified lead dimensions declared for pad 1 of 2.54-2*3P",
+            "reference": "J2",
+            "status": "unassessed",
+            "transverse_status": "unassessed",
+            "wire": null
+          },
+          {
+            "bore_sweep": {
+              "evidence_declared": false,
+              "missing": [
+                "min_free_length_mm",
+                "standoff_mm",
+                "form"
+              ],
+              "reason": "no verified lead profile declared",
+              "status": "unassessed"
+            },
+            "hole": {
+              "diameter_mm": 1.0,
+              "shape": "round"
+            },
+            "lead": null,
+            "mpn": "2.54-2*3P",
+            "no_lead": null,
+            "pad": "2",
+            "reach": {
+              "evidence_declared": false,
+              "missing": [
+                "min_free_length_mm",
+                "standoff_mm",
+                "form"
+              ],
+              "reason": "no verified lead profile declared",
+              "status": "unassessed"
+            },
+            "reason": "no verified lead dimensions declared for pad 2 of 2.54-2*3P",
+            "reference": "J2",
+            "status": "unassessed",
+            "transverse_status": "unassessed",
+            "wire": null
+          },
+          {
+            "bore_sweep": {
+              "evidence_declared": false,
+              "missing": [
+                "min_free_length_mm",
+                "standoff_mm",
+                "form"
+              ],
+              "reason": "no verified lead profile declared",
+              "status": "unassessed"
+            },
+            "hole": {
+              "diameter_mm": 1.0,
+              "shape": "round"
+            },
+            "lead": null,
+            "mpn": "2.54-2*3P",
+            "no_lead": null,
+            "pad": "3",
+            "reach": {
+              "evidence_declared": false,
+              "missing": [
+                "min_free_length_mm",
+                "standoff_mm",
+                "form"
+              ],
+              "reason": "no verified lead profile declared",
+              "status": "unassessed"
+            },
+            "reason": "no verified lead dimensions declared for pad 3 of 2.54-2*3P",
+            "reference": "J2",
+            "status": "unassessed",
+            "transverse_status": "unassessed",
+            "wire": null
+          },
+          {
+            "bore_sweep": {
+              "evidence_declared": false,
+              "missing": [
+                "min_free_length_mm",
+                "standoff_mm",
+                "form"
+              ],
+              "reason": "no verified lead profile declared",
+              "status": "unassessed"
+            },
+            "hole": {
+              "diameter_mm": 1.0,
+              "shape": "round"
+            },
+            "lead": null,
+            "mpn": "2.54-2*3P",
+            "no_lead": null,
+            "pad": "4",
+            "reach": {
+              "evidence_declared": false,
+              "missing": [
+                "min_free_length_mm",
+                "standoff_mm",
+                "form"
+              ],
+              "reason": "no verified lead profile declared",
+              "status": "unassessed"
+            },
+            "reason": "no verified lead dimensions declared for pad 4 of 2.54-2*3P",
+            "reference": "J2",
+            "status": "unassessed",
+            "transverse_status": "unassessed",
+            "wire": null
+          },
+          {
+            "bore_sweep": {
+              "evidence_declared": false,
+              "missing": [
+                "min_free_length_mm",
+                "standoff_mm",
+                "form"
+              ],
+              "reason": "no verified lead profile declared",
+              "status": "unassessed"
+            },
+            "hole": {
+              "diameter_mm": 1.0,
+              "shape": "round"
+            },
+            "lead": null,
+            "mpn": "2.54-2*3P",
+            "no_lead": null,
+            "pad": "5",
+            "reach": {
+              "evidence_declared": false,
+              "missing": [
+                "min_free_length_mm",
+                "standoff_mm",
+                "form"
+              ],
+              "reason": "no verified lead profile declared",
+              "status": "unassessed"
+            },
+            "reason": "no verified lead dimensions declared for pad 5 of 2.54-2*3P",
+            "reference": "J2",
+            "status": "unassessed",
+            "transverse_status": "unassessed",
+            "wire": null
+          },
+          {
+            "bore_sweep": {
+              "evidence_declared": false,
+              "missing": [
+                "min_free_length_mm",
+                "standoff_mm",
+                "form"
+              ],
+              "reason": "no verified lead profile declared",
+              "status": "unassessed"
+            },
+            "hole": {
+              "diameter_mm": 1.0,
+              "shape": "round"
+            },
+            "lead": null,
+            "mpn": "2.54-2*3P",
+            "no_lead": null,
+            "pad": "6",
+            "reach": {
+              "evidence_declared": false,
+              "missing": [
+                "min_free_length_mm",
+                "standoff_mm",
+                "form"
+              ],
+              "reason": "no verified lead profile declared",
+              "status": "unassessed"
+            },
+            "reason": "no verified lead dimensions declared for pad 6 of 2.54-2*3P",
+            "reference": "J2",
+            "status": "unassessed",
+            "transverse_status": "unassessed",
+            "wire": null
+          }
+        ],
+        "summary": {
+          "bore_sweep_failed": 0,
+          "bore_sweep_unassessed": 0,
+          "failed": 0,
+          "finished_hole_tolerance_mm": null,
+          "finished_hole_tolerance_source": null,
+          "no_lead": 0,
+          "pads": 16,
+          "reach_failed": 0,
+          "reach_tolerance_unassessed": 0,
+          "reach_unassessed": 0,
+          "tolerance_unassessed": 0,
+          "unassessed": 16
+        },
+        "wire_terminations_not_applied": []
+      },
+      "details": "J1 pad 1 [ZX-PZ2.54-1-2PZZ]: unassessed: no verified lead dimensions declared for pad 1 of ZX-PZ2.54-1-2PZZ\nJ1 pad 2 [ZX-PZ2.54-1-2PZZ]: unassessed: no verified lead dimensions declared for pad 2 of ZX-PZ2.54-1-2PZZ\nJ2 pad 1 [2.54-2*3P]: unassessed: no verified lead dimensions declared for pad 1 of 2.54-2*3P\nJ2 pad 2 [2.54-2*3P]: unassessed: no verified lead dimensions declared for pad 2 of 2.54-2*3P\nJ2 pad 3 [2.54-2*3P]: unassessed: no verified lead dimensions declared for pad 3 of 2.54-2*3P\nJ2 pad 4 [2.54-2*3P]: unassessed: no verified lead dimensions declared for pad 4 of 2.54-2*3P\nJ2 pad 5 [2.54-2*3P]: unassessed: no verified lead dimensions declared for pad 5 of 2.54-2*3P\nJ2 pad 6 [2.54-2*3P]: unassessed: no verified lead dimensions declared for pad 6 of 2.54-2*3P\nU1 pad 1 [ATTINY85-20PU]: unassessed: no verified lead dimensions declared for pad 1 of ATTINY85-20PU\nU1 pad 2 [ATTINY85-20PU]: unassessed: no verified lead dimensions declared for pad 2 of ATTINY85-20PU\nU1 pad 3 [ATTINY85-20PU]: unassessed: no verified lead dimensions declared for pad 3 of ATTINY85-20PU\nU1 pad 4 [ATTINY85-20PU]: unassessed: no verified lead dimensions declared for pad 4 of ATTINY85-20PU\nU1 pad 5 [ATTINY85-20PU]: unassessed: no verified lead dimensions declared for pad 5 of ATTINY85-20PU\nU1 pad 6 [ATTINY85-20PU]: unassessed: no verified lead dimensions declared for pad 6 of ATTINY85-20PU\nU1 pad 7 [ATTINY85-20PU]: unassessed: no verified lead dimensions declared for pad 7 of ATTINY85-20PU\nU1 pad 8 [ATTINY85-20PU]: unassessed: no verified lead dimensions declared for pad 8 of ATTINY85-20PU\nAssessment covers centred geometric fit only (not lead pitch or placement tolerances).",
+      "message": "Through-hole lead fit unverified: 16 pad(s) unassessed (no verified lead or prepared wire dimensions, or unsupported geometry); no failures",
+      "name": "assembly_lead_fit",
+      "status": "WARN"
+    },
+    {
+      "data": {
+        "components": [
+          {
+            "expected": null,
+            "footprint": "Resistor_SMD:R_0805_2012Metric",
+            "measured": {
+              "outer_span_mm": 2.85,
+              "pads": [
+                {
+                  "depth_mm": 1.025,
+                  "pad": "1",
+                  "shape": "roundrect",
+                  "width_mm": 1.4
+                },
+                {
+                  "depth_mm": 1.025,
+                  "pad": "2",
+                  "shape": "roundrect",
+                  "width_mm": 1.4
+                }
+              ],
+              "pitch_mm": 1.825
+            },
+            "mismatched_fields": [],
+            "mpn": "0805W8F3300T5E",
+            "mpn_source": "bom_entries",
+            "pcb_mpn": null,
+            "reason": "no verified SMD land pattern declared for MPN 0805W8F3300T5E",
+            "reference": "R1",
+            "source": null,
+            "status": "unassessed"
+          },
+          {
+            "expected": null,
+            "footprint": "LED_SMD:LED_0805_2012Metric",
+            "measured": {
+              "outer_span_mm": 2.85,
+              "pads": [
+                {
+                  "depth_mm": 0.975,
+                  "pad": "1",
+                  "shape": "roundrect",
+                  "width_mm": 1.4
+                },
+                {
+                  "depth_mm": 0.975,
+                  "pad": "2",
+                  "shape": "roundrect",
+                  "width_mm": 1.4
+                }
+              ],
+              "pitch_mm": 1.875
+            },
+            "mismatched_fields": [],
+            "mpn": "17-21SURC/S530-A2/TR8",
+            "mpn_source": "bom_entries",
+            "pcb_mpn": null,
+            "reason": "no verified SMD land pattern declared for MPN 17-21SURC/S530-A2/TR8",
+            "reference": "D1",
+            "source": null,
+            "status": "unassessed"
+          },
+          {
+            "expected": null,
+            "footprint": "Resistor_SMD:R_0805_2012Metric",
+            "measured": {
+              "outer_span_mm": 2.85,
+              "pads": [
+                {
+                  "depth_mm": 1.025,
+                  "pad": "1",
+                  "shape": "roundrect",
+                  "width_mm": 1.4
+                },
+                {
+                  "depth_mm": 1.025,
+                  "pad": "2",
+                  "shape": "roundrect",
+                  "width_mm": 1.4
+                }
+              ],
+              "pitch_mm": 1.825
+            },
+            "mismatched_fields": [],
+            "mpn": "0805W8F1002T5E",
+            "mpn_source": "bom_entries",
+            "pcb_mpn": null,
+            "reason": "no verified SMD land pattern declared for MPN 0805W8F1002T5E",
+            "reference": "R5",
+            "source": null,
+            "status": "unassessed"
+          },
+          {
+            "expected": null,
+            "footprint": "LED_SMD:LED_0805_2012Metric",
+            "measured": {
+              "outer_span_mm": 2.85,
+              "pads": [
+                {
+                  "depth_mm": 0.975,
+                  "pad": "1",
+                  "shape": "roundrect",
+                  "width_mm": 1.4
+                },
+                {
+                  "depth_mm": 0.975,
+                  "pad": "2",
+                  "shape": "roundrect",
+                  "width_mm": 1.4
+                }
+              ],
+              "pitch_mm": 1.875
+            },
+            "mismatched_fields": [],
+            "mpn": "17-21SURC/S530-A2/TR8",
+            "mpn_source": "bom_entries",
+            "pcb_mpn": null,
+            "reason": "no verified SMD land pattern declared for MPN 17-21SURC/S530-A2/TR8",
+            "reference": "D8",
+            "source": null,
+            "status": "unassessed"
+          },
+          {
+            "expected": null,
+            "footprint": "Resistor_SMD:R_0805_2012Metric",
+            "measured": {
+              "outer_span_mm": 2.85,
+              "pads": [
+                {
+                  "depth_mm": 1.025,
+                  "pad": "1",
+                  "shape": "roundrect",
+                  "width_mm": 1.4
+                },
+                {
+                  "depth_mm": 1.025,
+                  "pad": "2",
+                  "shape": "roundrect",
+                  "width_mm": 1.4
+                }
+              ],
+              "pitch_mm": 1.825
+            },
+            "mismatched_fields": [],
+            "mpn": "0805W8F3300T5E",
+            "mpn_source": "bom_entries",
+            "pcb_mpn": null,
+            "reason": "no verified SMD land pattern declared for MPN 0805W8F3300T5E",
+            "reference": "R3",
+            "source": null,
+            "status": "unassessed"
+          },
+          {
+            "expected": null,
+            "footprint": "Resistor_SMD:R_0805_2012Metric",
+            "measured": {
+              "outer_span_mm": 2.85,
+              "pads": [
+                {
+                  "depth_mm": 1.025,
+                  "pad": "1",
+                  "shape": "roundrect",
+                  "width_mm": 1.4
+                },
+                {
+                  "depth_mm": 1.025,
+                  "pad": "2",
+                  "shape": "roundrect",
+                  "width_mm": 1.4
+                }
+              ],
+              "pitch_mm": 1.825
+            },
+            "mismatched_fields": [],
+            "mpn": "0805W8F3300T5E",
+            "mpn_source": "bom_entries",
+            "pcb_mpn": null,
+            "reason": "no verified SMD land pattern declared for MPN 0805W8F3300T5E",
+            "reference": "R4",
+            "source": null,
+            "status": "unassessed"
+          },
+          {
+            "expected": null,
+            "footprint": "LED_SMD:LED_0805_2012Metric",
+            "measured": {
+              "outer_span_mm": 2.85,
+              "pads": [
+                {
+                  "depth_mm": 0.975,
+                  "pad": "1",
+                  "shape": "roundrect",
+                  "width_mm": 1.4
+                },
+                {
+                  "depth_mm": 0.975,
+                  "pad": "2",
+                  "shape": "roundrect",
+                  "width_mm": 1.4
+                }
+              ],
+              "pitch_mm": 1.875
+            },
+            "mismatched_fields": [],
+            "mpn": "17-21SURC/S530-A2/TR8",
+            "mpn_source": "bom_entries",
+            "pcb_mpn": null,
+            "reason": "no verified SMD land pattern declared for MPN 17-21SURC/S530-A2/TR8",
+            "reference": "D2",
+            "source": null,
+            "status": "unassessed"
+          },
+          {
+            "expected": null,
+            "footprint": "LED_SMD:LED_0805_2012Metric",
+            "measured": {
+              "outer_span_mm": 2.85,
+              "pads": [
+                {
+                  "depth_mm": 0.975,
+                  "pad": "1",
+                  "shape": "roundrect",
+                  "width_mm": 1.4
+                },
+                {
+                  "depth_mm": 0.975,
+                  "pad": "2",
+                  "shape": "roundrect",
+                  "width_mm": 1.4
+                }
+              ],
+              "pitch_mm": 1.875
+            },
+            "mismatched_fields": [],
+            "mpn": "17-21SURC/S530-A2/TR8",
+            "mpn_source": "bom_entries",
+            "pcb_mpn": null,
+            "reason": "no verified SMD land pattern declared for MPN 17-21SURC/S530-A2/TR8",
+            "reference": "D4",
+            "source": null,
+            "status": "unassessed"
+          },
+          {
+            "expected": null,
+            "footprint": "LED_SMD:LED_0805_2012Metric",
+            "measured": {
+              "outer_span_mm": 2.85,
+              "pads": [
+                {
+                  "depth_mm": 0.975,
+                  "pad": "1",
+                  "shape": "roundrect",
+                  "width_mm": 1.4
+                },
+                {
+                  "depth_mm": 0.975,
+                  "pad": "2",
+                  "shape": "roundrect",
+                  "width_mm": 1.4
+                }
+              ],
+              "pitch_mm": 1.875
+            },
+            "mismatched_fields": [],
+            "mpn": "17-21SURC/S530-A2/TR8",
+            "mpn_source": "bom_entries",
+            "pcb_mpn": null,
+            "reason": "no verified SMD land pattern declared for MPN 17-21SURC/S530-A2/TR8",
+            "reference": "D3",
+            "source": null,
+            "status": "unassessed"
+          },
+          {
+            "expected": null,
+            "footprint": "Resistor_SMD:R_0805_2012Metric",
+            "measured": {
+              "outer_span_mm": 2.85,
+              "pads": [
+                {
+                  "depth_mm": 1.025,
+                  "pad": "1",
+                  "shape": "roundrect",
+                  "width_mm": 1.4
+                },
+                {
+                  "depth_mm": 1.025,
+                  "pad": "2",
+                  "shape": "roundrect",
+                  "width_mm": 1.4
+                }
+              ],
+              "pitch_mm": 1.825
+            },
+            "mismatched_fields": [],
+            "mpn": "0805W8F3300T5E",
+            "mpn_source": "bom_entries",
+            "pcb_mpn": null,
+            "reason": "no verified SMD land pattern declared for MPN 0805W8F3300T5E",
+            "reference": "R2",
+            "source": null,
+            "status": "unassessed"
+          },
+          {
+            "expected": null,
+            "footprint": "Capacitor_SMD:C_0805_2012Metric",
+            "measured": {
+              "outer_span_mm": 2.9,
+              "pads": [
+                {
+                  "depth_mm": 1.0,
+                  "pad": "1",
+                  "shape": "roundrect",
+                  "width_mm": 1.45
+                },
+                {
+                  "depth_mm": 1.0,
+                  "pad": "2",
+                  "shape": "roundrect",
+                  "width_mm": 1.45
+                }
+              ],
+              "pitch_mm": 1.9
+            },
+            "mismatched_fields": [],
+            "mpn": "CC0805KRX7R9BB104",
+            "mpn_source": "bom_entries",
+            "pcb_mpn": null,
+            "reason": "no verified SMD land pattern declared for MPN CC0805KRX7R9BB104",
+            "reference": "C1",
+            "source": null,
+            "status": "unassessed"
+          },
+          {
+            "expected": null,
+            "footprint": "LED_SMD:LED_0805_2012Metric",
+            "measured": {
+              "outer_span_mm": 2.85,
+              "pads": [
+                {
+                  "depth_mm": 0.975,
+                  "pad": "1",
+                  "shape": "roundrect",
+                  "width_mm": 1.4
+                },
+                {
+                  "depth_mm": 0.975,
+                  "pad": "2",
+                  "shape": "roundrect",
+                  "width_mm": 1.4
+                }
+              ],
+              "pitch_mm": 1.875
+            },
+            "mismatched_fields": [],
+            "mpn": "17-21SURC/S530-A2/TR8",
+            "mpn_source": "bom_entries",
+            "pcb_mpn": null,
+            "reason": "no verified SMD land pattern declared for MPN 17-21SURC/S530-A2/TR8",
+            "reference": "D7",
+            "source": null,
+            "status": "unassessed"
+          },
+          {
+            "expected": null,
+            "footprint": "LED_SMD:LED_0805_2012Metric",
+            "measured": {
+              "outer_span_mm": 2.85,
+              "pads": [
+                {
+                  "depth_mm": 0.975,
+                  "pad": "1",
+                  "shape": "roundrect",
+                  "width_mm": 1.4
+                },
+                {
+                  "depth_mm": 0.975,
+                  "pad": "2",
+                  "shape": "roundrect",
+                  "width_mm": 1.4
+                }
+              ],
+              "pitch_mm": 1.875
+            },
+            "mismatched_fields": [],
+            "mpn": "17-21SURC/S530-A2/TR8",
+            "mpn_source": "bom_entries",
+            "pcb_mpn": null,
+            "reason": "no verified SMD land pattern declared for MPN 17-21SURC/S530-A2/TR8",
+            "reference": "D9",
+            "source": null,
+            "status": "unassessed"
+          },
+          {
+            "expected": null,
+            "footprint": "LED_SMD:LED_0805_2012Metric",
+            "measured": {
+              "outer_span_mm": 2.85,
+              "pads": [
+                {
+                  "depth_mm": 0.975,
+                  "pad": "1",
+                  "shape": "roundrect",
+                  "width_mm": 1.4
+                },
+                {
+                  "depth_mm": 0.975,
+                  "pad": "2",
+                  "shape": "roundrect",
+                  "width_mm": 1.4
+                }
+              ],
+              "pitch_mm": 1.875
+            },
+            "mismatched_fields": [],
+            "mpn": "17-21SURC/S530-A2/TR8",
+            "mpn_source": "bom_entries",
+            "pcb_mpn": null,
+            "reason": "no verified SMD land pattern declared for MPN 17-21SURC/S530-A2/TR8",
+            "reference": "D6",
+            "source": null,
+            "status": "unassessed"
+          },
+          {
+            "expected": null,
+            "footprint": "Capacitor_SMD:C_0805_2012Metric",
+            "measured": {
+              "outer_span_mm": 2.9,
+              "pads": [
+                {
+                  "depth_mm": 1.0,
+                  "pad": "1",
+                  "shape": "roundrect",
+                  "width_mm": 1.45
+                },
+                {
+                  "depth_mm": 1.0,
+                  "pad": "2",
+                  "shape": "roundrect",
+                  "width_mm": 1.45
+                }
+              ],
+              "pitch_mm": 1.9
+            },
+            "mismatched_fields": [],
+            "mpn": "CL21A475KAQNNNE",
+            "mpn_source": "bom_entries",
+            "pcb_mpn": null,
+            "reason": "no verified SMD land pattern declared for MPN CL21A475KAQNNNE",
+            "reference": "C2",
+            "source": null,
+            "status": "unassessed"
+          },
+          {
+            "expected": null,
+            "footprint": "LED_SMD:LED_0805_2012Metric",
+            "measured": {
+              "outer_span_mm": 2.85,
+              "pads": [
+                {
+                  "depth_mm": 0.975,
+                  "pad": "1",
+                  "shape": "roundrect",
+                  "width_mm": 1.4
+                },
+                {
+                  "depth_mm": 0.975,
+                  "pad": "2",
+                  "shape": "roundrect",
+                  "width_mm": 1.4
+                }
+              ],
+              "pitch_mm": 1.875
+            },
+            "mismatched_fields": [],
+            "mpn": "17-21SURC/S530-A2/TR8",
+            "mpn_source": "bom_entries",
+            "pcb_mpn": null,
+            "reason": "no verified SMD land pattern declared for MPN 17-21SURC/S530-A2/TR8",
+            "reference": "D5",
+            "source": null,
+            "status": "unassessed"
+          }
+        ],
+        "summary": {
+          "components": 16,
+          "failed": 0,
+          "passed": 0,
+          "unassessed": 16
+        },
+        "tolerance_mm": 0.001
+      },
+      "details": "C1 [CC0805KRX7R9BB104]: unassessed: no verified SMD land pattern declared for MPN CC0805KRX7R9BB104 (measured: pad 1 roundrect 1.000 x 1.450 mm, pad 2 roundrect 1.000 x 1.450 mm, pitch 1.900 mm, outer span 2.900 mm)\nC2 [CL21A475KAQNNNE]: unassessed: no verified SMD land pattern declared for MPN CL21A475KAQNNNE (measured: pad 1 roundrect 1.000 x 1.450 mm, pad 2 roundrect 1.000 x 1.450 mm, pitch 1.900 mm, outer span 2.900 mm)\nD1 [17-21SURC/S530-A2/TR8]: unassessed: no verified SMD land pattern declared for MPN 17-21SURC/S530-A2/TR8 (measured: pad 1 roundrect 0.975 x 1.400 mm, pad 2 roundrect 0.975 x 1.400 mm, pitch 1.875 mm, outer span 2.850 mm)\nD2 [17-21SURC/S530-A2/TR8]: unassessed: no verified SMD land pattern declared for MPN 17-21SURC/S530-A2/TR8 (measured: pad 1 roundrect 0.975 x 1.400 mm, pad 2 roundrect 0.975 x 1.400 mm, pitch 1.875 mm, outer span 2.850 mm)\nD3 [17-21SURC/S530-A2/TR8]: unassessed: no verified SMD land pattern declared for MPN 17-21SURC/S530-A2/TR8 (measured: pad 1 roundrect 0.975 x 1.400 mm, pad 2 roundrect 0.975 x 1.400 mm, pitch 1.875 mm, outer span 2.850 mm)\nD4 [17-21SURC/S530-A2/TR8]: unassessed: no verified SMD land pattern declared for MPN 17-21SURC/S530-A2/TR8 (measured: pad 1 roundrect 0.975 x 1.400 mm, pad 2 roundrect 0.975 x 1.400 mm, pitch 1.875 mm, outer span 2.850 mm)\nD5 [17-21SURC/S530-A2/TR8]: unassessed: no verified SMD land pattern declared for MPN 17-21SURC/S530-A2/TR8 (measured: pad 1 roundrect 0.975 x 1.400 mm, pad 2 roundrect 0.975 x 1.400 mm, pitch 1.875 mm, outer span 2.850 mm)\nD6 [17-21SURC/S530-A2/TR8]: unassessed: no verified SMD land pattern declared for MPN 17-21SURC/S530-A2/TR8 (measured: pad 1 roundrect 0.975 x 1.400 mm, pad 2 roundrect 0.975 x 1.400 mm, pitch 1.875 mm, outer span 2.850 mm)\nD7 [17-21SURC/S530-A2/TR8]: unassessed: no verified SMD land pattern declared for MPN 17-21SURC/S530-A2/TR8 (measured: pad 1 roundrect 0.975 x 1.400 mm, pad 2 roundrect 0.975 x 1.400 mm, pitch 1.875 mm, outer span 2.850 mm)\nD8 [17-21SURC/S530-A2/TR8]: unassessed: no verified SMD land pattern declared for MPN 17-21SURC/S530-A2/TR8 (measured: pad 1 roundrect 0.975 x 1.400 mm, pad 2 roundrect 0.975 x 1.400 mm, pitch 1.875 mm, outer span 2.850 mm)\nD9 [17-21SURC/S530-A2/TR8]: unassessed: no verified SMD land pattern declared for MPN 17-21SURC/S530-A2/TR8 (measured: pad 1 roundrect 0.975 x 1.400 mm, pad 2 roundrect 0.975 x 1.400 mm, pitch 1.875 mm, outer span 2.850 mm)\nR1 [0805W8F3300T5E]: unassessed: no verified SMD land pattern declared for MPN 0805W8F3300T5E (measured: pad 1 roundrect 1.025 x 1.400 mm, pad 2 roundrect 1.025 x 1.400 mm, pitch 1.825 mm, outer span 2.850 mm)\nR2 [0805W8F3300T5E]: unassessed: no verified SMD land pattern declared for MPN 0805W8F3300T5E (measured: pad 1 roundrect 1.025 x 1.400 mm, pad 2 roundrect 1.025 x 1.400 mm, pitch 1.825 mm, outer span 2.850 mm)\nR3 [0805W8F3300T5E]: unassessed: no verified SMD land pattern declared for MPN 0805W8F3300T5E (measured: pad 1 roundrect 1.025 x 1.400 mm, pad 2 roundrect 1.025 x 1.400 mm, pitch 1.825 mm, outer span 2.850 mm)\nR4 [0805W8F3300T5E]: unassessed: no verified SMD land pattern declared for MPN 0805W8F3300T5E (measured: pad 1 roundrect 1.025 x 1.400 mm, pad 2 roundrect 1.025 x 1.400 mm, pitch 1.825 mm, outer span 2.850 mm)\nR5 [0805W8F1002T5E]: unassessed: no verified SMD land pattern declared for MPN 0805W8F1002T5E (measured: pad 1 roundrect 1.025 x 1.400 mm, pad 2 roundrect 1.025 x 1.400 mm, pitch 1.825 mm, outer span 2.850 mm)\nDimensional comparison tolerance: +/-0.001 mm (two-terminal SMD copper pads; placement rotation and mirroring undone).",
+      "message": "SMD land pattern unverified: 16 two-terminal SMD component(s) unassessed (missing MPN, source, or usable geometry); no failures",
+      "name": "assembly_smd_land_pattern",
+      "status": "WARN"
+    },
+    {
+      "data": {
+        "diameters": [],
+        "invalid_declarations": [],
+        "pitch": [],
+        "summary": {
+          "failed": 0,
+          "finished_hole_tolerance_mm": null,
+          "finished_hole_tolerance_source": null,
+          "finished_hole_tolerance_upper_mm": null,
+          "hole_to_hole_pitch_tolerance_mm": null,
+          "hole_to_hole_pitch_tolerance_source": null,
+          "holes": 0,
+          "invalid_declarations": 0,
+          "order_unassessed": 0,
+          "pitch_order_unassessed": 0,
+          "pitch_pairs": 0,
+          "unassessed": 0
+        }
+      },
+      "message": "No placed references with a mounting-hole declaration; mounting-hole fit not applicable",
+      "name": "assembly_mounting_hole_fit",
+      "status": "OK"
+    },
+    {
+      "message": "No usable stackup copper to reconcile; profile default copper applies",
+      "name": "stackup_copper",
+      "status": "OK"
+    },
+    {
+      "details": "THT references: J1, J2, U1",
+      "message": "3 through-hole component(s) included in CPL",
+      "name": "tht_in_cpl",
+      "status": "OK"
+    },
+    {
+      "message": "No bottom-side components in CPL (single-sided assembly)",
+      "name": "bottom_side_in_cpl",
+      "status": "OK"
+    },
+    {
+      "details": "16 package/pitch requirement(s) checked",
+      "message": "All placed packages fit JLCPCB Economic PCBA (min package 0402, IC pitch 0.4 mm, BGA pitch 0.5 mm)",
+      "name": "assembly_package_limits",
+      "status": "OK"
+    },
+    {
+      "details": "19 active item(s) will receive LCSC from spec overlay",
+      "message": "All 19 BOM items have required fields",
+      "name": "bom_fields",
+      "status": "OK"
+    },
+    {
+      "details": "unverified: J2 -> C65114, R1 -> C17630, R2 -> C17630, R3 -> C17630, R4 -> C17630, D1 -> C131244, D2 -> C131244, D3 -> C131244 (and 6 more)",
+      "message": "5 of 19 assigned item(s) verified (offline catalog and parts cache); 14 unverifiable (not in parts cache or offline catalog)",
+      "name": "bom_lcsc_values",
+      "status": "WARN"
+    },
+    {
+      "data": {
+        "inventory_covered": [],
+        "order_boards": 5,
+        "parts": [
+          {
+            "age_days": 0,
+            "lcsc": "C17414",
+            "min_order": 1,
+            "per_board": 1,
+            "refs": [
+              "R5"
+            ],
+            "source": "live",
+            "stock": 40416093,
+            "verified": true
+          },
+          {
+            "age_days": 0,
+            "lcsc": "C1779",
+            "min_order": 1,
+            "per_board": 1,
+            "refs": [
+              "C2"
+            ],
+            "source": "live",
+            "stock": 2226792,
+            "verified": true
+          },
+          {
+            "age_days": 47,
+            "lcsc": "C49678",
+            "min_order": 1,
+            "per_board": 1,
+            "refs": [
+              "C1"
+            ],
+            "source": "live",
+            "stock": 22082274,
+            "verified": false
+          },
+          {
+            "age_days": null,
+            "lcsc": "C7501260",
+            "min_order": 1,
+            "per_board": 1,
+            "refs": [
+              "J1"
+            ],
+            "source": "offline_catalog",
+            "stock": 27339,
+            "verified": false
+          },
+          {
+            "age_days": 49,
+            "lcsc": "C965497",
+            "min_order": 1,
+            "per_board": 1,
+            "refs": [
+              "U1"
+            ],
+            "source": "live",
+            "stock": 126,
+            "verified": false
+          }
+        ],
+        "sources": {
+          "offline_catalog": "hit",
+          "parts_cache": "hit"
+        },
+        "strict": false,
+        "unresolved": [
+          "C131244",
+          "C17630",
+          "C65114"
+        ]
+      },
+      "details": "C131244, C17630, C65114",
+      "message": "Stock not verified: 3 assigned LCSC number(s) found in neither the parts cache nor the offline catalog; 5 other part(s) have recorded stock; parts cache searched, match found; offline catalog searched, match found",
+      "name": "bom_lcsc_stock",
+      "status": "WARN"
+    },
+    {
+      "message": "BOM and PCB references match (19 components)",
+      "name": "bom_pcb_match",
+      "status": "OK"
+    },
+    {
+      "message": "BOM and CPL references match (19 components)",
+      "name": "bom_cpl_match",
+      "status": "OK"
+    },
+    {
+      "details": "Use --drc-report to specify a report file, or --skip-drc to skip",
+      "message": "No DRC report found; run kicad-cli or kct check first",
+      "name": "drc",
+      "status": "WARN"
+    },
+    {
+      "details": "Use --erc-report to specify a report file, or --skip-erc to skip",
+      "message": "No ERC report found; run kicad-cli first",
+      "name": "erc",
+      "status": "WARN"
+    }
+  ],
+  "producer": "kct readiness",
+  "version": "1.0",
+  "warning_counts_by_rule": {}
+}

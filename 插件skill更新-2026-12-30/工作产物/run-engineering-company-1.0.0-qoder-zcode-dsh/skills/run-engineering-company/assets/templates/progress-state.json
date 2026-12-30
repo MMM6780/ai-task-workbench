@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "1970-01-01T00:00:00+00:00",
+  "mode": "running-stage-gated",
+  "currentStep": "W0",
+  "stepStates": {
+    "W0": "proposed", "W1": "proposed", "W2": "proposed", "W3": "proposed",
+    "W4": "proposed", "W5": "proposed", "W6": "proposed", "W7": "proposed",
+    "W8": "proposed", "W9": "proposed", "W10": "proposed", "W11": "proposed",
+    "W12": "proposed"
+  },
+  "completed": [],
+  "active": [],
+  "pause": null
+}

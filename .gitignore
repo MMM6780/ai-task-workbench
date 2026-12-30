@@ -1,0 +1,16 @@
+# ==== 绝不入库（敏感） ====
+master.key
+*.db
+*.db-wal
+*.db-shm
+
+# ==== 测试/临时目录 ====
+.tmp-test/
+**/.tmp-test/
+
+# ==== 系统/编辑器 ====
+Thumbs.db
+.DS_Store
+
+# GitHub 单文件上限 100MB：该 zip 内容已解压在 eda-refs/kicad-tools/ 下
+kicad-tools-main.zip

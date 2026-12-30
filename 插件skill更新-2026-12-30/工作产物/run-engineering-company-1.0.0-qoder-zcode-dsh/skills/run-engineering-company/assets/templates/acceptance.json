@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "taskId": "TASK-000",
+  "reviewer": "independent-qa",
+  "evidence": ["relative/evidence.json"],
+  "decision": "pending",
+  "blockers": [],
+  "acceptedAt": null
+}

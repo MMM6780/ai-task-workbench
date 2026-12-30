@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "findingId": "DFM-000",
+  "sourceEvidence": ["relative/evidence.json"],
+  "technicalBasis": "calculation or engineering rationale",
+  "residualRisk": "remaining risk",
+  "closureCondition": "observable closure requirement",
+  "owner": "role-name",
+  "status": "open",
+  "reopenTrigger": "condition that invalidates the deviation"
+}

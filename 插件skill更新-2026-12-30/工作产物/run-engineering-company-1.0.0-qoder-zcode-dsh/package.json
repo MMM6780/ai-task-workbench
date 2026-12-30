@@ -1,0 +1,25 @@
+{
+  "name": "dsh-run-engineering-company",
+  "version": "1.0.0",
+  "description": "Stage-gated company workflow for multi-agent engineering delivery, evidence, review, rollback, and release; EDA projects pair with the easyeda-agent general-electronics skill and its offline 802-case reference library.",
+  "type": "module",
+  "main": "index.js",
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "skills/**/*",
+    "tests/test_dsh_adapter.mjs",
+    "README.md",
+    ".qoder-plugin/plugin.json",
+    ".zcode-plugin/plugin.json",
+    "marketplace.json"
+  ],
+  "scripts": {
+    "test": "node --test tests/*.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EDA 项目一键下载</title>
+<style>
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; margin: 0; padding: 24px; background: #0f172a; color: #e2e8f0; }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  p { color: #94a3b8; font-size: 14px; line-height: 1.6; }
+  .big { display: block; width: 100%; padding: 18px; margin: 18px 0; border: 0; border-radius: 12px; background: #22c55e; color: #052e16; font-size: 18px; font-weight: 700; }
+  .big:active { background: #16a34a; }
+  .item { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; margin: 8px 0; background: #1e293b; border-radius: 10px; }
+  .item a { color: #7dd3fc; text-decoration: none; font-weight: 600; }
+  .item span { color: #94a3b8; font-size: 12px; }
+  #log { margin-top: 12px; font-size: 12px; color: #94a3b8; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+  <h1>EDA 项目一键下载（6 个）</h1>
+  <p>点下面的绿色按钮，会依次触发 6 个 zip 下载。手机浏览器若提示“是否下载多个文件”，请选择允许。</p>
+  <button class="big" id="go">⬇ 一键下载全部 6 个项目</button>
+  <div id="list"></div>
+  <div id="log"></div>
+<script>
+  var repos = [
+    { name: "kicad-tools", url: "https://codeload.github.com/rjwalters/kicad-tools/zip/refs/heads/main" },
+    { name: "skidl", url: "https://codeload.github.com/devbisme/skidl/zip/refs/heads/master" },
+    { name: "TimurZJ-KiCAD-MCP", url: "https://codeload.github.com/TimurZJ/KiCAD-MCP/zip/refs/heads/main" },
+    { name: "bunnyf-pcb-mcp", url: "https://codeload.github.com/bunnyf/pcb-mcp/zip/refs/heads/main" },
+    { name: "atopile", url: "https://codeload.github.com/atopile/atopile/zip/refs/heads/main" },
+    { name: "tscircuit", url: "https://codeload.github.com/tscircuit/tscircuit/zip/refs/heads/main" }
+  ];
+  var list = document.getElementById("list");
+  repos.forEach(function (r, i) {
+    var d = document.createElement("div");
+    d.className = "item";
+    d.innerHTML = '<a href="' + r.url + '" download>' + (i + 1) + ". " + r.name + "</a><span>点此单独下载</span>";
+    list.appendChild(d);
+  });
+  function fire(r, i) {
+    var a = document.createElement("a");
+    a.href = r.url;
+    a.download = r.name + ".zip";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { a.remove(); }, 1500);
+    document.getElementById("log").textContent += "已触发：" + r.name + "\n";
+  }
+  document.getElementById("go").addEventListener("click", function () {
+    document.getElementById("log").textContent = "";
+    repos.forEach(function (r, i) { setTimeout(function () { fire(r, i); }, i * 900); });
+  });
+</script>
+</body>
+</html>

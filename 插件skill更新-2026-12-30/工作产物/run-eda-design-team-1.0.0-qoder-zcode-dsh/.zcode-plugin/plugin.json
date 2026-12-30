@@ -1,0 +1,8 @@
+{
+  "name": "run-eda-design-team",
+  "displayName": "EDA Design Team",
+  "version": "1.0.0",
+  "description": "Electronics and PCB team workflow for general electronics (analog, audio, power, MCU, communications, sensors; not only effects pedals) with circuit reasoning, easyeda-agent case-library reference retrieval, typed EDA actions, native DRC/BOM/silkscreen/export/bundle audits, independent DFM, coupon/order gates, and release tools.",
+  "author": { "name": "HungerG" },
+  "keywords": ["eda", "pcb", "kicad", "easyeda", "analog", "dfm", "silkscreen", "release"]
+}

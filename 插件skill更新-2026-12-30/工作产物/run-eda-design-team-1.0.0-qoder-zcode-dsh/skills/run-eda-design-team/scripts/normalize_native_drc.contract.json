@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "name": "normalize-native-drc",
+  "version": "1.0.0",
+  "purpose": "Normalize an EasyEDA Pro native DRC JSON/log response into a stable violation report without running DRC.",
+  "inputs": [{"name": "input", "schema": "raw EasyEDA DRC JSON or CLI log containing one JSON object"}],
+  "outputs": [{"name": "report", "schema": "JSON status, counts, normalized violations, tool errors"}],
+  "readOnlyDefault": false,
+  "mutations": ["optional exclusive-create JSON report via --output; input is never modified"],
+  "allowedRoots": ["."],
+  "hashBindings": ["input.sha256"],
+  "atomicWritePolicy": "Report is fully built in memory then written once with mode x; existing output is refused",
+  "exitCodes": {"0": "native DRC passed with zero violations", "2": "violations, tool error or invalid input"},
+  "tests": ["success", "invalid input", "hash mismatch", "path escape", "overwrite refusal", "log prefix", "nested nativeResult"],
+  "limitations": [
+    "Only parses native DRC output; never executes DRC.",
+    "Passed flag comes from the native tool; coordinate /10 mil conversion is observed EasyEDA scale and raw values are preserved."
+  ]
+}

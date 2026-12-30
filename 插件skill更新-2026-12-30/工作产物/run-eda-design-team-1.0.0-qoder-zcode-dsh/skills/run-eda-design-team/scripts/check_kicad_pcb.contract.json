@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "name": "check-kicad-pcb",
+  "version": "1.0.0",
+  "purpose": "Parse a KiCad PCB and run independent static geometry and connectivity checks.",
+  "inputs": [{"name": "pcb", "schema": "KiCad S-expression file"}, {"name": "rules", "schema": "optional JSON rule object"}],
+  "outputs": [{"name": "report", "schema": "JSON counts, nets, rules, and violations"}],
+  "readOnlyDefault": true,
+  "mutations": [],
+  "allowedRoots": ["."],
+  "hashBindings": ["pcb"],
+  "atomicWritePolicy": "optional report uses exclusive create",
+  "exitCodes": {"0": "pass", "2": "strict violation or input failure"},
+  "tests": ["success", "invalid input", "hash mismatch", "path escape", "overwrite refusal"],
+  "limitations": ["Not native KiCad DRC; coverage is limited to implemented geometry and connectivity rules."]
+}

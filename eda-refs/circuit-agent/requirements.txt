@@ -1,0 +1,6 @@
+# CircuitAgent Community Edition has zero runtime dependencies.
+# The DSL, the LCSC client and the contracts are pure standard library,
+# which is why this install is a no-op.
+#
+# Test tooling lives in the `dev` extra (see pyproject.toml):
+#     pip install -e ".[dev]"

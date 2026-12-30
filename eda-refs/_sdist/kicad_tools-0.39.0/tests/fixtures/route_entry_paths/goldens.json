@@ -1,0 +1,339 @@
+{
+  "routable": {
+    "layer_escalation": {
+      "exit_code": 0,
+      "copper": {
+        "present": true,
+        "segments": 5,
+        "vias": 2,
+        "arcs": 0,
+        "sha256": "f693f832109afb258f8269df2a9811d28fcd4f3ba4d04f3c026658cfe6d66677"
+      },
+      "headers": [
+        "Auto-selecting grid resolution",
+        "KiCad PCB Autorouter - Layer Escalation Mode",
+        "Attempt 1: 2 layers (2-Layer)",
+        "Negotiated Congestion Routing",
+        "LAYER ESCALATION SUMMARY",
+        "Optimizing traces",
+        "Results",
+        "Saving routed PCB",
+        "Output Connectivity Verification",
+        "Silk legalisation (default pass, jlcpcb)",
+        "DRC Validation"
+      ],
+      "files": [
+        "out.access_witness.json",
+        "out.decisions.json",
+        "out.fab_profile.json",
+        "out.kicad_dru",
+        "out.kicad_pcb",
+        "out.kicad_pro",
+        "out.net_class_map.json",
+        "out.route.json",
+        "out.routing_plan.json"
+      ]
+    },
+    "rule_relaxation": {
+      "exit_code": 0,
+      "copper": {
+        "present": true,
+        "segments": 5,
+        "vias": 2,
+        "arcs": 0,
+        "sha256": "f693f832109afb258f8269df2a9811d28fcd4f3ba4d04f3c026658cfe6d66677"
+      },
+      "headers": [
+        "Auto-selecting grid resolution",
+        "KiCad PCB Autorouter - Adaptive Rules Mode",
+        "Negotiated Congestion Routing",
+        "ADAPTIVE RULES SUMMARY",
+        "Optimizing traces",
+        "Results",
+        "Saving routed PCB",
+        "Output Connectivity Verification",
+        "Silk legalisation (default pass, jlcpcb)",
+        "DRC Validation"
+      ],
+      "files": [
+        "out.access_witness.json",
+        "out.decisions.json",
+        "out.fab_profile.json",
+        "out.kicad_dru",
+        "out.kicad_pcb",
+        "out.kicad_pro",
+        "out.net_class_map.json",
+        "out.route.json",
+        "out.routing_plan.json"
+      ]
+    },
+    "combined": {
+      "exit_code": 0,
+      "copper": {
+        "present": true,
+        "segments": 5,
+        "vias": 2,
+        "arcs": 0,
+        "sha256": "f693f832109afb258f8269df2a9811d28fcd4f3ba4d04f3c026658cfe6d66677"
+      },
+      "headers": [
+        "Auto-selecting grid resolution",
+        "KiCad PCB Autorouter - Combined Escalation Mode",
+        "Negotiated Congestion Routing",
+        "SEARCH MATRIX RESULTS",
+        "COMBINED ESCALATION SUMMARY",
+        "Optimizing traces",
+        "Results",
+        "Saving routed PCB",
+        "Output Connectivity Verification",
+        "Silk legalisation (default pass, jlcpcb)",
+        "DRC Validation"
+      ],
+      "files": [
+        "out.access_witness.json",
+        "out.decisions.json",
+        "out.fab_profile.json",
+        "out.kicad_dru",
+        "out.kicad_pcb",
+        "out.kicad_pro",
+        "out.net_class_map.json",
+        "out.route.json",
+        "out.routing_plan.json"
+      ]
+    },
+    "single_attempt": {
+      "exit_code": 0,
+      "copper": {
+        "present": true,
+        "segments": 5,
+        "vias": 2,
+        "arcs": 0,
+        "sha256": "f693f832109afb258f8269df2a9811d28fcd4f3ba4d04f3c026658cfe6d66677"
+      },
+      "headers": [
+        "Auto-selecting grid resolution",
+        "KiCad PCB Autorouter",
+        "Loading PCB",
+        "Routing (negotiated)",
+        "Negotiated Congestion Routing",
+        "Optimizing traces",
+        "Results",
+        "Saving routed PCB",
+        "Output Connectivity Verification",
+        "Silk legalisation (default pass, jlcpcb)",
+        "DRC Validation"
+      ],
+      "files": [
+        "out.access_witness.json",
+        "out.decisions.json",
+        "out.fab_profile.json",
+        "out.kicad_dru",
+        "out.kicad_pcb",
+        "out.kicad_pro",
+        "out.net_class_map.json",
+        "out.route.json",
+        "out.routing_plan.json"
+      ]
+    }
+  },
+  "partial": {
+    "layer_escalation": {
+      "exit_code": 2,
+      "headers": [
+        "Auto-selecting grid resolution",
+        "KiCad PCB Autorouter - Layer Escalation Mode",
+        "Attempt 1: 2 layers (2-Layer)",
+        "Negotiated Congestion Routing",
+        "Negotiated Routing Complete",
+        "LAYER ESCALATION SUMMARY",
+        "Optimizing traces",
+        "Results",
+        "Saving routed PCB",
+        "Output Connectivity Verification",
+        "Silk legalisation (default pass, jlcpcb)",
+        "DRC Validation",
+        "Routing Suggestions",
+        "Coarser-grid retry skipped: 1 geometric failure(s) (/D:no_path); not a budget-only failure"
+      ],
+      "files": [
+        "failed_nets.json",
+        "out.access_witness.json",
+        "out.decisions.json",
+        "out.fab_profile.json",
+        "out.kicad_dru",
+        "out.kicad_pcb",
+        "out.kicad_pro",
+        "out.net_class_map.json",
+        "out.route.json",
+        "out.routing_plan.json",
+        "out.search_failures.json"
+      ],
+      "copper_by_arch": {
+        "arm64": {
+          "present": true,
+          "segments": 5,
+          "vias": 2,
+          "arcs": 0,
+          "sha256": "f693f832109afb258f8269df2a9811d28fcd4f3ba4d04f3c026658cfe6d66677"
+        },
+        "x86_64": {
+          "present": true,
+          "segments": 5,
+          "vias": 2,
+          "arcs": 0,
+          "sha256": "f693f832109afb258f8269df2a9811d28fcd4f3ba4d04f3c026658cfe6d66677"
+        }
+      }
+    },
+    "rule_relaxation": {
+      "exit_code": 2,
+      "headers": [
+        "Auto-selecting grid resolution",
+        "KiCad PCB Autorouter - Adaptive Rules Mode",
+        "Negotiated Congestion Routing",
+        "Negotiated Routing Complete",
+        "ADAPTIVE RULES SUMMARY",
+        "Optimizing traces",
+        "Results",
+        "Saving routed PCB",
+        "Output Connectivity Verification",
+        "Silk legalisation (default pass, jlcpcb)",
+        "DRC Validation",
+        "Routing Suggestions",
+        "Coarser-grid retry skipped: 1 geometric failure(s) (/D:no_path); not a budget-only failure"
+      ],
+      "files": [
+        "failed_nets.json",
+        "out.access_witness.json",
+        "out.decisions.json",
+        "out.fab_profile.json",
+        "out.kicad_dru",
+        "out.kicad_pcb",
+        "out.kicad_pro",
+        "out.net_class_map.json",
+        "out.route.json",
+        "out.routing_plan.json",
+        "out.search_failures.json"
+      ],
+      "copper_by_arch": {
+        "arm64": {
+          "present": true,
+          "segments": 5,
+          "vias": 2,
+          "arcs": 0,
+          "sha256": "f693f832109afb258f8269df2a9811d28fcd4f3ba4d04f3c026658cfe6d66677"
+        },
+        "x86_64": {
+          "present": true,
+          "segments": 5,
+          "vias": 2,
+          "arcs": 0,
+          "sha256": "f693f832109afb258f8269df2a9811d28fcd4f3ba4d04f3c026658cfe6d66677"
+        }
+      }
+    },
+    "combined": {
+      "exit_code": 2,
+      "headers": [
+        "Auto-selecting grid resolution",
+        "KiCad PCB Autorouter - Combined Escalation Mode",
+        "Negotiated Congestion Routing",
+        "Negotiated Routing Complete",
+        "SEARCH MATRIX RESULTS",
+        "COMBINED ESCALATION SUMMARY",
+        "Optimizing traces",
+        "Results",
+        "Saving routed PCB",
+        "Output Connectivity Verification",
+        "Silk legalisation (default pass, jlcpcb)",
+        "DRC Validation",
+        "Routing Suggestions",
+        "Coarser-grid retry skipped: 1 geometric failure(s) (/D:no_path); not a budget-only failure"
+      ],
+      "files": [
+        "failed_nets.json",
+        "out.access_witness.json",
+        "out.decisions.json",
+        "out.fab_profile.json",
+        "out.kicad_dru",
+        "out.kicad_pcb",
+        "out.kicad_pro",
+        "out.net_class_map.json",
+        "out.route.json",
+        "out.routing_plan.json",
+        "out.search_failures.json"
+      ],
+      "copper_by_arch": {
+        "arm64": {
+          "present": true,
+          "segments": 5,
+          "vias": 2,
+          "arcs": 0,
+          "sha256": "f693f832109afb258f8269df2a9811d28fcd4f3ba4d04f3c026658cfe6d66677"
+        },
+        "x86_64": {
+          "present": true,
+          "segments": 5,
+          "vias": 2,
+          "arcs": 0,
+          "sha256": "f693f832109afb258f8269df2a9811d28fcd4f3ba4d04f3c026658cfe6d66677"
+        }
+      }
+    },
+    "single_attempt": {
+      "_note": "#7377 D7: only path writing the out_partial.* snapshot (undecided)",
+      "exit_code": 2,
+      "headers": [
+        "Auto-selecting grid resolution",
+        "KiCad PCB Autorouter",
+        "Loading PCB",
+        "Routing (negotiated)",
+        "Negotiated Congestion Routing",
+        "Negotiated Routing Complete",
+        "Optimizing traces",
+        "Results",
+        "Saving routed PCB",
+        "Output Connectivity Verification",
+        "Silk legalisation (default pass, jlcpcb)",
+        "DRC Validation",
+        "Routing Suggestions",
+        "Coarser-grid retry skipped: 1 geometric failure(s) (/D:no_path); not a budget-only failure"
+      ],
+      "files": [
+        "failed_nets.json",
+        "out.access_witness.json",
+        "out.decisions.json",
+        "out.fab_profile.json",
+        "out.kicad_dru",
+        "out.kicad_pcb",
+        "out.kicad_pro",
+        "out.net_class_map.json",
+        "out.route.json",
+        "out.routing_plan.json",
+        "out.search_failures.json",
+        "out_partial.access_witness.json",
+        "out_partial.decisions.json",
+        "out_partial.kicad_pcb",
+        "out_partial.route.json",
+        "out_partial.routing_plan.json",
+        "out_partial.search_failures.json"
+      ],
+      "copper_by_arch": {
+        "arm64": {
+          "present": true,
+          "segments": 5,
+          "vias": 2,
+          "arcs": 0,
+          "sha256": "f693f832109afb258f8269df2a9811d28fcd4f3ba4d04f3c026658cfe6d66677"
+        },
+        "x86_64": {
+          "present": true,
+          "segments": 5,
+          "vias": 2,
+          "arcs": 0,
+          "sha256": "f693f832109afb258f8269df2a9811d28fcd4f3ba4d04f3c026658cfe6d66677"
+        }
+      }
+    }
+  }
+}

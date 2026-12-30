@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "name": "audit-silkscreen-geometry",
+  "version": "1.0.0",
+  "purpose": "Audit visible silkscreen readback bboxes against live PCB pad geometry with rotation-aware AABBs and separate hard/planning thresholds.",
+  "inputs": [
+    {"name": "pcb_dump", "schema": "JSON object with components[].pads[] and outline.points or bbox"},
+    {"name": "silk", "schema": "pcb.silk.list response JSON or bare text list"}
+  ],
+  "outputs": [{"name": "report", "schema": "JSON status, counts, minimum gaps, pairs below hard/target, edge findings"}],
+  "readOnlyDefault": false,
+  "mutations": ["optional exclusive-create JSON report via --output; inputs are never modified"],
+  "allowedRoots": ["."],
+  "hashBindings": ["pcbDump.sha256", "silkReadback.sha256"],
+  "atomicWritePolicy": "Report is fully built in memory then written once with mode x; existing output is refused",
+  "exitCodes": {"0": "pass", "2": "hard violation, parser failure or invalid input"},
+  "tests": ["success", "invalid input", "hash mismatch", "path escape", "overwrite refusal", "rotated pad swap", "hard vs planning threshold"],
+  "limitations": [
+    "Evaluates AABB geometry from supplied readback only, not rotations in arbitrary angles, curved text, or actual ink.",
+    "Independent audit, not EasyEDA native DRC or board-house DFM.",
+    "Planning-target pairs are reported as deviations unless --fail-on-target is set."
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "TASK-000",
+  "owner": "role-name",
+  "input": ["relative/path"],
+  "action": "typed or documented action",
+  "output": ["relative/path"],
+  "acceptance": ["observable pass condition"],
+  "rollback": "checkpoint or reversal procedure",
+  "dependencies": [],
+  "fileOwnership": ["relative/path"],
+  "status": "proposed"
+}

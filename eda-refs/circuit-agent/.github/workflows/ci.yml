@@ -1,0 +1,158 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  audit:
+    name: Security Gate (agent-audit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Run agent-audit gate
+        uses: mo9652962-ai/agent-audit-action@v1.0.3
+        with:
+          checks: git,deps
+          severity-threshold: high
+
+  test:
+    name: Tests (py${{ matrix.python-version }} / ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.10", "3.11", "3.12"]
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Run test suite
+        # The routing-quality suite routes whole boards through freeroute and takes
+        # ~20 minutes per interpreter; run it in its own job so a 6-way matrix
+        # does not spend 6x that. Everything else stays here.
+        run: pytest tests/ -v --ignore=tests/test_routing_quality.py --ignore=tests/test_router_and_placement_advanced.py
+
+  routing:
+    name: Routing quality (py${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    # 该套件通过时约 50 分钟，60 分钟上限频繁被超时取消（main 与多个 PR 均如此）
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11"]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Run routing-quality suite
+        run: pytest tests/test_routing_quality.py tests/test_router_and_placement_advanced.py -v
+
+  lint:
+    name: Lint (ruff)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install ruff
+        run: pip install "ruff>=0.6"
+
+      - name: ruff check
+        run: ruff check .
+
+  determinism:
+    name: Synthesiser determinism
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Same prompt must yield byte-identical output
+        run: pytest tests/test_examples_schema.py -v -k "deterministic or conforms"
+
+  examples:
+    name: Validate examples against schema
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Check every example conforms to specs/netlist_schema.json
+        run: pytest tests/test_examples_schema.py -v
+
+  client-smoke:
+    name: Client smoke (offline)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Synthesize a board from a prompt (README quickstart)
+        run: |
+          python -c "
+          from client.synthesizer import synthesize_from_prompt
+          spec = synthesize_from_prompt('基于 ESP32-C3 的环境监测节点，带 Type-C 供电、I2C 传感器插座、指示灯和2个按键')
+          assert spec['modules'], 'no modules produced'
+          assert spec['netlist']['connections'], 'no nets produced'
+          print('OK:', spec['chip_id'], len(spec['modules']), 'modules')
+          "
+
+      - name: LCSC client degrades gracefully with no network
+        run: |
+          python -c "
+          import client.lcsc_client as m
+          m._fetch_raw = lambda *a, **k: None
+          assert m.search_lcsc_parts('CH340N') == []
+          print('OK: offline degradation verified')
+          "

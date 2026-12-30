@@ -1,0 +1,499 @@
+# JLCPCB Design Rules Configuration
+# Source: https://jlcpcb.com/capabilities/pcb-capabilities
+#         https://github.com/ayberkozgur/jlcpcb-design-rules-stackups
+# Last verified: 2026-01-16
+#
+# V-score copper clearance (Issue #6177): min_copper_to_vscore_mm = 0.4 from
+# https://jlcpcb.com/capabilities/pcb-capabilities, Panelization > V-Cut:
+# "Copper clearance from V-cut board edges: >=0.4 mm" (verified 2026-10-07).
+#
+# All measurements in millimeters unless otherwise noted.
+
+# Plated slots use total length >= 2 x width. The preferred 2.5 ratio is advisory.
+# https://jlcpcb.com/help/article/instructions-for-ordering (2026-11-29)
+design_rules:
+  2layer_1oz:
+    min_trace_width_mm: 0.127       # 5 mil
+    min_clearance_mm: 0.127         # 5 mil
+    min_via_drill_mm: 0.3
+    min_via_diameter_mm: 0.6
+    min_annular_ring_mm: 0.15
+    min_pth_annular_ring_mm: 0.18  # JLC rigid PCB capabilities, PTH ring, verified 2026-09-09
+    min_plated_slot_length_width_ratio: 2.0
+    min_hole_diameter_mm: 0.3
+    max_hole_diameter_mm: 6.3
+    min_copper_to_edge_mm: 0.3
+    min_copper_to_vscore_mm: 0.4  # JLC pcb-capabilities 'V-Cut', verified 2026-10-07
+    min_hole_to_edge_mm: 0.5
+    min_hole_to_hole_mm: 0.5      # drill-to-drill edge-to-edge
+    silk_to_hole_danger_mm: 0.0    # Component drill overlap is an error; via drill overlap is informational (#9033).
+    min_silkscreen_width_mm: 0.15
+    min_silkscreen_height_mm: 1.0   # 40 mil; pcb-capabilities "Characters height less than 40 mil(1.0mm) will be unidentifiable", verified 2026-11-18 (#9448)
+    min_solder_mask_dam_mm: 0.1
+    min_solder_mask_clearance_mm: 0.05
+    # JLC rigid PCB capabilities, verified 2026-09-10; distances in mm.
+    min_silk_to_pad_clearance_mm: 0.15
+    silk_to_pad_danger_mm: 0.12   # JLCDFM silk-to-pad danger band, observed 2026-11-12 (epic #8838)
+    silk_to_pad_warning_mm: 0.18  # JLCDFM silk-to-pad warning band, observed 2026-11-12 (epic #8838)
+    # Operator ruling 2026-11-20 on #9795 (Issue #9798): these silk
+    # categories grade as errors for JLCPCB; every other profile keeps
+    # the legacy warning grading.
+    silk_exposed_copper_is_error: true   # silk on exposed copper (not vias: info)
+    silk_minimums_are_error: true        # line width / text height / text stroke
+    silk_under_body_is_error: true       # silk hidden under a component body
+    min_smd_pad_clearance_mm: 0.15  # Different-net SMD copper, not general clearance
+    min_pth_hole_to_track_mm: 0.28 # PTH hole edge; 0.35 is recommended, not the floor
+    min_inner_pth_hole_to_copper_mm: 0.30
+    min_pad_size_mm: 0.25
+    board_thickness_mm: 1.6
+    outer_copper_oz: 1.0
+    inner_copper_oz: 0.0            # No inner layers
+
+  2layer_2oz:
+    min_trace_width_mm: 0.16        # 6.5 mil; JLCPCB pcb-capabilities page, 2oz outer, verified 2026-11-12 (#8865): 2-layer 0.16/0.16 mm
+    min_clearance_mm: 0.16          # 6.5 mil; same source
+    min_via_drill_mm: 0.3
+    min_via_diameter_mm: 0.6
+    min_annular_ring_mm: 0.15
+    min_pth_annular_ring_mm: 0.254  # JLC rigid PCB capabilities, PTH ring, verified 2026-09-09
+    min_plated_slot_length_width_ratio: 2.0
+    min_hole_diameter_mm: 0.3
+    max_hole_diameter_mm: 6.3
+    min_copper_to_edge_mm: 0.3
+    min_copper_to_vscore_mm: 0.4  # JLC pcb-capabilities 'V-Cut', verified 2026-10-07
+    min_hole_to_edge_mm: 0.5
+    min_hole_to_hole_mm: 0.5      # drill-to-drill edge-to-edge
+    silk_to_hole_danger_mm: 0.0    # Component drill overlap is an error; via drill overlap is informational (#9033).
+    min_silkscreen_width_mm: 0.15
+    min_silkscreen_height_mm: 1.0   # 40 mil; pcb-capabilities "Characters height less than 40 mil(1.0mm) will be unidentifiable", verified 2026-11-18 (#9448)
+    min_solder_mask_dam_mm: 0.1
+    min_solder_mask_clearance_mm: 0.05
+    # JLC rigid PCB capabilities, verified 2026-09-10; distances in mm.
+    min_silk_to_pad_clearance_mm: 0.15
+    silk_to_pad_danger_mm: 0.12   # JLCDFM silk-to-pad danger band, observed 2026-11-12 (epic #8838)
+    silk_to_pad_warning_mm: 0.18  # JLCDFM silk-to-pad warning band, observed 2026-11-12 (epic #8838)
+    # Operator ruling 2026-11-20 on #9795 (Issue #9798): these silk
+    # categories grade as errors for JLCPCB; every other profile keeps
+    # the legacy warning grading.
+    silk_exposed_copper_is_error: true   # silk on exposed copper (not vias: info)
+    silk_minimums_are_error: true        # line width / text height / text stroke
+    silk_under_body_is_error: true       # silk hidden under a component body
+    min_smd_pad_clearance_mm: 0.15  # Different-net SMD copper, not general clearance
+    min_pth_hole_to_track_mm: 0.28 # PTH hole edge; 0.35 is recommended, not the floor
+    min_inner_pth_hole_to_copper_mm: 0.30
+    min_pad_size_mm: 0.25
+    board_thickness_mm: 1.6
+    outer_copper_oz: 2.0
+    inner_copper_oz: 0.0
+
+  4layer_1oz:
+    min_trace_width_mm: 0.1016      # 4 mil
+    min_clearance_mm: 0.1016        # 4 mil
+    min_via_drill_mm: 0.2
+    min_via_diameter_mm: 0.45
+    min_annular_ring_mm: 0.10       # 4 mil (JLCPCB advanced PCB capability for 4+ layers)
+    min_pth_annular_ring_mm: 0.15  # JLC rigid PCB capabilities, PTH ring, verified 2026-09-09
+    min_plated_slot_length_width_ratio: 2.0
+    min_hole_diameter_mm: 0.2
+    max_hole_diameter_mm: 6.3
+    min_copper_to_edge_mm: 0.3
+    min_copper_to_vscore_mm: 0.4  # JLC pcb-capabilities 'V-Cut', verified 2026-10-07
+    min_hole_to_edge_mm: 0.4
+    min_hole_to_hole_mm: 0.5      # drill-to-drill edge-to-edge
+    silk_to_hole_danger_mm: 0.0    # Component drill overlap is an error; via drill overlap is informational (#9033).
+    min_silkscreen_width_mm: 0.15
+    min_silkscreen_height_mm: 1.0   # 40 mil; pcb-capabilities "Characters height less than 40 mil(1.0mm) will be unidentifiable", verified 2026-11-18 (#9448)
+    min_solder_mask_dam_mm: 0.1
+    min_solder_mask_clearance_mm: 0.05
+    # JLC rigid PCB capabilities, verified 2026-09-10; distances in mm.
+    min_silk_to_pad_clearance_mm: 0.15
+    silk_to_pad_danger_mm: 0.12   # JLCDFM silk-to-pad danger band, observed 2026-11-12 (epic #8838)
+    silk_to_pad_warning_mm: 0.18  # JLCDFM silk-to-pad warning band, observed 2026-11-12 (epic #8838)
+    # Operator ruling 2026-11-20 on #9795 (Issue #9798): these silk
+    # categories grade as errors for JLCPCB; every other profile keeps
+    # the legacy warning grading.
+    silk_exposed_copper_is_error: true   # silk on exposed copper (not vias: info)
+    silk_minimums_are_error: true        # line width / text height / text stroke
+    silk_under_body_is_error: true       # silk hidden under a component body
+    min_smd_pad_clearance_mm: 0.15  # Different-net SMD copper, not general clearance
+    min_pth_hole_to_track_mm: 0.28 # PTH hole edge; 0.35 is recommended, not the floor
+    min_inner_pth_hole_to_copper_mm: 0.30
+    min_pad_size_mm: 0.25
+    board_thickness_mm: 1.6
+    outer_copper_oz: 1.0
+    inner_copper_oz: 0.5
+
+  # 1 oz inner copper is an option on 4- and 6-layer builds (default inner is 0.5 oz).
+  # Sources (verified 2026-10-18; confirm on the live quote page when ordering):
+  #   https://jlcpcb.com/help/article/jlcpcb-copper-weight -- inner copper
+  #     "0.5oz (default), 1oz, 2oz. Availability depends on total layers and overall thickness"
+  #   https://jlcpcb.com/capabilities/pcb-capabilities -- "Finished Inner Layer Copper
+  #     0.5 oz / 1 oz / 2 oz ... 0.5oz by default"
+  4layer_1oz_inner1oz:
+    min_trace_width_mm: 0.1016      # 4 mil
+    min_clearance_mm: 0.1016        # 4 mil
+    min_via_drill_mm: 0.2
+    min_via_diameter_mm: 0.45
+    min_annular_ring_mm: 0.10       # 4 mil (JLCPCB advanced PCB capability for 4+ layers)
+    min_pth_annular_ring_mm: 0.15  # JLC rigid PCB capabilities, PTH ring, verified 2026-09-09
+    min_plated_slot_length_width_ratio: 2.0
+    min_hole_diameter_mm: 0.2
+    max_hole_diameter_mm: 6.3
+    min_copper_to_edge_mm: 0.3
+    min_copper_to_vscore_mm: 0.4  # JLC pcb-capabilities 'V-Cut', verified 2026-10-07
+    min_hole_to_edge_mm: 0.4
+    min_hole_to_hole_mm: 0.5      # drill-to-drill edge-to-edge
+    silk_to_hole_danger_mm: 0.0    # Component drill overlap is an error; via drill overlap is informational (#9033).
+    min_silkscreen_width_mm: 0.15
+    min_silkscreen_height_mm: 1.0   # 40 mil; pcb-capabilities "Characters height less than 40 mil(1.0mm) will be unidentifiable", verified 2026-11-18 (#9448)
+    min_solder_mask_dam_mm: 0.1
+    min_solder_mask_clearance_mm: 0.05
+    # JLC rigid PCB capabilities, verified 2026-09-10; distances in mm.
+    min_silk_to_pad_clearance_mm: 0.15
+    silk_to_pad_danger_mm: 0.12   # JLCDFM silk-to-pad danger band, observed 2026-11-12 (epic #8838)
+    silk_to_pad_warning_mm: 0.18  # JLCDFM silk-to-pad warning band, observed 2026-11-12 (epic #8838)
+    # Operator ruling 2026-11-20 on #9795 (Issue #9798): these silk
+    # categories grade as errors for JLCPCB; every other profile keeps
+    # the legacy warning grading.
+    silk_exposed_copper_is_error: true   # silk on exposed copper (not vias: info)
+    silk_minimums_are_error: true        # line width / text height / text stroke
+    silk_under_body_is_error: true       # silk hidden under a component body
+    min_smd_pad_clearance_mm: 0.15  # Different-net SMD copper, not general clearance
+    min_pth_hole_to_track_mm: 0.28 # PTH hole edge; 0.35 is recommended, not the floor
+    min_inner_pth_hole_to_copper_mm: 0.30
+    min_pad_size_mm: 0.25
+    board_thickness_mm: 1.6
+    outer_copper_oz: 1.0
+    inner_copper_oz: 1.0
+
+  4layer_2oz:
+    min_trace_width_mm: 0.15        # JLCPCB pcb-capabilities page, 2oz outer, verified 2026-11-12 (#8865): multilayer 0.15/0.15 mm (6/6 mil); page gives no separate inner-layer 2oz figure
+    min_clearance_mm: 0.15          # OUTER floor, same source (#8865: was 0.1524, stricter than the fab)
+    min_inner_clearance_mm: 0.1016  # 4 mil inner-layer floor (inner copper is lighter)
+    min_via_drill_mm: 0.2
+    min_via_diameter_mm: 0.45
+    min_annular_ring_mm: 0.10       # 4 mil (JLCPCB advanced PCB capability for 4+ layers)
+    min_pth_annular_ring_mm: 0.254  # JLC rigid PCB capabilities, PTH ring, verified 2026-09-09
+    min_plated_slot_length_width_ratio: 2.0
+    min_hole_diameter_mm: 0.2
+    max_hole_diameter_mm: 6.3
+    min_copper_to_edge_mm: 0.3
+    min_copper_to_vscore_mm: 0.4  # JLC pcb-capabilities 'V-Cut', verified 2026-10-07
+    min_hole_to_edge_mm: 0.4
+    min_hole_to_hole_mm: 0.5      # drill-to-drill edge-to-edge
+    silk_to_hole_danger_mm: 0.0    # Component drill overlap is an error; via drill overlap is informational (#9033).
+    min_silkscreen_width_mm: 0.15
+    min_silkscreen_height_mm: 1.0   # 40 mil; pcb-capabilities "Characters height less than 40 mil(1.0mm) will be unidentifiable", verified 2026-11-18 (#9448)
+    min_solder_mask_dam_mm: 0.1
+    min_solder_mask_clearance_mm: 0.05
+    # JLC rigid PCB capabilities, verified 2026-09-10; distances in mm.
+    min_silk_to_pad_clearance_mm: 0.15
+    silk_to_pad_danger_mm: 0.12   # JLCDFM silk-to-pad danger band, observed 2026-11-12 (epic #8838)
+    silk_to_pad_warning_mm: 0.18  # JLCDFM silk-to-pad warning band, observed 2026-11-12 (epic #8838)
+    # Operator ruling 2026-11-20 on #9795 (Issue #9798): these silk
+    # categories grade as errors for JLCPCB; every other profile keeps
+    # the legacy warning grading.
+    silk_exposed_copper_is_error: true   # silk on exposed copper (not vias: info)
+    silk_minimums_are_error: true        # line width / text height / text stroke
+    silk_under_body_is_error: true       # silk hidden under a component body
+    min_smd_pad_clearance_mm: 0.15  # Different-net SMD copper, not general clearance
+    min_pth_hole_to_track_mm: 0.28 # PTH hole edge; 0.35 is recommended, not the floor
+    min_inner_pth_hole_to_copper_mm: 0.30
+    min_pad_size_mm: 0.25
+    board_thickness_mm: 1.6
+    outer_copper_oz: 2.0
+    inner_copper_oz: 0.5
+
+  6layer_1oz:
+    min_trace_width_mm: 0.0889      # 3.5 mil
+    min_clearance_mm: 0.0889        # 3.5 mil
+    min_via_drill_mm: 0.2
+    min_via_diameter_mm: 0.45
+    min_annular_ring_mm: 0.15       # 6 mil (per JLCPCB specs)
+    min_pth_annular_ring_mm: 0.15  # JLC rigid PCB capabilities, PTH ring, verified 2026-09-09
+    min_plated_slot_length_width_ratio: 2.0
+    min_hole_diameter_mm: 0.2
+    max_hole_diameter_mm: 6.3
+    min_copper_to_edge_mm: 0.3
+    min_copper_to_vscore_mm: 0.4  # JLC pcb-capabilities 'V-Cut', verified 2026-10-07
+    min_hole_to_edge_mm: 0.4
+    min_hole_to_hole_mm: 0.5      # drill-to-drill edge-to-edge
+    silk_to_hole_danger_mm: 0.0    # Component drill overlap is an error; via drill overlap is informational (#9033).
+    min_silkscreen_width_mm: 0.15
+    min_silkscreen_height_mm: 1.0   # 40 mil; pcb-capabilities "Characters height less than 40 mil(1.0mm) will be unidentifiable", verified 2026-11-18 (#9448)
+    min_solder_mask_dam_mm: 0.1
+    min_solder_mask_clearance_mm: 0.05
+    # JLC rigid PCB capabilities, verified 2026-09-10; distances in mm.
+    min_silk_to_pad_clearance_mm: 0.15
+    silk_to_pad_danger_mm: 0.12   # JLCDFM silk-to-pad danger band, observed 2026-11-12 (epic #8838)
+    silk_to_pad_warning_mm: 0.18  # JLCDFM silk-to-pad warning band, observed 2026-11-12 (epic #8838)
+    # Operator ruling 2026-11-20 on #9795 (Issue #9798): these silk
+    # categories grade as errors for JLCPCB; every other profile keeps
+    # the legacy warning grading.
+    silk_exposed_copper_is_error: true   # silk on exposed copper (not vias: info)
+    silk_minimums_are_error: true        # line width / text height / text stroke
+    silk_under_body_is_error: true       # silk hidden under a component body
+    min_smd_pad_clearance_mm: 0.15  # Different-net SMD copper, not general clearance
+    min_pth_hole_to_track_mm: 0.28 # PTH hole edge; 0.35 is recommended, not the floor
+    min_inner_pth_hole_to_copper_mm: 0.30
+    min_pad_size_mm: 0.25
+    board_thickness_mm: 1.6
+    outer_copper_oz: 1.0
+    inner_copper_oz: 0.5
+
+  6layer_1oz_inner1oz:
+    min_trace_width_mm: 0.0889      # 3.5 mil
+    min_clearance_mm: 0.0889        # 3.5 mil
+    min_via_drill_mm: 0.2
+    min_via_diameter_mm: 0.45
+    min_annular_ring_mm: 0.15       # 6 mil (per JLCPCB specs)
+    min_pth_annular_ring_mm: 0.15  # JLC rigid PCB capabilities, PTH ring, verified 2026-09-09
+    min_plated_slot_length_width_ratio: 2.0
+    min_hole_diameter_mm: 0.2
+    max_hole_diameter_mm: 6.3
+    min_copper_to_edge_mm: 0.3
+    min_copper_to_vscore_mm: 0.4  # JLC pcb-capabilities 'V-Cut', verified 2026-10-07
+    min_hole_to_edge_mm: 0.4
+    min_hole_to_hole_mm: 0.5      # drill-to-drill edge-to-edge
+    silk_to_hole_danger_mm: 0.0    # Component drill overlap is an error; via drill overlap is informational (#9033).
+    min_silkscreen_width_mm: 0.15
+    min_silkscreen_height_mm: 1.0   # 40 mil; pcb-capabilities "Characters height less than 40 mil(1.0mm) will be unidentifiable", verified 2026-11-18 (#9448)
+    min_solder_mask_dam_mm: 0.1
+    min_solder_mask_clearance_mm: 0.05
+    # JLC rigid PCB capabilities, verified 2026-09-10; distances in mm.
+    min_silk_to_pad_clearance_mm: 0.15
+    silk_to_pad_danger_mm: 0.12   # JLCDFM silk-to-pad danger band, observed 2026-11-12 (epic #8838)
+    silk_to_pad_warning_mm: 0.18  # JLCDFM silk-to-pad warning band, observed 2026-11-12 (epic #8838)
+    # Operator ruling 2026-11-20 on #9795 (Issue #9798): these silk
+    # categories grade as errors for JLCPCB; every other profile keeps
+    # the legacy warning grading.
+    silk_exposed_copper_is_error: true   # silk on exposed copper (not vias: info)
+    silk_minimums_are_error: true        # line width / text height / text stroke
+    silk_under_body_is_error: true       # silk hidden under a component body
+    min_smd_pad_clearance_mm: 0.15  # Different-net SMD copper, not general clearance
+    min_pth_hole_to_track_mm: 0.28 # PTH hole edge; 0.35 is recommended, not the floor
+    min_inner_pth_hole_to_copper_mm: 0.30
+    min_pad_size_mm: 0.25
+    board_thickness_mm: 1.6
+    outer_copper_oz: 1.0
+    inner_copper_oz: 1.0
+
+# Finished trace-width tolerance (Issue #10803).  JLCPCB's capability page,
+# Traces section, publishes a +/-20% track width tolerance; ``path_ampacity``
+# screens each declared current path against the lower bound (80% of the
+# artwork width) so a nominal IPC-2221 pass is told apart from a
+# finished-width shortfall.  Provenance is mandatory, like ``dfm_thresholds``.
+trace_width_tolerance:
+  minus_pct: 20.0
+  plus_pct: 20.0
+  basis: capability_page
+  source: https://jlcpcb.com/capabilities/pcb-capabilities/
+  retrieved: '2026-11-29'
+
+# Plated-hole wall copper and finished-bore tolerance (Issue #11476).
+# JLCPCB's capability page publishes an *average* 18 um hole-wall copper
+# (not a guaranteed local minimum, so path ampacity marks the wall guarantee
+# unknown) and a lower through-hole diameter tolerance of -0.08 mm (a 3.00 mm
+# nominal bore finishes as small as 2.92 mm).  Provenance is mandatory, like
+# ``trace_width_tolerance``.
+barrel_plating:
+  average_wall_um: 18.0
+  bore_minus_mm: 0.08
+  basis: capability_page
+  source: https://jlcpcb.com/capabilities/pcb-capabilities/
+  retrieved: '2026-12-02'
+
+# Routed-outline dimension tolerances (Issue #10929).  JLCPCB's capability
+# page, Outline section, publishes *overall board dimension* tolerances per
+# ordering process ("+/-0.2 mm (regular precision); +/-0.1 mm (high
+# precision)" for routed edges, "+/-0.4 mm" for V-cut edges), verified
+# 2026-11-30.  These are not a copper-to-outline registration spec: `kct
+# creepage --outline-process` and `kct finished-width` convert the selected
+# process's figure into an inward displacement of the external profile and
+# record that conversion as an explicit screening assumption.  Provenance is
+# mandatory, like ``trace_width_tolerance``.
+outline_tolerances:
+  cnc_regular:
+    dimensional_tolerance_mm: 0.2
+    basis: capability_page
+    source: https://jlcpcb.com/capabilities/pcb-capabilities/
+    retrieved: '2026-11-30'
+  cnc_precision:
+    dimensional_tolerance_mm: 0.1
+    basis: capability_page
+    source: https://jlcpcb.com/capabilities/pcb-capabilities/
+    retrieved: '2026-11-30'
+  vcut:
+    dimensional_tolerance_mm: 0.4
+    basis: capability_page
+    source: https://jlcpcb.com/capabilities/pcb-capabilities/
+    retrieved: '2026-11-30'
+
+# Versioned DFM threshold table (Issue #8839, epic #8838).
+#
+# One entry per (layers, outer oz, inner oz) stackup.  EVERY threshold carries
+# its own ``source_url`` + ``retrieved`` (ISO date) + ``basis``:
+#   capability_page  -- number published on the fab's capability page
+#   observed_jlcdfm  -- alert value OBSERVED in the fab's DFM tool on a real
+#                       board (not a published spec; re-check before relying on it)
+# ``danger_mm`` is the floor ``kct check`` enforces (it can only tighten the
+# design_rules values above, never relax them); ``warning_mm`` is recorded data.
+# ``trace_width`` is the one OPTIONAL name (#10173): a stackup without it simply
+# gets no trace-width warning.
+# A stackup with NO entry here fails closed: ``kct check`` reports verdict
+# ``incomplete`` instead of falling back to another copper weight.
+#
+# THT-to-SMD spacing (Issues #8843, #9421, #10172): observed in JLCDFM's Alert
+# value panel (read 2026-11-17/18 on a 4-layer, 2 oz outer copper board;
+# https://github.com/2AMLogic/kicad-tools/issues/9421).  The fab rated pairs at
+# 2.00 and 2.025 mm as danger while displaying "2.03" in the panel; 2.032 mm
+# (80 mil) is the inferred imperial cutoff (consistent with the 2-decimal
+# "2.03" display, not officially confirmed by JLCPCB docs), and 3.05 mm is the
+# warning upper bound.  Independent 4-layer JLCDFM rows in Issue #10172
+# (1.26-1.85 mm danger, ~2.06 mm warning, >= 3.05 mm good) corroborate both
+# bands.
+#
+# Construction entries (Issue #10925).  An entry with ``construction:`` names a
+# factory construction from ``Stackup.jlcpcb_named`` (1.6 mm, four layers) and
+# is resolved ONLY for a board whose explicit stackup IS that construction
+# (``recognize_named_construction``).  It never takes part in the weight snap:
+# ``outer_oz`` / ``inner_oz`` are the nominal ORDER weights, while the finished
+# inner copper (0.030 mm = 0.86 oz, 0.061 mm = 1.74 oz) is not that weight, and
+# rounding it to the nearest offered weight would apply one process's floors to
+# another.  A board at 70/61 um that is not the construction, or at any other
+# thickness, therefore still reports ``incomplete``.
+#
+# Evidence for the two construction entries: the two manufacturer copper
+# references, captured on 2026-11-30 and committed as
+# tests/fixtures/fab_dfm_parity/jlcpcb_capabilities_2026-11-30.json and
+# jlcpcb_copper_weight_guide_2026-11-30.json (a test binds this table to them).
+#   trace_spacing / inner_trace_spacing: the page's Multilayer rows -- 2 oz
+#     0.15 mm (outer; and inner for the 2/2 build, whose inner copper is 2 oz),
+#     1 oz 0.09 mm (inner for the 2/1 build).  The copper guide's "2oz | Any
+#     layer FR4 | 0.16 mm" matches the page's 2-layer row; the Multilayer row
+#     governs, as for the 2 oz profile floor in #8865.
+#   same_net_spacing: the page's "Same-net track spacing 0.25mm", a same-net
+#     figure kept apart from the unlike-net gaps above.  Recorded, not enforced.
+#   pad_spacing: "SMD pad to pad clearance (different nets) 0.15mm" (outer).
+#   annular_ring_pth: "Multilayer ... 2 oz: 0.254 mm or above".
+#   mask_bridge: "2oz: Min. pad spacing: 0.20 mm (any color)" (outer copper).
+#   tht_smd_spacing: the #9421 JLCDFM observation, read on a 4-layer board with
+#     2 oz outer copper -- the class both constructions belong to.  The observed
+#     board's inner copper was not recorded; every entry carries this band on
+#     the same terms.
+#   annular_ring_via is OMITTED: today's page states the via as a hole/diameter
+#     pair (0.15 / 0.25 mm), not a ring, so the profile's 0.10 mm floor stands
+#     unsourced in this table and the receipt says so.
+dfm_thresholds:
+  version: 5
+  entries:
+    2layer_1oz:
+      layers: 2
+      outer_oz: 1.0
+      inner_oz: 0.0
+      thresholds:
+        trace_spacing: {danger_mm: 0.127, basis: capability_page, source_url: https://jlcpcb.com/capabilities/pcb-capabilities, retrieved: '2026-01-16'}
+        pad_spacing: {danger_mm: 0.15, basis: capability_page, source_url: https://jlcpcb.com/capabilities/pcb-capabilities, retrieved: '2026-09-10'}
+        annular_ring_via: {danger_mm: 0.15, basis: capability_page, source_url: https://jlcpcb.com/capabilities/pcb-capabilities, retrieved: '2026-01-16'}
+        annular_ring_pth: {danger_mm: 0.18, basis: capability_page, source_url: https://jlcpcb.com/capabilities/pcb-capabilities, retrieved: '2026-09-09'}
+        mask_bridge: {danger_mm: 0.1, basis: capability_page, source_url: https://jlcpcb.com/capabilities/pcb-capabilities, retrieved: '2026-01-16'}
+        tht_smd_spacing: {danger_mm: 2.032, warning_mm: 3.05, basis: observed_jlcdfm, source_url: https://github.com/2AMLogic/kicad-tools/issues/9421, retrieved: '2026-11-18'}
+    2layer_2oz:
+      layers: 2
+      outer_oz: 2.0
+      inner_oz: 0.0
+      thresholds:
+        trace_spacing: {danger_mm: 0.1524, basis: capability_page, source_url: https://jlcpcb.com/capabilities/pcb-capabilities, retrieved: '2026-01-16'}
+        pad_spacing: {danger_mm: 0.15, basis: capability_page, source_url: https://jlcpcb.com/capabilities/pcb-capabilities, retrieved: '2026-09-10'}
+        annular_ring_via: {danger_mm: 0.15, basis: capability_page, source_url: https://jlcpcb.com/capabilities/pcb-capabilities, retrieved: '2026-01-16'}
+        annular_ring_pth: {danger_mm: 0.254, basis: capability_page, source_url: https://jlcpcb.com/capabilities/pcb-capabilities, retrieved: '2026-09-09'}
+        mask_bridge: {danger_mm: 0.1, basis: capability_page, source_url: https://jlcpcb.com/capabilities/pcb-capabilities, retrieved: '2026-01-16'}
+        tht_smd_spacing: {danger_mm: 2.032, warning_mm: 3.05, basis: observed_jlcdfm, source_url: https://github.com/2AMLogic/kicad-tools/issues/9421, retrieved: '2026-11-18'}
+    4layer_1oz:
+      layers: 4
+      outer_oz: 1.0
+      inner_oz: 0.5
+      thresholds:
+        trace_spacing: {danger_mm: 0.1016, basis: capability_page, source_url: https://jlcpcb.com/capabilities/pcb-capabilities, retrieved: '2026-01-16'}
+        pad_spacing: {danger_mm: 0.15, basis: capability_page, source_url: https://jlcpcb.com/capabilities/pcb-capabilities, retrieved: '2026-09-10'}
+        annular_ring_via: {danger_mm: 0.1, basis: capability_page, source_url: https://jlcpcb.com/capabilities/pcb-capabilities, retrieved: '2026-01-16'}
+        annular_ring_pth: {danger_mm: 0.15, basis: capability_page, source_url: https://jlcpcb.com/capabilities/pcb-capabilities, retrieved: '2026-09-09'}
+        mask_bridge: {danger_mm: 0.1, basis: capability_page, source_url: https://jlcpcb.com/capabilities/pcb-capabilities, retrieved: '2026-01-16'}
+        # OPTIONAL (#10173): outer-layer track width.  danger_mm is the published
+        # floor and is NOT applied by apply_dfm_floors (the error floor stays
+        # design_rules min_trace_width_mm).  warning_mm is what kct warns below:
+        # JLCDFM rated 0.1016 mm outer tracks Danger (listed as 0.1 mm) and 0.1524 mm
+        # Good on a 4-layer board. Its copper weight was not reported. The
+        # advisory is scoped to this stackup; grades between those widths are unknown.
+        trace_width: {danger_mm: 0.1016, warning_mm: 0.1524, warning_basis: observed_jlcdfm, basis: capability_page, source_url: https://github.com/2AMLogic/kicad-tools/issues/10173, retrieved: '2026-11-25'}
+        tht_smd_spacing: {danger_mm: 2.032, warning_mm: 3.05, basis: observed_jlcdfm, source_url: https://github.com/2AMLogic/kicad-tools/issues/9421, retrieved: '2026-11-18'}
+    4layer_1oz_inner1oz:
+      layers: 4
+      outer_oz: 1.0
+      inner_oz: 1.0
+      thresholds:
+        trace_spacing: {danger_mm: 0.1016, basis: capability_page, source_url: https://jlcpcb.com/capabilities/pcb-capabilities, retrieved: '2026-01-16'}
+        pad_spacing: {danger_mm: 0.15, basis: capability_page, source_url: https://jlcpcb.com/capabilities/pcb-capabilities, retrieved: '2026-09-10'}
+        annular_ring_via: {danger_mm: 0.1, basis: capability_page, source_url: https://jlcpcb.com/capabilities/pcb-capabilities, retrieved: '2026-01-16'}
+        annular_ring_pth: {danger_mm: 0.15, basis: capability_page, source_url: https://jlcpcb.com/capabilities/pcb-capabilities, retrieved: '2026-09-09'}
+        mask_bridge: {danger_mm: 0.1, basis: capability_page, source_url: https://jlcpcb.com/capabilities/pcb-capabilities, retrieved: '2026-01-16'}
+        tht_smd_spacing: {danger_mm: 2.032, warning_mm: 3.05, basis: observed_jlcdfm, source_url: https://github.com/2AMLogic/kicad-tools/issues/9421, retrieved: '2026-11-18'}
+    4layer_2oz:
+      layers: 4
+      outer_oz: 2.0
+      inner_oz: 0.5
+      thresholds:
+        trace_spacing: {danger_mm: 0.1, warning_mm: 0.15, basis: observed_jlcdfm, source_url: https://github.com/2AMLogic/kicad-tools/issues/8838, retrieved: '2026-11-12'}
+        pad_spacing: {danger_mm: 0.15, warning_mm: 0.13, warning_basis: observed_jlcdfm, basis: capability_page, source_url: https://jlcpcb.com/capabilities/pcb-capabilities, retrieved: '2026-09-10'}
+        annular_ring_via: {danger_mm: 0.1, warning_mm: 0.15, warning_basis: observed_jlcdfm, basis: capability_page, source_url: https://jlcpcb.com/capabilities/pcb-capabilities, retrieved: '2026-01-16'}
+        annular_ring_pth: {danger_mm: 0.254, basis: capability_page, source_url: https://jlcpcb.com/capabilities/pcb-capabilities, retrieved: '2026-09-09'}
+        mask_bridge: {danger_mm: 0.2, basis: observed_jlcdfm, source_url: https://github.com/2AMLogic/kicad-tools/issues/8838, retrieved: '2026-11-12'}
+        tht_smd_spacing: {danger_mm: 2.032, warning_mm: 3.05, basis: observed_jlcdfm, source_url: https://github.com/2AMLogic/kicad-tools/issues/9421, retrieved: '2026-11-18'}
+    6layer_1oz:
+      layers: 6
+      outer_oz: 1.0
+      inner_oz: 0.5
+      thresholds:
+        trace_spacing: {danger_mm: 0.0889, basis: capability_page, source_url: https://jlcpcb.com/capabilities/pcb-capabilities, retrieved: '2026-01-16'}
+        pad_spacing: {danger_mm: 0.15, basis: capability_page, source_url: https://jlcpcb.com/capabilities/pcb-capabilities, retrieved: '2026-09-10'}
+        annular_ring_via: {danger_mm: 0.15, basis: capability_page, source_url: https://jlcpcb.com/capabilities/pcb-capabilities, retrieved: '2026-01-16'}
+        annular_ring_pth: {danger_mm: 0.15, basis: capability_page, source_url: https://jlcpcb.com/capabilities/pcb-capabilities, retrieved: '2026-09-09'}
+        mask_bridge: {danger_mm: 0.1, basis: capability_page, source_url: https://jlcpcb.com/capabilities/pcb-capabilities, retrieved: '2026-01-16'}
+        tht_smd_spacing: {danger_mm: 2.032, warning_mm: 3.05, basis: observed_jlcdfm, source_url: https://github.com/2AMLogic/kicad-tools/issues/9421, retrieved: '2026-11-18'}
+    6layer_1oz_inner1oz:
+      layers: 6
+      outer_oz: 1.0
+      inner_oz: 1.0
+      thresholds:
+        trace_spacing: {danger_mm: 0.0889, basis: capability_page, source_url: https://jlcpcb.com/capabilities/pcb-capabilities, retrieved: '2026-01-16'}
+        pad_spacing: {danger_mm: 0.15, basis: capability_page, source_url: https://jlcpcb.com/capabilities/pcb-capabilities, retrieved: '2026-09-10'}
+        annular_ring_via: {danger_mm: 0.15, basis: capability_page, source_url: https://jlcpcb.com/capabilities/pcb-capabilities, retrieved: '2026-01-16'}
+        annular_ring_pth: {danger_mm: 0.15, basis: capability_page, source_url: https://jlcpcb.com/capabilities/pcb-capabilities, retrieved: '2026-09-09'}
+        mask_bridge: {danger_mm: 0.1, basis: capability_page, source_url: https://jlcpcb.com/capabilities/pcb-capabilities, retrieved: '2026-01-16'}
+        tht_smd_spacing: {danger_mm: 2.032, warning_mm: 3.05, basis: observed_jlcdfm, source_url: https://github.com/2AMLogic/kicad-tools/issues/9421, retrieved: '2026-11-18'}
+    4layer_2oz_inner1oz:
+      construction: JLC041621-3313   # 2 oz outer / 1 oz inner order; finished inner copper 0.030 mm (0.86 oz)
+      layers: 4
+      outer_oz: 2.0
+      inner_oz: 1.0
+      thresholds:
+        trace_spacing: {danger_mm: 0.15, basis: capability_page, source_url: https://jlcpcb.com/capabilities/pcb-capabilities, retrieved: '2026-11-30'}
+        inner_trace_spacing: {danger_mm: 0.09, basis: capability_page, source_url: https://jlcpcb.com/capabilities/pcb-capabilities, retrieved: '2026-11-30'}
+        same_net_spacing: {danger_mm: 0.25, basis: capability_page, source_url: https://jlcpcb.com/capabilities/pcb-capabilities, retrieved: '2026-11-30'}
+        pad_spacing: {danger_mm: 0.15, basis: capability_page, source_url: https://jlcpcb.com/capabilities/pcb-capabilities, retrieved: '2026-11-30'}
+        annular_ring_pth: {danger_mm: 0.254, basis: capability_page, source_url: https://jlcpcb.com/capabilities/pcb-capabilities, retrieved: '2026-11-30'}
+        mask_bridge: {danger_mm: 0.2, basis: capability_page, source_url: https://jlcpcb.com/capabilities/pcb-capabilities, retrieved: '2026-11-30'}
+        tht_smd_spacing: {danger_mm: 2.032, warning_mm: 3.05, basis: observed_jlcdfm, source_url: https://github.com/2AMLogic/kicad-tools/issues/9421, retrieved: '2026-11-18'}
+    4layer_2oz_inner2oz:
+      construction: JLC041622-3313   # 2 oz outer / 2 oz inner order; finished inner copper 0.061 mm (1.74 oz)
+      layers: 4
+      outer_oz: 2.0
+      inner_oz: 2.0
+      thresholds:
+        trace_spacing: {danger_mm: 0.15, basis: capability_page, source_url: https://jlcpcb.com/capabilities/pcb-capabilities, retrieved: '2026-11-30'}
+        inner_trace_spacing: {danger_mm: 0.15, basis: capability_page, source_url: https://jlcpcb.com/capabilities/pcb-capabilities, retrieved: '2026-11-30'}
+        same_net_spacing: {danger_mm: 0.25, basis: capability_page, source_url: https://jlcpcb.com/capabilities/pcb-capabilities, retrieved: '2026-11-30'}
+        pad_spacing: {danger_mm: 0.15, basis: capability_page, source_url: https://jlcpcb.com/capabilities/pcb-capabilities, retrieved: '2026-11-30'}
+        annular_ring_pth: {danger_mm: 0.254, basis: capability_page, source_url: https://jlcpcb.com/capabilities/pcb-capabilities, retrieved: '2026-11-30'}
+        mask_bridge: {danger_mm: 0.2, basis: capability_page, source_url: https://jlcpcb.com/capabilities/pcb-capabilities, retrieved: '2026-11-30'}
+        tht_smd_spacing: {danger_mm: 2.032, warning_mm: 3.05, basis: observed_jlcdfm, source_url: https://github.com/2AMLogic/kicad-tools/issues/9421, retrieved: '2026-11-18'}

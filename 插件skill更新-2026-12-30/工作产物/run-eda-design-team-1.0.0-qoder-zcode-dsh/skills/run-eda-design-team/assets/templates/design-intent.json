@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "function": "describe intended circuit behavior",
+  "interfaces": ["power", "signal", "mechanical"],
+  "constraints": ["voltage", "current", "frequency", "temperature"],
+  "nonGoals": ["explicit exclusions"],
+  "verification": ["native ERC/DRC", "netlist", "measurement"]
+}

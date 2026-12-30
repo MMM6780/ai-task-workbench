@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "name": "make-design-report",
+  "version": "1.0.0",
+  "purpose": "Generate a compact design report from a generic JSON data file and relative image paths.",
+  "inputs": [{"name": "data", "schema": "report-data JSON"}, {"name": "images", "schema": "relative image paths under data.root"}],
+  "outputs": [{"name": "pdf", "schema": "PDF file"}, {"name": "report", "schema": "JSON path, pages, SHA-256"}],
+  "readOnlyDefault": false,
+  "mutations": ["explicit PDF write"],
+  "allowedRoots": ["."],
+  "hashBindings": ["data", "images", "pdf"],
+  "atomicWritePolicy": "refuse existing output unless --overwrite",
+  "exitCodes": {"0": "pass", "2": "input or render failure"},
+  "tests": ["success", "invalid input", "hash mismatch", "path escape", "overwrite refusal"],
+  "limitations": ["Requires ReportLab and Pillow; does not validate circuit correctness."]
+}

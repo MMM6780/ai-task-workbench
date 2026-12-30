@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "title": "Design report title",
+  "root": ".",
+  "sections": [
+    {
+      "heading": "Section title",
+      "paragraphs": ["Body text"],
+      "table": [["Column A", "Column B"], ["Value A", "Value B"]],
+      "image": {
+        "path": "relative/image.png",
+        "maxWidthMm": 166,
+        "maxHeightMm": 104
+      }
+    }
+  ]
+}

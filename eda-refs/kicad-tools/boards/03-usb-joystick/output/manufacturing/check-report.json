@@ -1,0 +1,1121 @@
+{
+  "file": "boards/03-usb-joystick/output/usb_joystick_routed.kicad_pcb",
+  "manufacturer": "jlcpcb-tier1",
+  "pcb_sha256": "9f3c091b7c8553e015c6200369f27ba30967955596cc5ca601970ced10707ee8",
+  "layers": 4,
+  "summary": {
+    "errors": 0,
+    "warnings": 0,
+    "infos": 23,
+    "waived": 0,
+    "rules_checked": 94,
+    "rules_checked_by_rule": {
+      "connectivity": 1,
+      "copper_sliver": 1,
+      "track_dangling": 1,
+      "via_dangling": 1,
+      "plane_split": 1,
+      "pour_slot": 1,
+      "redundant_copper_duplicate": 1,
+      "redundant_copper_fragments": 1,
+      "redundant_copper_detour": 1,
+      "redundant_copper_via_offcentre": 1,
+      "redundant_copper_covered": 1,
+      "redundant_copper_staircase": 1,
+      "redundant_copper_pour_stub": 0,
+      "diffpair_clearance_intra": 2,
+      "diffpair_length_skew": 2,
+      "diffpair_routing_continuity": 2,
+      "diffpair_uncoupled_length": 2,
+      "doc_drift_stale_pin": 1,
+      "doc_drift_unresolvable_pin": 1,
+      "isolated_copper": 1,
+      "netclass_sidecar_mismatch": 1,
+      "netclass_track_width_mismatch": 1,
+      "netclass_clearance_copper": 1,
+      "netclass_clearance_unsupported": 1,
+      "netclass_track_width": 1,
+      "netclass_clearance": 1,
+      "netclass_via_diameter": 1,
+      "netclass_via_drill": 1,
+      "netclass_annular_ring": 1,
+      "sch_field_offset": 1,
+      "sch_field_overlap": 1,
+      "sch_wire_through_symbol": 1,
+      "spec_conformance_dimensions": 1,
+      "spec_conformance_layers": 1,
+      "spec_conformance_min_trace": 1,
+      "spec_conformance_min_via": 1,
+      "spec_conformance_min_space": 1,
+      "spec_conformance_target_fab": 1,
+      "mask_negative_expansion": 1,
+      "mask_multi_segment": 1
+    },
+    "passed": true,
+    "stale_waivers": 0,
+    "orphan_waivers": 0,
+    "attach_zone_exemption": "suppressed",
+    "attach_zone_exemption_reason": "designer_clearance_rule",
+    "attach_zone_unexempted": 0
+  },
+  "violations": [
+    {
+      "rule_id": "connector_edge_distance",
+      "type": "unknown",
+      "severity": "info",
+      "message": "J2 (Connector_JST:JST_PH_S5B-PH-SM4-TB_1x05-1MP_P2.00mm_Horizontal): 7.40mm from nearest board edge",
+      "location": [
+        123.5,
+        99.5
+      ],
+      "layer": "F.Cu",
+      "actual_value": 7.4,
+      "required_value": null,
+      "items": [
+        "J2"
+      ],
+      "nets": [],
+      "witnesses": [],
+      "same_net": null,
+      "fab_band": null,
+      "corner_class": null,
+      "margin_status": null,
+      "status": "info",
+      "waived": false,
+      "key": "connector_edge_distance|J2||F.Cu",
+      "evidence_hash": null
+    },
+    {
+      "rule_id": "connector_edge_distance",
+      "type": "unknown",
+      "severity": "info",
+      "message": "J3 (Joystick:Samtec_TSM-103-01-T-DV): 13.69mm from nearest board edge",
+      "location": [
+        163.5,
+        75.5
+      ],
+      "layer": "F.Cu",
+      "actual_value": 13.69,
+      "required_value": null,
+      "items": [
+        "J3"
+      ],
+      "nets": [],
+      "witnesses": [],
+      "same_net": null,
+      "fab_band": null,
+      "corner_class": null,
+      "margin_status": null,
+      "status": "info",
+      "waived": false,
+      "key": "connector_edge_distance|J3||F.Cu",
+      "evidence_hash": null
+    },
+    {
+      "rule_id": "connector_edge_distance",
+      "type": "unknown",
+      "severity": "info",
+      "message": "J1 (Connector_USB:USB_C_Receptacle_GCT_USB4085): 0.00mm from nearest board edge",
+      "location": [
+        149.475,
+        63.3
+      ],
+      "layer": "F.Cu",
+      "actual_value": 0.0,
+      "required_value": null,
+      "items": [
+        "J1"
+      ],
+      "nets": [],
+      "witnesses": [],
+      "same_net": null,
+      "fab_band": null,
+      "corner_class": null,
+      "margin_status": null,
+      "status": "info",
+      "waived": false,
+      "key": "connector_edge_distance|J1||F.Cu",
+      "evidence_hash": null
+    },
+    {
+      "rule_id": "diffpair_length_skew",
+      "type": "diffpair_length_skew",
+      "severity": "info",
+      "message": "Differential-pair chain USB_D+/USB_D- -> USB_MCU_D+/USB_MCU_D- end-to-end length-skew 0.046 mm chain skew (no chain limit declared)",
+      "location": null,
+      "layer": null,
+      "actual_value": 0.046,
+      "required_value": null,
+      "items": [],
+      "nets": [
+        "USB_D+",
+        "USB_D-",
+        "USB_MCU_D+",
+        "USB_MCU_D-"
+      ],
+      "witnesses": [],
+      "same_net": null,
+      "fab_band": null,
+      "corner_class": null,
+      "margin_status": null,
+      "status": "info",
+      "waived": false,
+      "key": "diffpair_length_skew||USB_D+,USB_D-,USB_MCU_D+,USB_MCU_D-|",
+      "evidence_hash": null
+    },
+    {
+      "rule_id": "diffpair_length_skew",
+      "type": "diffpair_length_skew",
+      "severity": "info",
+      "message": "Engaged differential pair USB_D+/USB_D- propagation-delay skew 4.24 ps (length skew 0.024 mm) within budget 115.16 ps = 16.096 mm at the slowest layer [derived:-30 dB at knee 0.0874 GHz (USB2_FS 0.012 Gb/s, protocol max rate); [USB2] USB 2.0 full speed, 12 Mb/s; [USB2] \u00a77.1.2.1: FS rise/fall 4-20 ns]",
+      "location": null,
+      "layer": null,
+      "actual_value": 4.2364,
+      "required_value": null,
+      "items": [],
+      "nets": [
+        "USB_D+",
+        "USB_D-"
+      ],
+      "witnesses": [],
+      "same_net": null,
+      "fab_band": null,
+      "corner_class": null,
+      "margin_status": null,
+      "status": "info",
+      "waived": false,
+      "key": "diffpair_length_skew||USB_D+,USB_D-|",
+      "evidence_hash": null
+    },
+    {
+      "rule_id": "diffpair_length_skew",
+      "type": "diffpair_length_skew",
+      "severity": "info",
+      "message": "Engaged differential pair USB_MCU_D+/USB_MCU_D- propagation-delay skew 0.41 ps (length skew 0.070 mm) within budget 115.16 ps = 16.096 mm at the slowest layer [derived:-30 dB at knee 0.0874 GHz (USB2_FS 0.012 Gb/s, protocol max rate); [USB2] USB 2.0 full speed, 12 Mb/s; [USB2] \u00a77.1.2.1: FS rise/fall 4-20 ns]",
+      "location": null,
+      "layer": null,
+      "actual_value": 0.4136,
+      "required_value": null,
+      "items": [],
+      "nets": [
+        "USB_MCU_D+",
+        "USB_MCU_D-"
+      ],
+      "witnesses": [],
+      "same_net": null,
+      "fab_band": null,
+      "corner_class": null,
+      "margin_status": null,
+      "status": "info",
+      "waived": false,
+      "key": "diffpair_length_skew||USB_MCU_D+,USB_MCU_D-|",
+      "evidence_hash": null
+    },
+    {
+      "rule_id": "diffpair_routing_continuity",
+      "type": "diffpair_routing_continuity",
+      "severity": "info",
+      "message": "Engaged differential pair USB_D+/USB_D- routing continuity 33.6% below threshold 70.0% (info only; see diffpair_uncoupled_length)",
+      "location": null,
+      "layer": null,
+      "actual_value": 0.3365,
+      "required_value": 0.7,
+      "items": [
+        "USB_D+",
+        "USB_D-"
+      ],
+      "nets": [
+        "USB_D+",
+        "USB_D-"
+      ],
+      "witnesses": [],
+      "same_net": null,
+      "fab_band": null,
+      "corner_class": null,
+      "margin_status": null,
+      "status": "info",
+      "waived": false,
+      "key": "diffpair_routing_continuity|USB_D+,USB_D-|USB_D+,USB_D-|",
+      "evidence_hash": null
+    },
+    {
+      "rule_id": "diffpair_routing_continuity",
+      "type": "diffpair_routing_continuity",
+      "severity": "info",
+      "message": "Engaged differential pair USB_MCU_D+/USB_MCU_D- coupled 96.0% of its length (>= 70.0% required)",
+      "location": null,
+      "layer": null,
+      "actual_value": 0.9602,
+      "required_value": 0.7,
+      "items": [],
+      "nets": [
+        "USB_MCU_D+",
+        "USB_MCU_D-"
+      ],
+      "witnesses": [],
+      "same_net": null,
+      "fab_band": null,
+      "corner_class": null,
+      "margin_status": null,
+      "status": "info",
+      "waived": false,
+      "key": "diffpair_routing_continuity||USB_MCU_D+,USB_MCU_D-|",
+      "evidence_hash": null
+    },
+    {
+      "rule_id": "diffpair_uncoupled_length",
+      "type": "diffpair_uncoupled_length",
+      "severity": "info",
+      "message": "Differential pair USB_D+/USB_D- uncoupled length 9.379 mm (P 9.371, N 9.379) within limit 19.050 mm = 6.35 mm x 3 components [protocol:USB2_FS (TI SPRAAR7J \u00a73.3 (breakout within 0.25 in of the package); high-speed guidance, applied to full speed)]",
+      "location": null,
+      "layer": null,
+      "actual_value": 9.3789,
+      "required_value": 19.05,
+      "items": [],
+      "nets": [
+        "USB_D+",
+        "USB_D-"
+      ],
+      "witnesses": [],
+      "same_net": null,
+      "fab_band": null,
+      "corner_class": null,
+      "margin_status": null,
+      "status": "info",
+      "waived": false,
+      "key": "diffpair_uncoupled_length||USB_D+,USB_D-|",
+      "evidence_hash": null
+    },
+    {
+      "rule_id": "diffpair_uncoupled_length",
+      "type": "diffpair_uncoupled_length",
+      "severity": "info",
+      "message": "Differential pair USB_D+/USB_D- worst per-terminal uncoupled length 1.860 mm within limit 6.350 mm [protocol:USB2_FS (TI SPRAAR7J \u00a73.3 (breakout within 0.25 in of the package); high-speed guidance, applied to full speed)] (kct-only: KiCad has no per-terminal uncoupled check)",
+      "location": null,
+      "layer": null,
+      "actual_value": 1.8598,
+      "required_value": 6.35,
+      "items": [],
+      "nets": [
+        "USB_D+",
+        "USB_D-"
+      ],
+      "witnesses": [],
+      "same_net": null,
+      "fab_band": null,
+      "corner_class": null,
+      "margin_status": null,
+      "status": "info",
+      "waived": false,
+      "key": "diffpair_uncoupled_length||USB_D+,USB_D-|",
+      "evidence_hash": null
+    },
+    {
+      "rule_id": "diffpair_uncoupled_length",
+      "type": "diffpair_uncoupled_length",
+      "severity": "info",
+      "message": "Differential pair USB_MCU_D+/USB_MCU_D- uncoupled length 1.463 mm (P 1.463, N 1.394) within limit 12.700 mm = 6.35 mm x 2 components [protocol:USB2_FS (TI SPRAAR7J \u00a73.3 (breakout within 0.25 in of the package); high-speed guidance, applied to full speed)]",
+      "location": null,
+      "layer": null,
+      "actual_value": 1.4632,
+      "required_value": 12.7,
+      "items": [],
+      "nets": [
+        "USB_MCU_D+",
+        "USB_MCU_D-"
+      ],
+      "witnesses": [],
+      "same_net": null,
+      "fab_band": null,
+      "corner_class": null,
+      "margin_status": null,
+      "status": "info",
+      "waived": false,
+      "key": "diffpair_uncoupled_length||USB_MCU_D+,USB_MCU_D-|",
+      "evidence_hash": null
+    },
+    {
+      "rule_id": "diffpair_uncoupled_length",
+      "type": "diffpair_uncoupled_length",
+      "severity": "info",
+      "message": "Differential pair USB_MCU_D+/USB_MCU_D- worst per-terminal uncoupled length 1.043 mm within limit 6.350 mm [protocol:USB2_FS (TI SPRAAR7J \u00a73.3 (breakout within 0.25 in of the package); high-speed guidance, applied to full speed)] (kct-only: KiCad has no per-terminal uncoupled check)",
+      "location": null,
+      "layer": null,
+      "actual_value": 1.0432,
+      "required_value": 6.35,
+      "items": [],
+      "nets": [
+        "USB_MCU_D+",
+        "USB_MCU_D-"
+      ],
+      "witnesses": [],
+      "same_net": null,
+      "fab_band": null,
+      "corner_class": null,
+      "margin_status": null,
+      "status": "info",
+      "waived": false,
+      "key": "diffpair_uncoupled_length||USB_MCU_D+,USB_MCU_D-|",
+      "evidence_hash": null
+    },
+    {
+      "rule_id": "bypass_distance_unassociated",
+      "type": "unknown",
+      "severity": "info",
+      "message": "C1 has no supply pin its schematic designates (No nearby same-sheet supply pin on this net); its distance was NOT checked -- draw it beside its supply pin, or name one with the KCT_Decouples symbol field",
+      "location": [
+        150.725,
+        76.5
+      ],
+      "layer": null,
+      "actual_value": null,
+      "required_value": null,
+      "items": [
+        "C1"
+      ],
+      "nets": [
+        "VCC"
+      ],
+      "witnesses": [],
+      "same_net": null,
+      "fab_band": null,
+      "corner_class": null,
+      "margin_status": null,
+      "status": "info",
+      "waived": false,
+      "key": "bypass_distance_unassociated|C1|VCC|",
+      "evidence_hash": null
+    },
+    {
+      "rule_id": "bypass_distance_unassociated",
+      "type": "unknown",
+      "severity": "info",
+      "message": "C12 has no supply pin its schematic designates (No nearby same-sheet supply pin on this net); its distance was NOT checked -- draw it beside its supply pin, or name one with the KCT_Decouples symbol field",
+      "location": [
+        162.725,
+        67.5
+      ],
+      "layer": null,
+      "actual_value": null,
+      "required_value": null,
+      "items": [
+        "C12"
+      ],
+      "nets": [
+        "VBUS"
+      ],
+      "witnesses": [],
+      "same_net": null,
+      "fab_band": null,
+      "corner_class": null,
+      "margin_status": null,
+      "status": "info",
+      "waived": false,
+      "key": "bypass_distance_unassociated|C12|VBUS|",
+      "evidence_hash": null
+    },
+    {
+      "rule_id": "bypass_distance_unassociated",
+      "type": "unknown",
+      "severity": "info",
+      "message": "C13 has no supply pin its schematic designates (No nearby same-sheet supply pin on this net); its distance was NOT checked -- draw it beside its supply pin, or name one with the KCT_Decouples symbol field",
+      "location": [
+        149.725,
+        68.5
+      ],
+      "layer": null,
+      "actual_value": null,
+      "required_value": null,
+      "items": [
+        "C13"
+      ],
+      "nets": [
+        "VBUS"
+      ],
+      "witnesses": [],
+      "same_net": null,
+      "fab_band": null,
+      "corner_class": null,
+      "margin_status": null,
+      "status": "info",
+      "waived": false,
+      "key": "bypass_distance_unassociated|C13|VBUS|",
+      "evidence_hash": null
+    },
+    {
+      "rule_id": "bypass_distance_unassociated",
+      "type": "unknown",
+      "severity": "info",
+      "message": "C2 has no supply pin its schematic designates (No nearby same-sheet supply pin on this net); its distance was NOT checked -- draw it beside its supply pin, or name one with the KCT_Decouples symbol field",
+      "location": [
+        136.725,
+        81.5
+      ],
+      "layer": null,
+      "actual_value": null,
+      "required_value": null,
+      "items": [
+        "C2"
+      ],
+      "nets": [
+        "VCC"
+      ],
+      "witnesses": [],
+      "same_net": null,
+      "fab_band": null,
+      "corner_class": null,
+      "margin_status": null,
+      "status": "info",
+      "waived": false,
+      "key": "bypass_distance_unassociated|C2|VCC|",
+      "evidence_hash": null
+    },
+    {
+      "rule_id": "bypass_distance_unassociated",
+      "type": "unknown",
+      "severity": "info",
+      "message": "C3 has no supply pin its schematic designates (No nearby same-sheet supply pin on this net); its distance was NOT checked -- draw it beside its supply pin, or name one with the KCT_Decouples symbol field",
+      "location": [
+        154.725,
+        79.5
+      ],
+      "layer": null,
+      "actual_value": null,
+      "required_value": null,
+      "items": [
+        "C3"
+      ],
+      "nets": [
+        "VCC"
+      ],
+      "witnesses": [],
+      "same_net": null,
+      "fab_band": null,
+      "corner_class": null,
+      "margin_status": null,
+      "status": "info",
+      "waived": false,
+      "key": "bypass_distance_unassociated|C3|VCC|",
+      "evidence_hash": null
+    },
+    {
+      "rule_id": "bypass_distance_unassociated",
+      "type": "unknown",
+      "severity": "info",
+      "message": "C4 has no supply pin its schematic designates (No nearby same-sheet supply pin on this net); its distance was NOT checked -- draw it beside its supply pin, or name one with the KCT_Decouples symbol field",
+      "location": [
+        154.725,
+        91.5
+      ],
+      "layer": null,
+      "actual_value": null,
+      "required_value": null,
+      "items": [
+        "C4"
+      ],
+      "nets": [
+        "VCC"
+      ],
+      "witnesses": [],
+      "same_net": null,
+      "fab_band": null,
+      "corner_class": null,
+      "margin_status": null,
+      "status": "info",
+      "waived": false,
+      "key": "bypass_distance_unassociated|C4|VCC|",
+      "evidence_hash": null
+    },
+    {
+      "rule_id": "bypass_distance_unassociated",
+      "type": "unknown",
+      "severity": "info",
+      "message": "C5 has no supply pin its schematic designates (No nearby same-sheet supply pin on this net); its distance was NOT checked -- draw it beside its supply pin, or name one with the KCT_Decouples symbol field",
+      "location": [
+        141.725,
+        94.5
+      ],
+      "layer": null,
+      "actual_value": null,
+      "required_value": null,
+      "items": [
+        "C5"
+      ],
+      "nets": [
+        "VCC"
+      ],
+      "witnesses": [],
+      "same_net": null,
+      "fab_band": null,
+      "corner_class": null,
+      "margin_status": null,
+      "status": "info",
+      "waived": false,
+      "key": "bypass_distance_unassociated|C5|VCC|",
+      "evidence_hash": null
+    },
+    {
+      "rule_id": "silk_hole_overlap",
+      "type": "silk_overlap",
+      "severity": "info",
+      "message": "Silkscreen R16 (fp_line) overlaps drilled hole of via at (164.500, 93.900)",
+      "location": [
+        164.5,
+        94.5
+      ],
+      "layer": "F.SilkS",
+      "actual_value": 0.0,
+      "required_value": 0.0,
+      "items": [
+        "R16 (fp_line)",
+        "via at (164.500, 93.900)"
+      ],
+      "nets": [],
+      "witnesses": [],
+      "same_net": null,
+      "fab_band": null,
+      "corner_class": null,
+      "margin_status": null,
+      "status": "info",
+      "waived": false,
+      "key": "silk_hole_overlap|R16 (fp_line),via at (164.500, 93.900)||F.SilkS",
+      "evidence_hash": null
+    },
+    {
+      "rule_id": "silk_hole_overlap",
+      "type": "silk_overlap",
+      "severity": "info",
+      "message": "Silkscreen R4 (reference) overlaps drilled hole of via at (146.100, 73.900)",
+      "location": [
+        146.53,
+        73.57
+      ],
+      "layer": "F.SilkS",
+      "actual_value": 0.0,
+      "required_value": 0.0,
+      "items": [
+        "R4 (reference)",
+        "via at (146.100, 73.900)"
+      ],
+      "nets": [],
+      "witnesses": [],
+      "same_net": null,
+      "fab_band": null,
+      "corner_class": null,
+      "margin_status": null,
+      "status": "info",
+      "waived": false,
+      "key": "silk_hole_overlap|R4 (reference),via at (146.100, 73.900)||F.SilkS",
+      "evidence_hash": null
+    },
+    {
+      "rule_id": "silk_hole_overlap",
+      "type": "silk_overlap",
+      "severity": "info",
+      "message": "Silkscreen R5 (fp_line) overlaps drilled hole of via at (158.500, 87.900)",
+      "location": [
+        158.5,
+        88.5
+      ],
+      "layer": "F.SilkS",
+      "actual_value": 0.0,
+      "required_value": 0.0,
+      "items": [
+        "R5 (fp_line)",
+        "via at (158.500, 87.900)"
+      ],
+      "nets": [],
+      "witnesses": [],
+      "same_net": null,
+      "fab_band": null,
+      "corner_class": null,
+      "margin_status": null,
+      "status": "info",
+      "waived": false,
+      "key": "silk_hole_overlap|R5 (fp_line),via at (158.500, 87.900)||F.SilkS",
+      "evidence_hash": null
+    },
+    {
+      "rule_id": "silk_hole_overlap",
+      "type": "silk_overlap",
+      "severity": "info",
+      "message": "Silkscreen U1 (fp_poly) overlaps drilled hole of via at (151.500, 79.890)",
+      "location": [
+        146.5,
+        85.5
+      ],
+      "layer": "F.SilkS",
+      "actual_value": 0.0,
+      "required_value": 0.0,
+      "items": [
+        "U1 (fp_poly)",
+        "via at (151.500, 79.890)"
+      ],
+      "nets": [],
+      "witnesses": [],
+      "same_net": null,
+      "fab_band": null,
+      "corner_class": null,
+      "margin_status": null,
+      "status": "info",
+      "waived": false,
+      "key": "silk_hole_overlap|U1 (fp_poly),via at (151.500, 79.890)||F.SilkS",
+      "evidence_hash": null
+    }
+  ],
+  "mask_copper_assessments": [],
+  "schema_version": 1,
+  "findings": [
+    {
+      "schema_version": 1,
+      "rule_id": "connector_edge_distance",
+      "severity": "info",
+      "message": "J2 (Connector_JST:JST_PH_S5B-PH-SM4-TB_1x05-1MP_P2.00mm_Horizontal): 7.40mm from nearest board edge",
+      "refs": [
+        "J2"
+      ],
+      "pads": [],
+      "nets": [],
+      "point": [
+        123.5,
+        99.5
+      ],
+      "bbox": null,
+      "layer": "F.Cu",
+      "waived": false
+    },
+    {
+      "schema_version": 1,
+      "rule_id": "connector_edge_distance",
+      "severity": "info",
+      "message": "J3 (Joystick:Samtec_TSM-103-01-T-DV): 13.69mm from nearest board edge",
+      "refs": [
+        "J3"
+      ],
+      "pads": [],
+      "nets": [],
+      "point": [
+        163.5,
+        75.5
+      ],
+      "bbox": null,
+      "layer": "F.Cu",
+      "waived": false
+    },
+    {
+      "schema_version": 1,
+      "rule_id": "connector_edge_distance",
+      "severity": "info",
+      "message": "J1 (Connector_USB:USB_C_Receptacle_GCT_USB4085): 0.00mm from nearest board edge",
+      "refs": [
+        "J1"
+      ],
+      "pads": [],
+      "nets": [],
+      "point": [
+        149.475,
+        63.3
+      ],
+      "bbox": null,
+      "layer": "F.Cu",
+      "waived": false
+    },
+    {
+      "schema_version": 1,
+      "rule_id": "diffpair_length_skew",
+      "severity": "info",
+      "message": "Differential-pair chain USB_D+/USB_D- -> USB_MCU_D+/USB_MCU_D- end-to-end length-skew 0.046 mm chain skew (no chain limit declared)",
+      "refs": [],
+      "pads": [],
+      "nets": [
+        "USB_D+",
+        "USB_D-",
+        "USB_MCU_D+",
+        "USB_MCU_D-"
+      ],
+      "point": null,
+      "bbox": null,
+      "layer": null,
+      "waived": false
+    },
+    {
+      "schema_version": 1,
+      "rule_id": "diffpair_length_skew",
+      "severity": "info",
+      "message": "Engaged differential pair USB_D+/USB_D- propagation-delay skew 4.24 ps (length skew 0.024 mm) within budget 115.16 ps = 16.096 mm at the slowest layer [derived:-30 dB at knee 0.0874 GHz (USB2_FS 0.012 Gb/s, protocol max rate); [USB2] USB 2.0 full speed, 12 Mb/s; [USB2] \u00a77.1.2.1: FS rise/fall 4-20 ns]",
+      "refs": [],
+      "pads": [],
+      "nets": [
+        "USB_D+",
+        "USB_D-"
+      ],
+      "point": null,
+      "bbox": null,
+      "layer": null,
+      "waived": false
+    },
+    {
+      "schema_version": 1,
+      "rule_id": "diffpair_length_skew",
+      "severity": "info",
+      "message": "Engaged differential pair USB_MCU_D+/USB_MCU_D- propagation-delay skew 0.41 ps (length skew 0.070 mm) within budget 115.16 ps = 16.096 mm at the slowest layer [derived:-30 dB at knee 0.0874 GHz (USB2_FS 0.012 Gb/s, protocol max rate); [USB2] USB 2.0 full speed, 12 Mb/s; [USB2] \u00a77.1.2.1: FS rise/fall 4-20 ns]",
+      "refs": [],
+      "pads": [],
+      "nets": [
+        "USB_MCU_D+",
+        "USB_MCU_D-"
+      ],
+      "point": null,
+      "bbox": null,
+      "layer": null,
+      "waived": false
+    },
+    {
+      "schema_version": 1,
+      "rule_id": "diffpair_routing_continuity",
+      "severity": "info",
+      "message": "Engaged differential pair USB_D+/USB_D- routing continuity 33.6% below threshold 70.0% (info only; see diffpair_uncoupled_length)",
+      "refs": [],
+      "pads": [],
+      "nets": [
+        "USB_D+",
+        "USB_D-"
+      ],
+      "point": null,
+      "bbox": null,
+      "layer": null,
+      "waived": false
+    },
+    {
+      "schema_version": 1,
+      "rule_id": "diffpair_routing_continuity",
+      "severity": "info",
+      "message": "Engaged differential pair USB_MCU_D+/USB_MCU_D- coupled 96.0% of its length (>= 70.0% required)",
+      "refs": [],
+      "pads": [],
+      "nets": [
+        "USB_MCU_D+",
+        "USB_MCU_D-"
+      ],
+      "point": null,
+      "bbox": null,
+      "layer": null,
+      "waived": false
+    },
+    {
+      "schema_version": 1,
+      "rule_id": "diffpair_uncoupled_length",
+      "severity": "info",
+      "message": "Differential pair USB_D+/USB_D- uncoupled length 9.379 mm (P 9.371, N 9.379) within limit 19.050 mm = 6.35 mm x 3 components [protocol:USB2_FS (TI SPRAAR7J \u00a73.3 (breakout within 0.25 in of the package); high-speed guidance, applied to full speed)]",
+      "refs": [],
+      "pads": [],
+      "nets": [
+        "USB_D+",
+        "USB_D-"
+      ],
+      "point": null,
+      "bbox": null,
+      "layer": null,
+      "waived": false
+    },
+    {
+      "schema_version": 1,
+      "rule_id": "diffpair_uncoupled_length",
+      "severity": "info",
+      "message": "Differential pair USB_D+/USB_D- worst per-terminal uncoupled length 1.860 mm within limit 6.350 mm [protocol:USB2_FS (TI SPRAAR7J \u00a73.3 (breakout within 0.25 in of the package); high-speed guidance, applied to full speed)] (kct-only: KiCad has no per-terminal uncoupled check)",
+      "refs": [],
+      "pads": [],
+      "nets": [
+        "USB_D+",
+        "USB_D-"
+      ],
+      "point": null,
+      "bbox": null,
+      "layer": null,
+      "waived": false
+    },
+    {
+      "schema_version": 1,
+      "rule_id": "diffpair_uncoupled_length",
+      "severity": "info",
+      "message": "Differential pair USB_MCU_D+/USB_MCU_D- uncoupled length 1.463 mm (P 1.463, N 1.394) within limit 12.700 mm = 6.35 mm x 2 components [protocol:USB2_FS (TI SPRAAR7J \u00a73.3 (breakout within 0.25 in of the package); high-speed guidance, applied to full speed)]",
+      "refs": [],
+      "pads": [],
+      "nets": [
+        "USB_MCU_D+",
+        "USB_MCU_D-"
+      ],
+      "point": null,
+      "bbox": null,
+      "layer": null,
+      "waived": false
+    },
+    {
+      "schema_version": 1,
+      "rule_id": "diffpair_uncoupled_length",
+      "severity": "info",
+      "message": "Differential pair USB_MCU_D+/USB_MCU_D- worst per-terminal uncoupled length 1.043 mm within limit 6.350 mm [protocol:USB2_FS (TI SPRAAR7J \u00a73.3 (breakout within 0.25 in of the package); high-speed guidance, applied to full speed)] (kct-only: KiCad has no per-terminal uncoupled check)",
+      "refs": [],
+      "pads": [],
+      "nets": [
+        "USB_MCU_D+",
+        "USB_MCU_D-"
+      ],
+      "point": null,
+      "bbox": null,
+      "layer": null,
+      "waived": false
+    },
+    {
+      "schema_version": 1,
+      "rule_id": "bypass_distance_unassociated",
+      "severity": "info",
+      "message": "C1 has no supply pin its schematic designates (No nearby same-sheet supply pin on this net); its distance was NOT checked -- draw it beside its supply pin, or name one with the KCT_Decouples symbol field",
+      "refs": [
+        "C1"
+      ],
+      "pads": [],
+      "nets": [
+        "VCC"
+      ],
+      "point": [
+        150.725,
+        76.5
+      ],
+      "bbox": null,
+      "layer": null,
+      "waived": false
+    },
+    {
+      "schema_version": 1,
+      "rule_id": "bypass_distance_unassociated",
+      "severity": "info",
+      "message": "C12 has no supply pin its schematic designates (No nearby same-sheet supply pin on this net); its distance was NOT checked -- draw it beside its supply pin, or name one with the KCT_Decouples symbol field",
+      "refs": [
+        "C12"
+      ],
+      "pads": [],
+      "nets": [
+        "VBUS"
+      ],
+      "point": [
+        162.725,
+        67.5
+      ],
+      "bbox": null,
+      "layer": null,
+      "waived": false
+    },
+    {
+      "schema_version": 1,
+      "rule_id": "bypass_distance_unassociated",
+      "severity": "info",
+      "message": "C13 has no supply pin its schematic designates (No nearby same-sheet supply pin on this net); its distance was NOT checked -- draw it beside its supply pin, or name one with the KCT_Decouples symbol field",
+      "refs": [
+        "C13"
+      ],
+      "pads": [],
+      "nets": [
+        "VBUS"
+      ],
+      "point": [
+        149.725,
+        68.5
+      ],
+      "bbox": null,
+      "layer": null,
+      "waived": false
+    },
+    {
+      "schema_version": 1,
+      "rule_id": "bypass_distance_unassociated",
+      "severity": "info",
+      "message": "C2 has no supply pin its schematic designates (No nearby same-sheet supply pin on this net); its distance was NOT checked -- draw it beside its supply pin, or name one with the KCT_Decouples symbol field",
+      "refs": [
+        "C2"
+      ],
+      "pads": [],
+      "nets": [
+        "VCC"
+      ],
+      "point": [
+        136.725,
+        81.5
+      ],
+      "bbox": null,
+      "layer": null,
+      "waived": false
+    },
+    {
+      "schema_version": 1,
+      "rule_id": "bypass_distance_unassociated",
+      "severity": "info",
+      "message": "C3 has no supply pin its schematic designates (No nearby same-sheet supply pin on this net); its distance was NOT checked -- draw it beside its supply pin, or name one with the KCT_Decouples symbol field",
+      "refs": [
+        "C3"
+      ],
+      "pads": [],
+      "nets": [
+        "VCC"
+      ],
+      "point": [
+        154.725,
+        79.5
+      ],
+      "bbox": null,
+      "layer": null,
+      "waived": false
+    },
+    {
+      "schema_version": 1,
+      "rule_id": "bypass_distance_unassociated",
+      "severity": "info",
+      "message": "C4 has no supply pin its schematic designates (No nearby same-sheet supply pin on this net); its distance was NOT checked -- draw it beside its supply pin, or name one with the KCT_Decouples symbol field",
+      "refs": [
+        "C4"
+      ],
+      "pads": [],
+      "nets": [
+        "VCC"
+      ],
+      "point": [
+        154.725,
+        91.5
+      ],
+      "bbox": null,
+      "layer": null,
+      "waived": false
+    },
+    {
+      "schema_version": 1,
+      "rule_id": "bypass_distance_unassociated",
+      "severity": "info",
+      "message": "C5 has no supply pin its schematic designates (No nearby same-sheet supply pin on this net); its distance was NOT checked -- draw it beside its supply pin, or name one with the KCT_Decouples symbol field",
+      "refs": [
+        "C5"
+      ],
+      "pads": [],
+      "nets": [
+        "VCC"
+      ],
+      "point": [
+        141.725,
+        94.5
+      ],
+      "bbox": null,
+      "layer": null,
+      "waived": false
+    },
+    {
+      "schema_version": 1,
+      "rule_id": "silk_hole_overlap",
+      "severity": "info",
+      "message": "Silkscreen R16 (fp_line) overlaps drilled hole of via at (164.500, 93.900)",
+      "refs": [],
+      "pads": [],
+      "nets": [],
+      "point": [
+        164.5,
+        94.5
+      ],
+      "bbox": null,
+      "layer": "F.SilkS",
+      "waived": false
+    },
+    {
+      "schema_version": 1,
+      "rule_id": "silk_hole_overlap",
+      "severity": "info",
+      "message": "Silkscreen R4 (reference) overlaps drilled hole of via at (146.100, 73.900)",
+      "refs": [],
+      "pads": [],
+      "nets": [],
+      "point": [
+        146.53,
+        73.57
+      ],
+      "bbox": null,
+      "layer": "F.SilkS",
+      "waived": false
+    },
+    {
+      "schema_version": 1,
+      "rule_id": "silk_hole_overlap",
+      "severity": "info",
+      "message": "Silkscreen R5 (fp_line) overlaps drilled hole of via at (158.500, 87.900)",
+      "refs": [],
+      "pads": [],
+      "nets": [],
+      "point": [
+        158.5,
+        88.5
+      ],
+      "bbox": null,
+      "layer": "F.SilkS",
+      "waived": false
+    },
+    {
+      "schema_version": 1,
+      "rule_id": "silk_hole_overlap",
+      "severity": "info",
+      "message": "Silkscreen U1 (fp_poly) overlaps drilled hole of via at (151.500, 79.890)",
+      "refs": [],
+      "pads": [],
+      "nets": [],
+      "point": [
+        146.5,
+        85.5
+      ],
+      "bbox": null,
+      "layer": "F.SilkS",
+      "waived": false
+    }
+  ],
+  "meta_checks": {
+    "drc": {
+      "status": "PASSED",
+      "detail": "0 errors, 0 warnings; reviewed 0.45 mm pad-hole floor"
+    },
+    "erc": {
+      "status": "PASSED",
+      "detail": "0 error(s), 0 warning(s)"
+    },
+    "lvs": {
+      "status": "PASSED",
+      "detail": "label + copper: 0 mismatch(es)",
+      "mismatches": [],
+      "copper_mismatches": [],
+      "copper_vacuous": false,
+      "copper_bound_pad_count": 129,
+      "netlist_vacuous": false
+    },
+    "manifest": {
+      "status": "PASSED",
+      "detail": "bundle SHA-256 hashes verified; archived PCB matches current content"
+    },
+    "overall": "PASSED",
+    "schematic_missing": false,
+    "incomplete_categories": [],
+    "schematic": {
+      "path": "boards/03-usb-joystick/output/usb_joystick.kicad_sch",
+      "source": "--schematic"
+    }
+  },
+  "fabrication_overrides": {
+    "min_hole_to_hole_mm": 0.45,
+    "source": "https://jlcpcb.com/capabilities/pcb-capabilities/",
+    "reason": "Published pad-hole minimum; matches reviewed geometry (GCT USB4085-GF-A stock 0.40mm PTH contacts on 0.85mm pitch, actual hole-edge spacing 0.45mm). Native KiCad DRC at this floor reports zero hole_to_hole findings on the routed board.",
+    "tracking_issue": "https://github.com/rjwalters/kicad-tools/issues/5006",
+    "suppressed_findings": 0
+  },
+  "usb_geometry": {
+    "lengths_mm": {
+      "USB_D+": 15.91719461611885,
+      "USB_D-": 15.924846874036351,
+      "USB_MCU_D+": 3.8015688147772657,
+      "USB_MCU_D-": 3.7320054962265274
+    },
+    "common_coupled_mm": 4.070927124746197,
+    "branch_skew_mm": 0.007652257917500904
+  }
+}

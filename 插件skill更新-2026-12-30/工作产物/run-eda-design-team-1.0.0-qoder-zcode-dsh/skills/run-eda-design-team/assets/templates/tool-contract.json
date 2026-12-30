@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "name": "tool-name",
+  "version": "1.0.0",
+  "purpose": "single clear purpose",
+  "inputs": [{"name": "input", "schema": "type or path rule"}],
+  "outputs": [{"name": "output", "schema": "type or path rule"}],
+  "readOnlyDefault": true,
+  "mutations": [],
+  "allowedRoots": ["relative-root"],
+  "hashBindings": ["input paths"],
+  "atomicWritePolicy": "unique temp plus os.replace",
+  "exitCodes": {"0": "pass", "2": "validation failure"},
+  "tests": ["success", "invalid input", "hash mismatch", "path escape", "overwrite refusal"],
+  "limitations": ["explicit boundaries"]
+}

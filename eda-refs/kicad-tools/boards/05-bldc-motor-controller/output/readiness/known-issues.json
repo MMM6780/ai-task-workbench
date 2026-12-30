@@ -1,0 +1,10 @@
+{
+  "known_issues": [
+    {
+      "issue": 7209,
+      "kind": "advisory",
+      "summary": "Board 05 requires 1 oz outer and inner copper. The manufacturing manifest records both weights for the fabrication order.",
+      "recorded": "2026-10-18"
+    }
+  ]
+}

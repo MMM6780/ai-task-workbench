@@ -1,0 +1,63 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "circuit-agent-client"
+version = "0.26.0"
+description = "CircuitAgent Community Edition: hardware DSL, LCSC live-selection client, and netlist contracts"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "sora" }]
+keywords = ["eda", "pcb", "hardware", "llm", "kicad", "jlcpcb", "mcp"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Scientific/Engineering :: Electronic Design Automation (EDA)",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=7", "ruff>=0.6", "jsonschema>=4", "freeroute>=2026.7.14", "mypy>=1.10"]
+routing = ["freeroute>=2026.7.14"]
+
+[project.scripts]
+circuit-agent-mcp = "client.mcp_server:run_stdio_server"
+
+[project.urls]
+Homepage = "https://github.com/mo9652962-ai/circuit-agent"
+Issues = "https://github.com/mo9652962-ai/circuit-agent/issues"
+
+[tool.setuptools]
+packages = ["client"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+ignore = [
+  "BLE001",  # Do not catch blind exception - necessary for MCP stdio and LCSC network resiliency
+  "S110",    # try-except-pass - cache layer fallback
+]
+
+# Type checking gate: `mypy client/` must report no errors.
+[tool.mypy]
+python_version = "3.10"
+
+# Optional integrations that publish no type stubs: freeroute (Java-bridge
+# autorouter, routing extra) and jsonschema (dev/validation only). Treat
+# their imports as Any rather than failing the gate on a missing stub.
+[[tool.mypy.overrides]]
+module = ["freeroute.*", "jsonschema.*"]
+ignore_missing_imports = true

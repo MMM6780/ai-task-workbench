@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "name": "audit-delivery-bundle",
+  "version": "1.0.0",
+  "purpose": "Verify SHA256SUMS source files, release ZIP CRC/rules, byte parity, optional copied archive hash and optional outer release manifest fields.",
+  "inputs": [
+    {"name": "source", "schema": "delivered directory containing SHA256SUMS.txt"},
+    {"name": "archive", "schema": "optional release ZIP"},
+    {"name": "copy", "schema": "optional copied ZIP path"},
+    {"name": "release_manifest", "schema": "optional outer manifest JSON with releaseZip/checks fields"}
+  ],
+  "outputs": [{"name": "report", "schema": "JSON status, manifest counts, archive hash/size, parity results, errors"}],
+  "readOnlyDefault": false,
+  "mutations": ["optional exclusive-create JSON report via --output; inputs are never modified"],
+  "allowedRoots": ["."],
+  "hashBindings": ["source.SHA256SUMS.txt", "archive.sha256", "copy.sha256", "releaseManifest.sha256"],
+  "atomicWritePolicy": "Report is fully built in memory then written once with mode x; existing output is refused",
+  "exitCodes": {"0": "bundle integrity and parity pass", "2": "mismatch, unsafe path, invalid input or overwrite refusal"},
+  "tests": ["success", "invalid input", "hash mismatch", "path escape", "overwrite refusal", "copy mismatch", "unlisted source"],
+  "limitations": [
+    "Proves integrity, whitelist and byte parity only; does not prove native DRC, board-house DFM or electrical correctness.",
+    "Outer release manifest cross-check supports releaseZip/checks keys; custom schemas require their own validation."
+  ]
+}

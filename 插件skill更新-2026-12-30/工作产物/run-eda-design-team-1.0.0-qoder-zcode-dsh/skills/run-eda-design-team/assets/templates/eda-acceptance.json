@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "designIntent": "relative/design-intent.json",
+  "sourceSha256": {"relative/source": "lowercase-sha256"},
+  "nativeDrc": {"executed": true, "passed": true, "violations": 0},
+  "independentStatic": {"executed": true, "violations": 0},
+  "netlist": {"expectedPads": 0, "matchedPads": 0, "connectedNets": 0},
+  "derivedArtifacts": [],
+  "deviations": [],
+  "tests": {"run": 0, "failures": 0, "errors": 0}
+}

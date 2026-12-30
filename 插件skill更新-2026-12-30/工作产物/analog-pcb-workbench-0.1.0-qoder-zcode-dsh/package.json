@@ -1,0 +1,26 @@
+{
+  "name": "dsh-analog-pcb-workbench",
+  "version": "0.1.0",
+  "description": "把低压模拟/效果器与通用电子设计（单片机、电源、通信、传感器等）创意推进为可检查的 PCB、洞洞板、面板接线和交付资料，覆盖 easyeda-agent 通用案例库检索、EasyEDA Pro 原生 MCP 闭环、丝印/BOM/导出/交付审计与真实优惠券下单闸门。",
+  "type": "module",
+  "main": "index.js",
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "skills/**/*",
+    "scripts/**/*",
+    "tests/**/*",
+    "README.md",
+    ".qoder-plugin/plugin.json",
+    ".zcode-plugin/plugin.json",
+    "marketplace.json"
+  ],
+  "scripts": {
+    "test": "node --test tests/*.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

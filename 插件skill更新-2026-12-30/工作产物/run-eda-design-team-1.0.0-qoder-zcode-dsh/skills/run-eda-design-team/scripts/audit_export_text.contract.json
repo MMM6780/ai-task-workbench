@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "name": "audit-export-text",
+  "version": "1.0.0",
+  "purpose": "Audit exported PDFs or offline extracted text against frozen expected strings to catch missing or garbled title-block text.",
+  "inputs": [
+    {"name": "pdf", "schema": "one or more PDF files (requires PyMuPDF) or --text-json mapping name to text pages"},
+    {"name": "expect_map", "schema": "optional JSON mapping file name/stem/* to required substrings"},
+    {"name": "forbid_map", "schema": "optional JSON mapping file name/stem/* to forbidden regexes"}
+  ],
+  "outputs": [{"name": "report", "schema": "JSON status, per-file chars, missing expectations, replacement/forbidden counts"}],
+  "readOnlyDefault": false,
+  "mutations": ["optional exclusive-create JSON report via --output; inputs are never modified"],
+  "allowedRoots": ["."],
+  "hashBindings": ["inputs.sha256"],
+  "atomicWritePolicy": "Report is fully built in memory then written once with mode x; existing output is refused",
+  "exitCodes": {"0": "all text expectations pass", "2": "missing/garbled text, extraction error or invalid input"},
+  "tests": ["success", "invalid input", "hash mismatch", "path escape", "overwrite refusal", "missing title", "replacement character"],
+  "limitations": [
+    "Only audits extractable text supplied in inputs; visual layout, clipping and blank images require rendered page inspection.",
+    "Mojibake is caught only when frozen expected title-block strings are supplied; the tool does not guess all encoding corruptions."
+  ]
+}

@@ -1,0 +1,192 @@
+{
+  "version": "1.0",
+  "kicad_tools_version": "0.20.0",
+  "generated_at": "2026-09-10T18:38:29.116560+00:00",
+  "manufacturer": "jlcpcb-tier1",
+  "files": {
+    "README.txt": {
+      "sha256": "8842272dfbff9e072a67f9c6bb2e43002353225fd8ad5b78422e94bb0eea3d3b",
+      "size": 1109
+    },
+    "assembly-back.pdf": {
+      "sha256": "682e62ced42fd2804cca084f523f8e4f94fd97605a146a19c9418ccbf1f1d556",
+      "size": 30200
+    },
+    "assembly-front.pdf": {
+      "sha256": "f0d55e16aa9c8b287f1e9f4e34197a5c6fad9ca73df14269b10560fefb152cf0",
+      "size": 57477
+    },
+    "bom_jlcpcb.csv": {
+      "sha256": "96d0612832c01e16371990059dd15a2d9cfd39867232fd59dd825dc1c55988da",
+      "size": 682
+    },
+    "check-report.json": {
+      "sha256": "a7f74ab19dcd70474272a0b6241c3aa07d864f8f49d8c0e69297b111dcf25630",
+      "size": 952736
+    },
+    "cpl_jlcpcb.csv": {
+      "sha256": "cf68a29f553dbfc0332a67c018be523dd09f8a2017d441ba69e8cb17d310b86e",
+      "size": 2750
+    },
+    "design-source.zip": {
+      "sha256": "2ee20d1cae6676f305d1117ed6144a0b0812c131dd41b42bee337a4ad49d0df5",
+      "size": 17216
+    },
+    "fill-consistency.json": {
+      "sha256": "6aea658a7d30a148c08b041c382b38c562024696eda159f25addb85c3d45b944",
+      "size": 37
+    },
+    "gerbers/gerbers.zip": {
+      "sha256": "6dfa4be59f47d04142f7ca939fcb5000418542b22ab430c7b6b8f6516dcf134e",
+      "size": 39635
+    },
+    "images/assembly.png": {
+      "sha256": "1a6b29d17a6d1889d6f860708d3a6db51e18d4de300a6d9848aacb9c1ea299f7",
+      "size": 350958
+    },
+    "images/layer_B_Cu.png": {
+      "sha256": "b16eec1abc9fe3a67e4b52382d522b7a0925b50fd7cf6d583d725f88dd947c81",
+      "size": 171146
+    },
+    "images/layer_F_Cu.png": {
+      "sha256": "a8b9859b8309218aeb00537983d970b81c1584613d2c6fed4a249a947031fe3a",
+      "size": 220845
+    },
+    "images/layer_In1_Cu.png": {
+      "sha256": "4b99d5e2cd5850fa38908dcdb3f41cd10267cf5cf79cedff26ee2dd6699cd24e",
+      "size": 118899
+    },
+    "images/layer_In2_Cu.png": {
+      "sha256": "92ae997001def36d13855cf2d8c8a31225f4dc81952f8d871b137ec90b0dbb03",
+      "size": 148526
+    },
+    "images/pcb_back.png": {
+      "sha256": "af764e976c1eaf0f9de1c4705dc341acec53d440f6130f47e82fe60f93be7b6f",
+      "size": 173532
+    },
+    "images/pcb_copper.png": {
+      "sha256": "ccff95fa79cccff0941712e76d6e7f86693dcd350348b71f0f4e8d0a50a9f744",
+      "size": 237973
+    },
+    "images/pcb_front.png": {
+      "sha256": "e6785a3170a1ce5c0c62726ce7a2a4054ee17ea118db9a5a1e0e4f4708f44fde",
+      "size": 346000
+    },
+    "images/schematic_diffpair_test.png": {
+      "sha256": "c58aa562015b680c006b59d3828c5b74fdddb0f9793e900c186e94b08e03d7de",
+      "size": 262609
+    },
+    "kicad_project.zip": {
+      "sha256": "f581599fe4431c7161cd4b7022a83a67cc03a19159c9b5f37cb5df339f97a5b7",
+      "size": 74682
+    },
+    "lvs.json": {
+      "sha256": "8a44e465f8db5c6f95b19b46257bd87290819ef27e8b68a85cbf490bd0f47a68",
+      "size": 215
+    },
+    "native-drc.json": {
+      "sha256": "b3ffde3d66a4b6a4c5a347e70fc796b5eb91ca381ce4e35c3554955881db8f60",
+      "size": 1212
+    },
+    "native-erc.json": {
+      "sha256": "7880a74abd2c1ff9aefec24d29d8d28a6a59b8e569b96c5b3c332ecfc19f5e6c",
+      "size": 986
+    },
+    "procurement-review.md": {
+      "sha256": "cf0f34bdbe7cfe47872e76e65a670f37b1f9dc75ddb6aef6048e9cc9e20b9bb6",
+      "size": 8620
+    },
+    "report.md": {
+      "sha256": "175b9c8b6419d702859068cf9ce4654373a976c5c4dc7e6d38d8199d8ac275d2",
+      "size": 3317
+    },
+    "report.pdf": {
+      "sha256": "f3ddb2294f05e68e0b77fa140bf851e0108682b51a1d9558d0093a6fd7e980e1",
+      "size": 2249129
+    },
+    "schematic.pdf": {
+      "sha256": "623763a300ef1afeaa485dfddc4ce2b191ca8f6bc90188307b7cd05cc420781d",
+      "size": 132640
+    }
+  },
+  "board": {
+    "name": "diffpair_test_routed",
+    "pcb_file": "diffpair_test_routed.kicad_pcb"
+  },
+  "preflight": [
+    {
+      "name": "pcb_file",
+      "status": "OK",
+      "message": "PCB file parsed successfully",
+      "details": "Footprints: 36"
+    },
+    {
+      "name": "schematic_file",
+      "status": "OK",
+      "message": "Schematic file found: diffpair_test.kicad_sch"
+    },
+    {
+      "name": "schematic_footprints",
+      "status": "OK",
+      "message": "All schematic symbols have a footprint assigned"
+    },
+    {
+      "name": "board_outline",
+      "status": "OK",
+      "message": "Board outline is closed (5 points)"
+    },
+    {
+      "name": "footprints",
+      "status": "OK",
+      "message": "All 36 footprints have library footprint names"
+    },
+    {
+      "name": "board_dimensions",
+      "status": "OK",
+      "message": "Board dimensions within limits (90.00 x 70.00 mm)"
+    },
+    {
+      "name": "drill_holes",
+      "status": "OK",
+      "message": "Drill holes present (63 vias, 18 TH pads)"
+    },
+    {
+      "name": "tht_in_cpl",
+      "status": "OK",
+      "message": "3 through-hole component(s) included in CPL",
+      "details": "THT references: J1, J2, J3"
+    },
+    {
+      "name": "bom_fields",
+      "status": "OK",
+      "message": "All 36 BOM items have required fields",
+      "details": "36 active item(s) will receive LCSC from spec overlay"
+    },
+    {
+      "name": "bom_lcsc_values",
+      "status": "OK",
+      "message": "No LCSC value/package mismatches detected (0 assigned item(s) checked against local parts cache)"
+    },
+    {
+      "name": "bom_pcb_match",
+      "status": "OK",
+      "message": "BOM and PCB references match (36 components)"
+    },
+    {
+      "name": "bom_cpl_match",
+      "status": "OK",
+      "message": "BOM and CPL references match (36 components)"
+    },
+    {
+      "name": "drc",
+      "status": "OK",
+      "message": "DRC: 0 errors, 0 warnings"
+    },
+    {
+      "name": "erc",
+      "status": "OK",
+      "message": "ERC: 0 errors, 0 warnings"
+    }
+  ],
+  "mode": "assembly"
+}

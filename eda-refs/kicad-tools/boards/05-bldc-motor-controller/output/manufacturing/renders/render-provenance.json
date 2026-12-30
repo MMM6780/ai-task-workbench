@@ -1,0 +1,11 @@
+{
+  "generator": "kct render",
+  "outputs": {
+    "3d-back.png": "b2a3a10466050ea96956ed86670fb0265857f4adb6cab168fe0c31c6863477a4",
+    "3d-front.png": "77c0166ac4c374063b09ebdf27b54a8f2d974fb49eca4df43e918d69f793c74d",
+    "pcb-back.svg": "e3c416479fc70fa5777351a827e07980390171c789c7e253b1d2ecdb6675db55",
+    "pcb-front.svg": "bd8a8cbf2f58a328ef1697f5d99707a499cd3f6ec597b9d6bdaab9de8b623db4"
+  },
+  "pcb": "bldc_controller_routed.kicad_pcb",
+  "pcb_sha256": "fa85c186eac2a8eb763d2d51316ddc6f618e86efff7defe3c2e348e818bc9726"
+}

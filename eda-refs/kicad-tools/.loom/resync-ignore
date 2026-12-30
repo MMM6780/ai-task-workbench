@@ -1,0 +1,46 @@
+# .loom/resync-ignore — paths Loom must not overwrite or delete on resync.
+#
+# See .loom/docs/repo-owned-files.md for the full rule. Each entry below
+# pins a deliberate, repo-specific divergence from the upstream rjwalters/loom
+# defaults/ tree — a fix landed directly in this repo's installed copy
+# because it was not (yet) upstreamed.
+
+# 2am#4345 pin audit (operator ruling 2026-10-15, Q6 option 1): the #5552
+# (judge draft exclusion), #5690 (backticked Part-of warning), #5741
+# (stale-checks 403 ladder) and #5783 (same-host lease / worktree
+# foreign-lease guard) pins are RETIRED -- each fix is upstream (loom#9695
+# pr-queue draft filter; loom#8831 merge-pr-refs backticks warning; loom#11867
+# REST fallback for the branch-protection read; loom 1b92b8392 ported #5783
+# as `loom-daemon lease co-occupancy`). Those files now carry the installed
+# v0.19.1160 content, and the dead worktree-foreign-lease-guard helper and its
+# test are deleted. The two champion pins below remain: upstream still has
+# no title-prefix epic-child source, so both files were RE-PORTED onto current
+# upstream (only the #5791/#5837 delta is local) in the same change.
+#
+# #10735 re-port (2026-11-28): upstream moved to 2AMLogic/loom and this pin
+# fell two minors behind -- a resync onto 0.20.51 updated the other 50
+# `.claude/commands/loom/*.md` files but left these two on the old base, so
+# the installed Champion set mixed two forks. Both were RE-PORTED onto
+# 2AMLogic/loom 0.20.51 (27d6bcd37598), again with only the #5791/#5837 delta
+# local. That base already letters its `<!-- loom:parent #N -->` source (e)
+# and park-record refs (f), so the title-prefix source is (g) in it, and it
+# joins that base's incomplete-read handling (loom #10935) like every other
+# source. Upstream tracking issue: 2AMLogic/loom#15856.
+
+# #10735: v0.20.65 recognizes labelled phase titles and treats an unlabelled
+# title as a weak reference. Keep the historical regression cases.
+scripts/tests/test-champion-epic-children-title-prefix.sh
+
+# #5837: keep the count-unavailable progress message for prose-tracked phases.
+# Defer creation on an incomplete candidate list as well as deferring advancement.
+commands/loom/champion-epic.md
+scripts/tests/test-champion-epic-phase-progress-title-prefix.sh
+
+# #5967 (and #4558): the post-worktree hook is REPO-OWNED -- Loom never ships
+# hooks/post-worktree.sh; it is the documented per-project extension point
+# (`uv sync --frozen --extra dev`, now bounded by a timeout). Pinned as the
+# explicit declaration .loom/docs/repo-owned-files.md recommends, so neither a
+# resync, an explicit --clean, nor the installed-file write guard treats it as
+# a vendored Loom copy. Its regression test is repo-owned too. Permanent pin.
+hooks/post-worktree.sh
+hooks/tests/test-post-worktree.sh

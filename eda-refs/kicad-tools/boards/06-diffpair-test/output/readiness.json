@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "checked_at": "2026-12-25T21:40:00+00:00",
+  "mode": "assembly",
+  "status": "ready",
+  "blockers": [],
+  "checks": [
+    {
+      "name": "kct_check",
+      "status": "passed",
+      "detail": "Zero errors/warnings; ERC, label/copper LVS and manifest pass; all four LVDS pair constraints pass."
+    },
+    {
+      "name": "native_drc",
+      "status": "passed",
+      "detail": "Fresh native DRC: zero violations/opens after saved zone refill; independent repeated refill has identical copper polygons. All tracks are orthogonal or exact 45 degrees."
+    },
+    {
+      "name": "artifacts",
+      "status": "passed",
+      "detail": "Regenerated Gerbers, drawings and renders; project/source ZIP byte provenance and complete SHA256 manifest verified after fresh full checks."
+    },
+    {
+      "name": "bom",
+      "status": "passed",
+      "detail": "Reviewed supplier identities; 33 SMT placements and three through-hole headers J1-J3 (LCSC C492401, C492407) assembled by the fab (issue #7422). Auto-matching disabled. SMT BOM/CPL rows unchanged against the prior audited package."
+    },
+    {
+      "name": "drill_pad_overlap",
+      "status": "passed",
+      "detail": "Zero actual drill/SMT-pad overlaps; four repaired positions reproduced from source. Standard through-vias only; signals confined to F.Cu/B.Cu and reference planes reserved."
+    }
+  ],
+  "metrics": {
+    "drc_violations": 0,
+    "lvs_clean": true,
+    "lvs_mismatches": 0,
+    "nets_routed_pct": 100.0
+  },
+  "inputs": {
+    "assembled-demo/README.md": "4139e2fcd60c4761de5aa304c619f05f44435d05c9a97277e446f499e6fd3e65",
+    "assembled-demo/build.py": "f0b493f99375d3b816265a8d52c0a4d46955ae729f0c3288c58d8424343f4cea",
+    "assembled-demo/finish.py": "4186b6af48853a7669c4ca2972332e23ed9e2ca10e7887b07cc74ab74edc6d30",
+    "assembled-demo/generate.py": "89c79be25611d0b5b31065e1f9118d306416012499a4789d32ccbac768265618",
+    "output/circuit.json": "6bf798732306ebbabe6a80709cfe54695a5ac34484ca45e7a33a3af46607c882",
+    "output/diffpair_lvs.kicad_sym": "eee7bbb6eef703e082191a9150b892f353293e076cf27fc22d4a790cf8e28b48",
+    "output/diffpair_test.kicad_pcb": "a811ceaab17bef02a28d9b3b51b0d280941b0f7902fe32cdc775e832e19a49ca",
+    "output/diffpair_test.kicad_pro": "e5e3046375bf35c378ae46abf653ec29b0f9c2a08afcf9f063f30a4181acbd7a",
+    "output/diffpair_test.kicad_sch": "0ebc9c9baa5b37c97000ef03a9826627468f215b00703dc66b7ba914fd3dff23",
+    "output/diffpair_test_routed.kicad_dru": "55898344647f1a1ae1be91f063ebb7c6db6f3df8e2ee8cbdf55c28eb6b0daadf",
+    "output/diffpair_test_routed.kicad_pcb": "e6330202d7decf888d54c185e7c94e324ca0490d113a4fb9ef01088aa145793a",
+    "output/diffpair_test_routed.kicad_pro": "646aa5be16bad2b2a2aa4e1c83a0c679f8d7916bca7d93ccf37af22ee6d686bb",
+    "output/lvds_demo.kicad_sym": "57b72a1ebf6ba00daedc83e37d16e21e1fc5d956f2d287f09fcb39f30e7b9ca1",
+    "output/lvs.json": "8a44e465f8db5c6f95b19b46257bd87290819ef27e8b68a85cbf490bd0f47a68",
+    "output/manufacturing/README.txt": "8842272dfbff9e072a67f9c6bb2e43002353225fd8ad5b78422e94bb0eea3d3b",
+    "output/manufacturing/assembly-back.pdf": "682e62ced42fd2804cca084f523f8e4f94fd97605a146a19c9418ccbf1f1d556",
+    "output/manufacturing/assembly-front.pdf": "f0d55e16aa9c8b287f1e9f4e34197a5c6fad9ca73df14269b10560fefb152cf0",
+    "output/manufacturing/bom_jlcpcb.csv": "96d0612832c01e16371990059dd15a2d9cfd39867232fd59dd825dc1c55988da",
+    "output/manufacturing/check-report.json": "a7f74ab19dcd70474272a0b6241c3aa07d864f8f49d8c0e69297b111dcf25630",
+    "output/manufacturing/cpl_jlcpcb.csv": "cf68a29f553dbfc0332a67c018be523dd09f8a2017d441ba69e8cb17d310b86e",
+    "output/manufacturing/gerbers/gerbers.zip": "6dfa4be59f47d04142f7ca939fcb5000418542b22ab430c7b6b8f6516dcf134e",
+    "output/manufacturing/images/assembly.png": "1a6b29d17a6d1889d6f860708d3a6db51e18d4de300a6d9848aacb9c1ea299f7",
+    "output/manufacturing/images/layer_B_Cu.png": "b16eec1abc9fe3a67e4b52382d522b7a0925b50fd7cf6d583d725f88dd947c81",
+    "output/manufacturing/images/layer_F_Cu.png": "a8b9859b8309218aeb00537983d970b81c1584613d2c6fed4a249a947031fe3a",
+    "output/manufacturing/images/layer_In1_Cu.png": "4b99d5e2cd5850fa38908dcdb3f41cd10267cf5cf79cedff26ee2dd6699cd24e",
+    "output/manufacturing/images/layer_In2_Cu.png": "92ae997001def36d13855cf2d8c8a31225f4dc81952f8d871b137ec90b0dbb03",
+    "output/manufacturing/images/pcb_back.png": "af764e976c1eaf0f9de1c4705dc341acec53d440f6130f47e82fe60f93be7b6f",
+    "output/manufacturing/images/pcb_copper.png": "ccff95fa79cccff0941712e76d6e7f86693dcd350348b71f0f4e8d0a50a9f744",
+    "output/manufacturing/images/pcb_front.png": "e6785a3170a1ce5c0c62726ce7a2a4054ee17ea118db9a5a1e0e4f4708f44fde",
+    "output/manufacturing/images/schematic_diffpair_test.png": "c58aa562015b680c006b59d3828c5b74fdddb0f9793e900c186e94b08e03d7de",
+    "output/manufacturing/kicad_project.zip": "f581599fe4431c7161cd4b7022a83a67cc03a19159c9b5f37cb5df339f97a5b7",
+    "output/manufacturing/manifest.json": "a329f9117d680198038aca3d76c22dc41c60433539a83f25a204f796b0e908c6",
+    "output/manufacturing/native-drc.json": "b3ffde3d66a4b6a4c5a347e70fc796b5eb91ca381ce4e35c3554955881db8f60",
+    "output/manufacturing/procurement-review.md": "cf0f34bdbe7cfe47872e76e65a670f37b1f9dc75ddb6aef6048e9cc9e20b9bb6",
+    "output/manufacturing/report.md": "175b9c8b6419d702859068cf9ce4654373a976c5c4dc7e6d38d8199d8ac275d2",
+    "output/manufacturing/report.pdf": "f3ddb2294f05e68e0b77fa140bf851e0108682b51a1d9558d0093a6fd7e980e1",
+    "output/manufacturing.zip": "d94b5ee2023bdeaf40bc0f63e5266079d87745707936423073b5a92611ea1a5d",
+    "output/net_class_map.json": "7fbf1133e8a9bc79e739464b539cc86d7bcae14dc3062176493a865798b2ad5a",
+    "output/readiness/kct-check.json": "a7f74ab19dcd70474272a0b6241c3aa07d864f8f49d8c0e69297b111dcf25630",
+    "output/readiness/native-drc.json": "b3ffde3d66a4b6a4c5a347e70fc796b5eb91ca381ce4e35c3554955881db8f60",
+    "output/sym-lib-table": "90389d0ac68d104c9cde91ec7ab47b4b6a27d71fc6fe85befae8bc94b767d7aa",
+    "project.kct": "6436c75d3632cc9234bb1a2d2b2f8b9c99d3eecdb606105ff4091a319f35d48c",
+    "output/readiness/fill-consistency.json": "6aea658a7d30a148c08b041c382b38c562024696eda159f25addb85c3d45b944",
+    "README.md": "d3fc2b9e5534cd6226fdfa2a490bdb9f8bd7e491ad45629a16378d8e50aa4ba0",
+    "assembled-demo/pad-drill-repairs.json": "90d31ee83a27a40355b5ba069914888f267d5375906b3eadd2880b456ef0282e",
+    "output/manufacturing/fill-consistency.json": "6aea658a7d30a148c08b041c382b38c562024696eda159f25addb85c3d45b944",
+    "output/manufacturing/design-source.zip": "2ee20d1cae6676f305d1117ed6144a0b0812c131dd41b42bee337a4ad49d0df5",
+    "output/manufacturing/lvs.json": "8a44e465f8db5c6f95b19b46257bd87290819ef27e8b68a85cbf490bd0f47a68",
+    "output/manufacturing/native-erc.json": "7880a74abd2c1ff9aefec24d29d8d28a6a59b8e569b96c5b3c332ecfc19f5e6c",
+    "output/manufacturing/schematic.pdf": "623763a300ef1afeaa485dfddc4ce2b191ca8f6bc90188307b7cd05cc420781d",
+    "output/readiness/native-erc.json": "7880a74abd2c1ff9aefec24d29d8d28a6a59b8e569b96c5b3c332ecfc19f5e6c",
+    "output/drc_report.json": "b3ffde3d66a4b6a4c5a347e70fc796b5eb91ca381ce4e35c3554955881db8f60",
+    "output/erc_report.json": "7880a74abd2c1ff9aefec24d29d8d28a6a59b8e569b96c5b3c332ecfc19f5e6c"
+  },
+  "evidence": {
+    "kct_check": "output/readiness/kct-check.json",
+    "native_drc": "output/readiness/native-drc.json"
+  },
+  "report_sources": {
+    "output/drc_report.json": "e6330202d7decf888d54c185e7c94e324ca0490d113a4fb9ef01088aa145793a",
+    "output/readiness/native-drc.json": "e6330202d7decf888d54c185e7c94e324ca0490d113a4fb9ef01088aa145793a",
+    "output/manufacturing/native-drc.json": "e6330202d7decf888d54c185e7c94e324ca0490d113a4fb9ef01088aa145793a"
+  }
+}

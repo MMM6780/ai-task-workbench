@@ -1,0 +1,15 @@
+{
+  "name": "run-engineering-company-local",
+  "description": "Engineering Company Workflow 本地插件市场",
+  "pluginRoot": ".",
+  "plugins": [
+    {
+      "name": "run-engineering-company",
+      "source": ".",
+      "description": "Stage-gated company workflow for multi-agent engineering delivery, evidence, review, rollback, and release; EDA projects pair with the easyeda-agent general-electronics skill and its offline 802-case reference library.",
+      "version": "1.0.0",
+      "category": "productivity",
+      "tags": ["engineering", "workflow", "multi-agent", "qa"]
+    }
+  ]
+}

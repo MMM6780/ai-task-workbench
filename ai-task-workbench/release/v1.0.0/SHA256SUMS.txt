@@ -1,0 +1,2 @@
+﻿364c5b6d196c88bd2fedc702d1788eee41ceb63fe2391882bc380ff40c758a68  AI任务工作台/AI任务工作台.exe
+725e89b1bd6df888b099aff9e7cb4d88e20edca51a46035c98324dc9757ff76e  AI任务工作台-v1.0.0-win64.zip

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "name": "package-release",
+  "version": "1.0.0",
+  "purpose": "Check or build a manifest-driven release ZIP with safe paths, CRC, hashes, and optional Downloads copies.",
+  "inputs": [{"name": "manifest", "schema": "JSON archive/root/files/generatedFiles/downloads/verification"}, {"name": "sources", "schema": "files under authorized root"}],
+  "outputs": [{"name": "archive", "schema": "ZIP file"}, {"name": "report", "schema": "JSON status, SHA-256, members, deliveries"}],
+  "readOnlyDefault": false,
+  "mutations": ["explicit ZIP create", "optional exclusive Downloads copy"],
+  "allowedRoots": ["."],
+  "hashBindings": ["manifest.files", "manifest.verification", "archive"],
+  "atomicWritePolicy": "exclusive archive creation; Downloads uses exclusive create",
+  "exitCodes": {"0": "pass", "2": "validation or build failure"},
+  "tests": ["success", "invalid input", "hash mismatch", "path escape", "overwrite refusal"],
+  "limitations": ["Does not prove electrical correctness, native DRC, board-house DFM, or physical performance."]
+}

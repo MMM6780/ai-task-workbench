@@ -1,0 +1,14 @@
+{
+  "bound_pads": 216,
+  "evidence": "readiness/validation.json",
+  "hardware_tested": false,
+  "manufacturing_complete": true,
+  "manufacturing_export_required": false,
+  "manufacturing_package": "manufacturing.zip",
+  "parts": 43,
+  "pcb": "matchgroup_test_routed.kicad_pcb",
+  "readiness": "readiness.json",
+  "routed": true,
+  "routing_method": "reviewed artifact; independently regenerated circuit and fresh gates",
+  "status": "released"
+}

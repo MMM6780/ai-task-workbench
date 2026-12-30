@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "name": "validate-eda-contract",
+  "version": "1.0.0",
+  "purpose": "Validate EDA tool contracts and acceptance records without running EDA tools.",
+  "inputs": [{"name": "contract", "schema": "JSON object"}, {"name": "acceptance", "schema": "JSON object"}],
+  "outputs": [{"name": "report", "schema": "JSON status and errors"}],
+  "readOnlyDefault": true,
+  "mutations": [],
+  "allowedRoots": ["."],
+  "hashBindings": ["acceptance.sourceSha256"],
+  "atomicWritePolicy": "optional report uses exclusive create",
+  "exitCodes": {"0": "pass", "2": "validation failure"},
+  "tests": ["success", "invalid input", "hash mismatch", "path escape", "overwrite refusal"],
+  "limitations": ["Does not execute native ERC/DRC or inspect EDA projects."]
+}

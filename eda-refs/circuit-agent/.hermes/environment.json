@@ -1,0 +1,21 @@
+{
+  "source": "saved",
+  "recipe": {
+    "name": "CircuitAgent",
+    "kind": "python",
+    "bootstrap": [
+      "pip install -e .[dev]"
+    ],
+    "build": [],
+    "test": [
+      "pytest tests/test_optical_fiducials_and_smt_hygiene.py tests/test_contract_sync.py tests/test_mcp_server.py tests/test_industrial_manufacturing_layers.py tests/test_fab_capabilities_and_mfg_validator.py tests/test_excellon_and_ibom.py tests/test_gerber_and_stackup.py -q"
+    ],
+    "start": null,
+    "port": null,
+    "readinessPath": null,
+    "evidence": [
+      "Detected Python project",
+      "MCP Server in client/mcp_server.py"
+    ]
+  }
+}

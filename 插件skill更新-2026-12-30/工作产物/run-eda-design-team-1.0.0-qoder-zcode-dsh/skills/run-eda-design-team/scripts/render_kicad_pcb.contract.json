@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "name": "render-kicad-pcb",
+  "version": "1.0.0",
+  "purpose": "Render a KiCad PCB to a PNG preview with explicit output and overwrite controls.",
+  "inputs": [{"name": "pcb", "schema": "KiCad S-expression file"}, {"name": "dpi", "schema": "positive integer"}],
+  "outputs": [{"name": "png", "schema": "PNG image"}, {"name": "report", "schema": "JSON path, dimensions, dpi, SHA-256"}],
+  "readOnlyDefault": false,
+  "mutations": ["explicit PNG write"],
+  "allowedRoots": ["."],
+  "hashBindings": ["pcb", "png"],
+  "atomicWritePolicy": "refuse existing output unless --overwrite",
+  "exitCodes": {"0": "pass", "2": "input or render failure"},
+  "tests": ["success", "invalid input", "hash mismatch", "path escape", "overwrite refusal"],
+  "limitations": ["Requires Pillow and Matplotlib; preview is not manufacturing evidence."]
+}

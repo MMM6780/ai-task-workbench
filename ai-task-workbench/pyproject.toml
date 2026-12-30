@@ -1,0 +1,22 @@
+[project]
+name = "ai-task-workbench"
+version = "0.1.0"
+description = "本地 AI 任务工作台：自然语言需求 → 四级审批 → 多 AI 协同执行 → 结果交付"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "cryptography>=42",
+]
+
+[project.optional-dependencies]
+dev = ["pyinstaller>=6"]
+
+[project.scripts]
+workbench = "workbench.__main__:main"
+
+# 自动发现 workbench 及其全部子包（api / adapters / db / domain / orchestration / security / services）
+[tool.setuptools.packages.find]
+include = ["workbench*"]
+
+[tool.setuptools.package-data]
+workbench = ["ui/*", "db/schema.sql"]
