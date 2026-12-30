@@ -4,7 +4,7 @@
 
 PRAGMA foreign_keys = ON;
 -- 结构版本（新建库直接标记为最新；与 workbench/db/migrations/ 最大版本号保持一致）
-PRAGMA user_version = 3;
+PRAGMA user_version = 4;
 
 -- 1. 用户与角色
 CREATE TABLE IF NOT EXISTS users (
@@ -185,3 +185,18 @@ CREATE TABLE IF NOT EXISTS notifications (
   read_at   TEXT                              -- 用户点「知道了 / 去处理」后写入
 );
 CREATE INDEX IF NOT EXISTS idx_notifications_read ON notifications(read_at, id);
+
+-- 12. 轻量知识库：任务挂载的本地文件，抽取文本后作为上下文注入子任务（不做向量库）
+CREATE TABLE IF NOT EXISTS knowledge_items (
+  id          TEXT PRIMARY KEY,
+  task_id     TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+  name        TEXT NOT NULL,                 -- 展示名（默认取文件名）
+  source_path TEXT NOT NULL,                 -- 本机文件绝对路径（仅记录，不复制原件）
+  kind        TEXT NOT NULL DEFAULT 'text',  -- text / markdown / pdf
+  content     TEXT NOT NULL DEFAULT '',      -- 抽取出的文本（超长截断）
+  char_count  INTEGER NOT NULL DEFAULT 0,    -- 抽取文本字符数
+  truncated   INTEGER NOT NULL DEFAULT 0,    -- 是否因超长被截断
+  error       TEXT,                          -- 抽取失败原因（失败时 content 为空）
+  created_at  TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_knowledge_task ON knowledge_items(task_id);

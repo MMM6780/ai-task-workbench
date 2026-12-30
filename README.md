@@ -22,7 +22,7 @@ Windows 下可直接双击 `启动工作台.bat`。
 | `python -m workbench serve` | 启动本地 HTTP 服务与界面（默认 127.0.0.1:8765） |
 | `python -m workbench demo` | 命令行跑通一遍「提交→四级审批→执行→交付」闭环（本地兜底引擎） |
 | `python -m workbench stats` | 打印任务与调用统计 |
-| `python -m unittest discover -s tests` | 运行测试（87 项：核心闭环 19 + 接口层 10 + 通知 6 + 迁移 4 + 备份恢复 2 + 日志 3 + 多协议 8 + 用量预算 4 + 任务操作 8 + 执行器健壮性 9 + 执行策略 6 + 团队与模板 8） |
+| `python -m unittest discover -s tests` | 运行测试（98 项：核心闭环 19 + 接口层 10 + 通知 6 + 迁移 4 + 备份恢复 2 + 日志 3 + 多协议 8 + 用量预算 4 + 任务操作 8 + 执行器健壮性 9 + 执行策略 6 + 团队与模板 8 + 轻量知识库 11） |
 
 常用参数：`--data-dir <目录>`（默认 `%LOCALAPPDATA%\AITaskWorkbench`，含 `workbench.db` 与 `master.key`）、`--host`、`--port`、`--no-browser`。
 

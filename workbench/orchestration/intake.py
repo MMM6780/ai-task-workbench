@@ -25,12 +25,20 @@ SYSTEM = (
 )
 
 
-def run_intake(registry, task: dict, feedback: str = "") -> tuple[dict, object]:
+def run_intake(registry, task: dict, feedback: str = "", db=None) -> tuple[dict, object]:
     """调用文本能力做意图理解；非 JSON 输出按原文降级为复述。"""
     prompt_parts = [
         f"需求标题：{task.get('title') or '（未命名）'}",
         f"需求原文：{task.get('description') or ''}",
     ]
+    if db is not None:
+        try:
+            from ..services.knowledge import knowledge_context
+            ctx = knowledge_context(db, task["id"])
+            if ctx:
+                prompt_parts.append(ctx)
+        except Exception:
+            pass
     if feedback:
         prompt_parts.append(f"Boss 的补充意见（必须吸收）：{feedback}")
     req = AdapterRequest(

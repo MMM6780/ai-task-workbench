@@ -120,6 +120,27 @@ def register(router: Router, wb: "Workbench") -> None:
     def unknown_action(req: Request) -> None:
         raise ApiError("未知操作", 404)
 
+    def list_knowledge(req: Request) -> dict:
+        task_id = req.params["task_id"]
+        _require_task(wb, task_id)
+        return {"ok": True, "items": wb.list_knowledge(task_id)}
+
+    def add_knowledge(req: Request) -> dict:
+        body = req.body or {}
+        task_id = req.params["task_id"]
+        _require_task(wb, task_id)
+        path = (body.get("path") or "").strip()
+        if not path:
+            raise ApiError("缺少文件路径 path")
+        item = wb.add_knowledge(task_id, path, body.get("name") or None)
+        return {"ok": True, "item": item, "items": wb.list_knowledge(task_id)}
+
+    def delete_knowledge(req: Request) -> dict:
+        task_id = req.params["task_id"]
+        _require_task(wb, task_id)
+        wb.delete_knowledge(task_id, req.params["item_id"])
+        return {"ok": True, "items": wb.list_knowledge(task_id)}
+
     router.get("/api/tasks", list_tasks)
     router.get("/api/tasks/{task_id}", get_task)
     router.post("/api/tasks", create_task)
@@ -134,5 +155,8 @@ def register(router: Router, wb: "Workbench") -> None:
     router.patch("/api/tasks/{task_id}/subtasks/{subtask_id}", update_subtask)
     router.delete("/api/tasks/{task_id}/subtasks/{subtask_id}", delete_subtask)
     router.post("/api/tasks/{task_id}/subtasks/{subtask_id}/retry", retry_subtask)
+    router.get("/api/tasks/{task_id}/knowledge", list_knowledge)
+    router.post("/api/tasks/{task_id}/knowledge", add_knowledge)
+    router.delete("/api/tasks/{task_id}/knowledge/{item_id}", delete_knowledge)
     # 兜底：/api/tasks/<id>/<未知动作> 给出明确提示（必须最后注册）
     router.post("/api/tasks/{task_id}/{action}", unknown_action)

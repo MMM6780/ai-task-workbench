@@ -159,7 +159,7 @@ tr:last-child td{border-bottom:none}
 <script>
 const $ = (s, el=document) => el.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let state = { view: "board", taskId: null, teams: [], providers: [], settings: null,
+let state = { view: "board", taskId: null, teams: [], templates: [], providers: [], settings: null,
   board: { q: "", status: "", offset: 0, limit: 20 },
   usage: { group_by: "task", start: "", end: "", task_id: "" } };
 
@@ -462,6 +462,22 @@ function renderTaskModal(t){
       </tbody></table>`;
   }
 
+  const know = t.knowledge || [];
+  const knowledgeHtml = `<div class="sec-title">参考资料（知识库）</div>
+    <div class="small muted" style="margin-bottom:6px">挂载本机文件（txt/md/csv/json/pdf 等），抽取文本后作为上下文注入意图理解、方案拆解与子任务执行。</div>
+    <table><thead><tr><th>名称</th><th>类型</th><th>字符数</th><th>状态</th><th></th></tr></thead><tbody>
+    ${know.length ? know.map(k => `<tr>
+      <td>${esc(k.name)}<div class="small muted">${esc(k.source_path)}</div></td>
+      <td>${esc(k.kind)}</td><td>${k.char_count}${k.truncated ? ' <span class="pill warn">已截断</span>' : ''}</td>
+      <td>${k.error ? `<span class="pill bad">失败</span><div class="small muted">${esc(k.error)}</div>` : '<span class="pill ok">已就绪</span>'}</td>
+      <td><button class="btn danger sm" onclick="delKnowledge('${t.id}','${k.id}')">删除</button></td></tr>`).join("")
+      : '<tr><td colspan="5" class="small muted">尚未挂载参考资料</td></tr>'}
+    </tbody></table>
+    <div class="row" style="margin:8px 0 4px">
+      <input id="knowPath" class="input" style="flex:1" placeholder="本机文件绝对路径，例如 C:\\\\docs\\\\spec.md">
+      <button class="btn ghost sm" onclick="addKnowledge('${t.id}')">挂载</button>
+    </div>`;
+
   const toolsHtml = t.stage !== "completed" && t.stage !== "cancelled" ? `
     <div class="row" style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px">
       ${(!t.paused && !t.gate) ? `<button class="btn ghost sm" onclick="doIntervene('${t.id}','pause')">暂停执行</button>` : ""}
@@ -477,6 +493,7 @@ function renderTaskModal(t){
     ${stepsHtml}
     ${gateHtml}
     ${body}
+    ${knowledgeHtml}
     ${toolsHtml}
   </div></div>`;
 }
@@ -527,6 +544,23 @@ async function retrySubtask(taskId, subId){
   try{
     const {task} = await api("POST", `/api/tasks/${taskId}/subtasks/${subId}/retry`, {});
     toast("已重试该子任务"); renderTaskModal(task);
+  }catch(e){ toast(e.message); }
+}
+async function addKnowledge(taskId){
+  const path = ($("#knowPath") ? $("#knowPath").value : "").trim();
+  if(!path){ toast("请填写本机文件路径"); return; }
+  try{
+    const {item} = await api("POST", `/api/tasks/${taskId}/knowledge`, {path});
+    if(item && item.error) toast("已记录，但抽取失败：" + item.error);
+    else toast("参考资料已挂载");
+    openTask(taskId);
+  }catch(e){ toast(e.message); }
+}
+async function delKnowledge(taskId, itemId){
+  if(!confirm("确定删除这份参考资料吗？")) return;
+  try{
+    await api("DELETE", `/api/tasks/${taskId}/knowledge/${itemId}`);
+    toast("参考资料已删除"); openTask(taskId);
   }catch(e){ toast(e.message); }
 }
 function opinion(){ const n = $("#opOpinion"); return n ? n.value.trim() : ""; }

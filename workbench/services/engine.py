@@ -154,6 +154,7 @@ class Workbench:
         for a in task["approvals"]:
             a["payload"] = loads(a.pop("payload_json", None), None)
         task["executions"] = self.db.query("SELECT * FROM executions WHERE task_id = ? ORDER BY id DESC LIMIT 200", (task_id,))
+        task["knowledge"] = self.list_knowledge(task_id)
         task["audit"] = self.db.query(
             "SELECT * FROM audit_log WHERE entity_type = 'task' AND entity_id = ? ORDER BY id DESC LIMIT 100", (task_id,)
         )
@@ -380,7 +381,7 @@ class Workbench:
 
     # ------------------------------------------------------------------ 各阶段处理
     def _do_intake(self, task: dict):
-        spec, _res = intake.run_intake(self.registry, task, task.get("feedback") or "")
+        spec, _res = intake.run_intake(self.registry, task, task.get("feedback") or "", self.db)
         self._set_task(task["id"], spec_json=json.dumps(spec, ensure_ascii=False),
                        stage=S.STAGE_G1, status=S.STATUS_AWAITING, error=None)
         audit.log(self.db, "system", "intake_done", "task", task["id"], {"goal": truncate(spec.get("goal") or "", 120)})
@@ -971,6 +972,27 @@ class Workbench:
             raise ValueError("模板不存在")
         self.db.setting_set("task_templates", keep)
         audit.log(self.db, "boss", "delete_task_template", "template", str(template_id), {})
+
+    # ------------------------------------------------------------------ 轻量知识库（任务参考资料）
+    def add_knowledge(self, task_id: str, path: str, name: str | None = None) -> dict:
+        from .knowledge import add_knowledge as _add
+        self._require(task_id)
+        item = _add(self.db, task_id, path, name)
+        audit.log(self.db, "boss", "add_knowledge", "task", task_id,
+                  {"item_id": item["id"], "name": item["name"], "error": item.get("error")})
+        return {k: v for k, v in item.items() if k != "content"}
+
+    def list_knowledge(self, task_id: str) -> list[dict]:
+        from .knowledge import list_knowledge as _list
+        self._require(task_id)
+        return _list(self.db, task_id)
+
+    def delete_knowledge(self, task_id: str, item_id: str) -> None:
+        from .knowledge import delete_knowledge as _del
+        self._require(task_id)
+        if not _del(self.db, task_id, item_id):
+            raise LookupError("参考资料不存在")
+        audit.log(self.db, "boss", "delete_knowledge", "task", task_id, {"item_id": item_id})
 
     # ------------------------------------------------------------------ 提供方与密钥
     def list_providers(self) -> list[dict]:

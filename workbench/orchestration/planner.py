@@ -45,6 +45,13 @@ def run_plan(registry, db, task: dict, spec: dict, feedback: str = "") -> tuple[
     ]
     if roles_meta:
         prompt_parts.append(f"团队编制（按此角色分工拆分子任务）：{dumps(roles_meta)}")
+    try:
+        from ..services.knowledge import knowledge_context
+        ctx = knowledge_context(db, task["id"])
+        if ctx:
+            prompt_parts.append(ctx)
+    except Exception:
+        pass
     if feedback:
         prompt_parts.append(f"Boss 对方案的补充/修改意见（必须吸收）：{feedback}")
     req = AdapterRequest(

@@ -61,7 +61,7 @@ def _build_request(capability: str, meta: dict, prompt: str, cancel_check) -> Ad
     return AdapterRequest(capability=capability, prompt=prompt, meta=meta, max_tokens=1600, cancel_check=cancel_check)
 
 
-def _build_prompt_meta(task: dict, st: dict, upstream: list[dict]) -> tuple[dict, str]:
+def _build_prompt_meta(task: dict, st: dict, upstream: list[dict], db=None) -> tuple[dict, str]:
     meta = {
         "kind": "execute",
         "title": st.get("title"),
@@ -86,6 +86,14 @@ def _build_prompt_meta(task: dict, st: dict, upstream: list[dict]) -> tuple[dict
         f"验收标准：{meta['acceptance'] or ''}",
         "上游交接产物：" + (dumps(upstream) if upstream else "（无，直接依据需求规格书）"),
     ])
+    if db is not None:
+        try:
+            from ..services.knowledge import knowledge_context
+            ctx = knowledge_context(db, task["id"])
+            if ctx:
+                prompt += "\n" + ctx
+        except Exception:
+            pass
     return meta, prompt
 
 
@@ -247,7 +255,7 @@ def execute_task(registry, db, config, task) -> dict:
 def run_subtask_once(registry, db, config, task, st: dict, upstream: list[dict] | None = None):
     """对单个子任务发起一次能力调用（不重试），返回 AdapterResult。"""
     capability = st.get("capability") or "text"
-    meta, prompt = _build_prompt_meta(task, st, upstream or [])
+    meta, prompt = _build_prompt_meta(task, st, upstream or [], db)
     req = _build_request(capability, meta, prompt, None)
     return registry.run(capability, req, task_id=task["id"], subtask_id=st["id"], attempt=1)
 
@@ -256,7 +264,7 @@ def _run_subtask_with_retry(registry, db, config, task, st: dict, upstream: list
                             max_attempts: int | None = None, max_calls: int = 0,
                             stop_event: threading.Event | None = None):
     capability = st.get("capability") or "text"
-    meta, prompt = _build_prompt_meta(task, st, upstream)
+    meta, prompt = _build_prompt_meta(task, st, upstream, db)
 
     def _cancelled() -> bool:
         if _task_interrupted(db, task["id"]):

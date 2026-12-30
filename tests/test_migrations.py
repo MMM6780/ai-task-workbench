@@ -88,7 +88,8 @@ class MigrationTests(unittest.TestCase):
         shutil.copy(Path(dbmod.MIGRATIONS_DIR) / "001_notifications.sql", mig_dir / "001_notifications.sql")
         shutil.copy(Path(dbmod.MIGRATIONS_DIR) / "002_execution_cost.sql", mig_dir / "002_execution_cost.sql")
         shutil.copy(Path(dbmod.MIGRATIONS_DIR) / "003_task_approval_template.sql", mig_dir / "003_task_approval_template.sql")
-        (mig_dir / "004_broken.sql").write_text(
+        shutil.copy(Path(dbmod.MIGRATIONS_DIR) / "004_knowledge.sql", mig_dir / "004_knowledge.sql")
+        (mig_dir / "005_broken.sql").write_text(
             "CREATE TABLE should_rollback (id INTEGER);\nTHIS IS NOT SQL;", encoding="utf-8"
         )
         path = self.tmp / "broken.db"
@@ -101,8 +102,8 @@ class MigrationTests(unittest.TestCase):
                 rolled = conn.execute(
                     "SELECT name FROM sqlite_master WHERE type='table' AND name='should_rollback'"
                 ).fetchone()
-            # 001–003 已提交到 3；004 失败回滚，不留半截表，版本停在 3
-            self.assertEqual(version, 3)
+            # 001–004 已提交到 4；005 失败回滚，不留半截表，版本停在 4
+            self.assertEqual(version, 4)
             self.assertIsNone(rolled)
 
 
