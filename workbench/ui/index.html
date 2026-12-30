@@ -163,6 +163,7 @@ tr:last-child td{border-bottom:none}
 </div>
 <div id="modalRoot"></div>
 <div id="notifRoot"></div>
+<div id="loginRoot"></div>
 
 <script>
 const $ = (s, el=document) => el.querySelector(s);
@@ -176,6 +177,7 @@ async function api(method, path, body){
   if(body !== undefined){ opt.headers["Content-Type"] = "application/json"; opt.body = JSON.stringify(body); }
   const res = await fetch(path, opt);
   const data = await res.json().catch(() => ({ok:false, error:"响应不是 JSON"}));
+  if(res.status === 401 && !path.startsWith("/api/auth/")){ showLogin(); }
   if(!res.ok || data.ok === false) throw new Error(data.error || `请求失败（${res.status}）`);
   return data;
 }
@@ -649,6 +651,7 @@ async function renderProviders(){
               <span class="mono">${esc(k.hint)}</span> <span class="muted">${esc(k.label)}</span>
               ${k.status === "cooling" ? '<span class="pill wait">冷却中</span>' : k.status === "disabled" ? '<span class="pill bad">已停用</span>' : ""}
               ${k.status !== "active" ? `<button class="btn ghost sm" onclick="enableKey(${k.id})">重新启用</button>` : ""}
+              <button class="btn ghost sm" onclick="rotateKey(${k.id})">轮换</button>
               <button class="btn ghost sm" onclick="delKey(${k.id})">删</button></div>`).join("") || '<span class="muted small">未配置</span>'}
           </td>
           <td><button class="btn ghost sm" onclick="openProviderEdit(${p.id})">编辑</button>
@@ -746,6 +749,12 @@ async function saveProvider(pid){
 }
 async function enableKey(id){
   try{ await api("POST", `/api/keys/${id}/enable`, {}); toast("密钥已重新启用"); renderProviders(); }
+  catch(e){ toast(e.message); }
+}
+async function rotateKey(id){
+  const secret = prompt("请输入新的密钥内容（保存后只显示尾 4 位）：");
+  if(!secret) return;
+  try{ const {key} = await api("POST", `/api/keys/${id}/rotate`, {secret}); toast("已轮换：" + key.hint); renderProviders(); }
   catch(e){ toast(e.message); }
 }
 async function addKey(){
@@ -999,7 +1008,8 @@ async function saveEdaSettings(){
 
 /* ============ 视图：审批与设置 ============ */
 async function renderSettings(){
-  const {approval_template, pricing, execution} = await api("GET","/api/settings");
+  const {approval_template, pricing, execution, security: sec0, update: upd, version} = await api("GET","/api/settings");
+  const sec = sec0 || {enabled:false};
   const ex = execution || {concurrency: 2, max_attempts: 3, max_calls_per_task: 40};
   const gates = approval_template.gates || {};
   const names = {g1_submit_confirm:"① 提交确认", g2_plan_approval:"② 方案审批", g3_exec_confirm:"③ 执行前确认", g4_result_acceptance:"④ 结果验收"};
@@ -1048,6 +1058,28 @@ async function renderSettings(){
         <button class="btn ghost" onclick="$('#backupFile').click()">导入恢复</button>
         <input type="file" id="backupFile" accept=".zip" style="display:none" onchange="importBackup(this)">
       </div>
+    </div>
+    <div class="card"><h3>访问口令</h3>
+      <div class="sub">默认关闭（仅本机 127.0.0.1 可访问）。开启后进入工作台需输入口令；口令以 PBKDF2 哈希保存，不存明文。</div>
+      <div class="small" style="margin:8px 0">当前状态：<b>${sec.enabled ? "已开启" : "未开启"}</b></div>
+      <div class="grid2">
+        ${sec.enabled ? `<div><label class="f">当前口令</label><input type="password" id="secCur" placeholder="修改或关闭时填写"></div>` : ""}
+        <div><label class="f">新口令（4~32 位）</label><input type="password" id="secPin" placeholder="设置新口令"></div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn" onclick="savePin()">${sec.enabled ? "修改口令" : "开启访问口令"}</button>
+        ${sec.enabled ? `<button class="btn ghost" onclick="disablePin()">关闭口令</button>
+        <button class="btn ghost" onclick="logout()">退出登录</button>` : ""}
+      </div>
+    </div>
+    <div class="card"><h3>主密钥轮换</h3>
+      <div class="sub">生成新的主密钥并用它重新加密全部已保存的 API 密钥（密钥明文不变）。当前版本 ${esc(version || "")}。</div>
+      <div class="row" style="margin-top:10px"><button class="btn ghost" onclick="rotateMaster()">轮换主密钥</button></div>
+    </div>
+    <div class="card"><h3>版本与更新</h3>
+      <div class="sub">配置一个返回 {"version":"x.y.z"} 的更新地址即可检查新版本；留空则关闭检查。</div>
+      <div class="row" style="margin-top:8px"><div class="grow"><label class="f">更新检查地址</label><input type="text" id="updUrl" value="${esc((upd||{}).url||"")}" placeholder="https://example.com/workbench/latest.json"></div></div>
+      <div class="row" style="margin-top:10px"><button class="btn" onclick="saveUpdate()">保存地址</button><button class="btn ghost" onclick="checkUpdate()">检查更新</button><span class="small muted" id="updResult"></span></div>
     </div>`;
 }
 async function saveGates(){
@@ -1069,6 +1101,39 @@ async function saveExecution(){
   try{ await api("POST","/api/settings/execution",{concurrency:Number($("#exConcurrency").value),
     max_attempts:Number($("#exAttempts").value), max_calls_per_task:Number($("#exCalls").value)});
     toast("已保存，下一次执行生效"); }catch(e){ toast(e.message); }
+}
+async function savePin(){
+  try{
+    const body = {pin: $("#secPin").value};
+    const cur = $("#secCur");
+    if(cur) body.current_pin = cur.value;
+    await api("POST","/api/settings/security", body);
+    toast("访问口令已保存"); renderSettings();
+  }catch(e){ toast(e.message); }
+}
+async function disablePin(){
+  if(!confirm("关闭后本机访问不再需要口令，确定关闭？")) return;
+  try{ await api("POST","/api/settings/security", {action:"disable", current_pin: $("#secCur").value}); toast("访问口令已关闭"); renderSettings(); }
+  catch(e){ toast(e.message); }
+}
+async function rotateMaster(){
+  if(!confirm("轮换主密钥会重新加密全部已保存的 API 密钥，确定继续？")) return;
+  try{ const d = await api("POST","/api/security/rotate-master", {}); toast(`主密钥已轮换，重新加密 ${d.rotated} 条密钥`); }
+  catch(e){ toast(e.message); }
+}
+async function saveUpdate(){
+  try{ await api("POST","/api/settings/update", {url: $("#updUrl").value.trim()}); toast("已保存"); }
+  catch(e){ toast(e.message); }
+}
+async function checkUpdate(){
+  try{
+    const d = await api("GET","/api/version/check");
+    const el = $("#updResult");
+    if(d.has_update) el.innerHTML = `发现新版本 <b>${esc(d.latest)}</b>（当前 ${esc(d.current)}）`;
+    else if(d.error) el.textContent = d.error;
+    else if(d.latest) el.textContent = `已是最新版本（${d.current}）`;
+    else el.textContent = d.note || "未配置更新检查地址";
+  }catch(e){ toast(e.message); }
 }
 function exportBackup(){
   const a = document.createElement("a");
@@ -1103,6 +1168,7 @@ async function renderAudit(){
     "settings:execution":"保存执行策略", "settings:eda":"保存 EDA 配置", stage_error:"环节出错"};
   $("#main").innerHTML = `<h1>审计日志</h1>
     <div class="sub">追加式记录、不可修改删除：谁提的需求、何时审批、调用哪个模型，全程可溯。</div>
+    <div class="row" style="margin-bottom:10px"><a class="btn ghost" href="/api/audit/export" download>导出 CSV</a></div>
     <div class="card">
       <table><thead><tr><th>时间</th><th>操作人</th><th>动作</th><th>对象</th><th>说明</th></tr></thead><tbody>
       ${audit.map(a => `<tr><td class="mono">${fmtTime(a.ts)}</td><td>${esc(a.actor)}</td>
@@ -1282,13 +1348,41 @@ window.addEventListener("blur", presencePing);
 pollNotifications();
 setInterval(pollNotifications, 3000);
 
+/* ============ 访问口令 ============ */
+function showLogin(msg){
+  if($("#loginRoot").innerHTML) return;
+  $("#loginRoot").innerHTML = `<div class="mask" style="z-index:9999"><div class="modal" style="max-width:360px">
+    <h2>请输入访问口令</h2>
+    <div class="sub">${esc(msg || "本工作台已开启访问口令保护。")}</div>
+    <label class="f">访问口令</label>
+    <input type="password" id="loginPin" autofocus onkeydown="if(event.key==='Enter')doLogin()">
+    <div class="row" style="margin-top:14px"><button class="btn" onclick="doLogin()">进入工作台</button></div>
+  </div></div>`;
+}
+async function doLogin(){
+  try{
+    const data = await api("POST","/api/auth/login",{pin: $("#loginPin").value});
+    if(data.authenticated){ $("#loginRoot").innerHTML = ""; views.board(); }
+  }catch(e){ toast(e.message); }
+}
+async function logout(){
+  try{ await api("POST","/api/auth/logout",{}); }catch(e){}
+  showLogin("已退出登录。");
+}
+
 /* ============ 路由 ============ */
 const views = { board: renderBoard, approvals: renderApprovals, providers: renderProviders, env: renderEnv, teams: renderTeams, settings: renderSettings, audit: renderAudit, usage: renderUsage, notifications: renderNotifications };
 document.querySelectorAll(".nav").forEach(n => n.onclick = () => {
   document.querySelectorAll(".nav").forEach(x => x.classList.remove("on"));
   n.classList.add("on"); state.view = n.dataset.view; views[state.view]();
 });
-views.board();
+(async () => {
+  try{
+    const st = await api("GET","/api/auth/status");
+    if(st.enabled && !st.authenticated){ showLogin(); return; }
+  }catch(e){}
+  views.board();
+})();
 </script>
 </body>
 </html>

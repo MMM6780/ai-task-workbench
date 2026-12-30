@@ -32,11 +32,25 @@ from .desktop import (
     show_error,
 )
 from .services.engine import Workbench
+from .services import security
 
 STATIC_DIR = resource_path("workbench", "ui")
 
 #: 端口被占时最多顺延尝试的次数（8765 → 8784）
 PORT_TRIES = 20
+
+
+def _request_token(headers: dict[str, str], query: dict[str, str]) -> str:
+    """从请求头 / Cookie / 查询参数里取访问令牌。"""
+    tok = (headers.get("x-auth-token") or "").strip()
+    if tok:
+        return tok
+    cookie = headers.get("cookie") or ""
+    for part in cookie.split(";"):
+        name, _, value = part.strip().partition("=")
+        if name == "wb_token":
+            return value.strip()
+    return (query.get("token") or "").strip()
 
 
 def make_handler(wb: Workbench, router: Router | None = None):
@@ -54,12 +68,14 @@ def make_handler(wb: Workbench, router: Router | None = None):
             return
 
         # ---------- 响应工具 ----------
-        def _json(self, data, status: int = 200):
+        def _json(self, data, status: int = 200, extra_headers: dict[str, str] | None = None):
             body = json.dumps(data, ensure_ascii=False).encode("utf-8")
             self.send_response(status)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
+            for key, value in (extra_headers or {}).items():
+                self.send_header(key, value)
             self.end_headers()
             self.wfile.write(body)
 
@@ -99,8 +115,11 @@ def make_handler(wb: Workbench, router: Router | None = None):
             parsed = urlparse(self.path)
             query = {k: v[-1] for k, v in parse_qs(parsed.query).items()}
             body = self._body() if method in ("POST", "PUT", "PATCH") else {}
+            headers = {k.lower(): v for k, v in self.headers.items()}
+            if not security.request_allowed(wb.db, parsed.path, _request_token(headers, query)):
+                return self._error("需要访问口令，请先登录", 401)
             try:
-                status, payload = router.dispatch(method, parsed.path, query, body)
+                status, payload = router.dispatch(method, parsed.path, query, body, headers=headers)
             except ApiError as exc:
                 return self._error(exc.message, exc.status)
             except (ValueError, LookupError) as exc:  # 业务参数/查找错误 → 400
@@ -126,7 +145,18 @@ def make_handler(wb: Workbench, router: Router | None = None):
                 self.end_headers()
                 self.wfile.write(payload.content)
                 return
-            return self._json(payload, status)
+            extra: dict[str, str] = {}
+            if isinstance(payload, dict):
+                tok = payload.get("token")
+                if tok:
+                    extra["Set-Cookie"] = (
+                        f"wb_token={tok}; Path=/; HttpOnly; SameSite=Strict; Max-Age={security.SESSION_TTL_SEC}"
+                    )
+                elif parsed.path == "/api/auth/logout" or (
+                    parsed.path == "/api/settings/security" and payload.get("enabled") is False
+                ):
+                    extra["Set-Cookie"] = "wb_token=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0"
+            return self._json(payload, status, extra_headers=extra)
 
         def do_GET(self):
             path = urlparse(self.path).path

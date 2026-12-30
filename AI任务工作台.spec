@@ -40,6 +40,7 @@ a = Analysis(
         "workbench.api.backup",
         "workbench.api.usage",
         "workbench.api.router",
+        "workbench.api.security",
         "workbench.services.engine",
         "workbench.services.eda_env",
         "workbench.services.cases",
@@ -50,6 +51,8 @@ a = Analysis(
         "workbench.services.keypool",
         "workbench.services.audit",
         "workbench.services.seed",
+        "workbench.services.security",
+        "workbench.services.version_check",
         "workbench.adapters.registry",
         "workbench.adapters.builtin",
         "workbench.adapters.llm",
@@ -75,7 +78,7 @@ exe = EXE(
     upx=False,
     console=False,
     disable_windowed_traceback=False,
-    icon=None,
+    icon="workbench/ui/icon.ico",
     version="version_info.txt",
 )
 coll = COLLECT(

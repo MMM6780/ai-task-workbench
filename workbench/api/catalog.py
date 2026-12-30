@@ -142,6 +142,10 @@ def register(router: Router, wb: "Workbench") -> None:
         wb.re_enable_key(int(req.params["key_id"]))
         return {"ok": True}
 
+    def rotate_key(req: Request) -> dict:
+        key = wb.rotate_key(int(req.params["key_id"]), req.body.get("secret") or "")
+        return {"ok": True, "key": key}
+
     # ---------- 案例库（Phase 3.2） ----------
     def case_library(req: Request) -> dict:
         return {"ok": True, "library": wb.case_library()}
@@ -175,5 +179,6 @@ def register(router: Router, wb: "Workbench") -> None:
     router.post("/api/keys", add_key)
     router.delete("/api/keys/{key_id}", delete_key)
     router.post("/api/keys/{key_id}/enable", enable_key)
+    router.post("/api/keys/{key_id}/rotate", rotate_key)
     router.get("/api/cases/library", case_library)
     router.get("/api/cases", search_cases)

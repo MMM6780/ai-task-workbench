@@ -109,24 +109,32 @@ class Vault:
                     self._key = base64.b64decode(raw)
             else:
                 key = os.urandom(32)
-                protected = _dpapi_protect(key)
-                if protected:
-                    self.key_path.write_bytes(b"dpapi:" + base64.b64encode(protected))
-                    self.key_protected = True
-                else:
-                    self.key_path.write_bytes(base64.b64encode(key))
-                try:
-                    os.chmod(self.key_path, 0o600)
-                except OSError:
-                    pass
+                self._write_key(key)
                 self._key = key
             return self._key
 
-    def encrypt(self, plaintext: str) -> str:
-        key = self._load_or_create_key()
+    def _write_key(self, key: bytes) -> None:
+        protected = _dpapi_protect(key)
+        if protected:
+            self.key_path.write_bytes(b"dpapi:" + base64.b64encode(protected))
+            self.key_protected = True
+        else:
+            self.key_path.write_bytes(base64.b64encode(key))
+            self.key_protected = False
+        try:
+            os.chmod(self.key_path, 0o600)
+        except OSError:
+            pass
+
+    @staticmethod
+    def _encrypt_with(key: bytes, plaintext: str) -> str:
         nonce = os.urandom(12)
         ct = AESGCM(key).encrypt(nonce, plaintext.encode("utf-8"), None)
         return _PREFIX + base64.b64encode(nonce + ct).decode("ascii")
+
+    def encrypt(self, plaintext: str) -> str:
+        key = self._load_or_create_key()
+        return self._encrypt_with(key, plaintext)
 
     def decrypt(self, token: str) -> str:
         if not token or not token.startswith(_PREFIX):
@@ -134,3 +142,18 @@ class Vault:
         raw = base64.b64decode(token[len(_PREFIX):])
         key = self._load_or_create_key()
         return AESGCM(key).decrypt(raw[:12], raw[12:], None).decode("utf-8")
+
+    def rotate_master_key(self, ciphertexts: list[str]) -> list[str]:
+        """生成新主密钥，并用它重新加密全部给定密文；返回新密文列表（顺序一致）。
+
+        先解密全部旧密文、生成新密钥、写出密钥文件成功后再切换内存密钥；
+        任何一步失败都保留旧密钥与旧密文不变。
+        """
+        with self._lock:
+            self._load_or_create_key()
+            plains = [self.decrypt(token) for token in ciphertexts]
+            new_key = os.urandom(32)
+            new_tokens = [self._encrypt_with(new_key, p) for p in plains]
+            self._write_key(new_key)
+            self._key = new_key
+            return new_tokens

@@ -1193,6 +1193,33 @@ class Workbench:
         self.db.execute("UPDATE api_keys SET status = 'active', fail_count = 0, cooldown_until = NULL WHERE id = ?", (key_id,))
         audit.log(self.db, "boss", "resume_key", "key", str(key_id), {})
 
+    def rotate_key(self, key_id: int, secret: str) -> dict:
+        """轮换某个 API 密钥的内容：重新加密、更新尾号并恢复为可用状态。"""
+        secret = (secret or "").strip()
+        if not secret:
+            raise ValueError("新密钥不能为空")
+        row = self.db.query_one("SELECT id, provider_id FROM api_keys WHERE id = ?", (key_id,))
+        if not row:
+            raise ValueError("密钥不存在")
+        ciphertext = self.vault.encrypt(secret)
+        hint = mask_secret(secret)
+        self.db.execute(
+            "UPDATE api_keys SET ciphertext = ?, hint = ?, status = 'active', fail_count = 0, cooldown_until = NULL WHERE id = ?",
+            (ciphertext, hint, key_id),
+        )
+        audit.log(self.db, "boss", "rotate_key", "key", str(key_id), {"hint": hint})
+        return {"id": key_id, "provider_id": row["provider_id"], "hint": hint}
+
+    def rotate_master_key(self) -> dict:
+        """轮换主密钥：重新加密全部已存 API 密钥（密文整体替换，事务内完成）。"""
+        rows = self.db.query("SELECT id, ciphertext FROM api_keys ORDER BY id")
+        tokens = self.vault.rotate_master_key([r["ciphertext"] for r in rows])
+        with self.db.tx() as conn:
+            for row, token in zip(rows, tokens):
+                conn.execute("UPDATE api_keys SET ciphertext = ? WHERE id = ?", (token, row["id"]))
+        audit.log(self.db, "boss", "rotate_master_key", "security", "master_key", {"keys": len(rows)})
+        return {"rotated": len(rows)}
+
     # ------------------------------------------------------------------ 统计
     def stats(self) -> dict:
         tasks = self.db.query_one("SELECT COUNT(*) AS n FROM tasks WHERE kind = 'requirement'") or {"n": 0}

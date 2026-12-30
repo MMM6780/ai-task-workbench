@@ -16,13 +16,15 @@
 """
 from __future__ import annotations
 
+import csv
+import io
 import threading
 from typing import TYPE_CHECKING, Callable
 
-from .http import Request, Router
+from .http import FileResponse, Request, Router
 from .. import __version__, desktop
 from ..domain import stages as S
-from ..services import audit
+from ..services import audit, security
 
 if TYPE_CHECKING:
     from ..services.engine import Workbench
@@ -48,6 +50,9 @@ def register(router: Router, wb: "Workbench", on_shutdown: Callable[[], None] | 
             "pricing": wb.db.setting_get("pricing", {}),
             "execution": wb.get_execution_policy(),
             "eda": wb.eda_settings(),
+            "security": {"enabled": security.is_enabled(wb.db)},
+            "update": wb.db.setting_get("update", {"url": ""}),
+            "version": VERSION,
             "stages": S.STAGE_LABELS,
         }
 
@@ -99,6 +104,17 @@ def register(router: Router, wb: "Workbench", on_shutdown: Callable[[], None] | 
     def list_audit(req: Request) -> dict:
         return {"ok": True, "audit": audit.list_recent(wb.db, int(req.query.get("limit", 200)))}
 
+    def export_audit(req: Request) -> FileResponse:
+        rows = audit.list_recent(wb.db, 100000)
+        buf = io.StringIO()
+        writer = csv.writer(buf)
+        writer.writerow(["id", "ts", "actor", "action", "entity_type", "entity_id", "detail_json"])
+        for r in reversed(rows):
+            writer.writerow([r.get("id"), r.get("ts"), r.get("actor"), r.get("action"),
+                             r.get("entity_type"), r.get("entity_id") or "", r.get("detail_json") or ""])
+        data = ("\ufeff" + buf.getvalue()).encode("utf-8")
+        return FileResponse(filename="audit-log.csv", content=data, content_type="text/csv; charset=utf-8")
+
     def stats(req: Request) -> dict:
         return {"ok": True, "stats": wb.stats()}
 
@@ -120,6 +136,7 @@ def register(router: Router, wb: "Workbench", on_shutdown: Callable[[], None] | 
     router.get("/api/env/eda", get_eda_env)
     router.post("/api/settings/eda", save_eda)
     router.get("/api/audit", list_audit)
+    router.get("/api/audit/export", export_audit)
     router.get("/api/stats", stats)
     router.post("/api/shutdown", shutdown)
     router.post("/api/ui/presence", report_presence)

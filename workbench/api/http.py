@@ -22,6 +22,7 @@ class Request:
     params: dict[str, str] = field(default_factory=dict)
     query: dict[str, str] = field(default_factory=dict)
     body: dict = field(default_factory=dict)
+    headers: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass
@@ -84,9 +85,10 @@ class Router:
         self.add("DELETE", pattern, handler)
 
     def dispatch(self, method: str, path: str, query: dict[str, str] | None = None,
-                 body: dict | None = None) -> tuple[int, Any]:
+                 body: dict | None = None, headers: dict[str, str] | None = None) -> tuple[int, Any]:
         """按「方法 + 路径」找到处理函数并执行，返回 (HTTP 状态码, 响应数据)。"""
         method = method.upper()
+        hdrs = {str(k).lower(): str(v) for k, v in (headers or {}).items()}
         for route_method, regex, names, handler in self._routes:
             if route_method != method:
                 continue
@@ -99,6 +101,7 @@ class Router:
                 params=dict(zip(names, match.groups())),
                 query=dict(query or {}),
                 body=dict(body or {}),
+                headers=hdrs,
             )
             result = handler(req)
             if isinstance(result, Response):

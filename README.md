@@ -22,7 +22,7 @@ Windows 下可直接双击 `启动工作台.bat`。
 | `python -m workbench serve` | 启动本地 HTTP 服务与界面（默认 127.0.0.1:8765） |
 | `python -m workbench demo` | 命令行跑通一遍「提交→四级审批→执行→交付」闭环（本地兜底引擎） |
 | `python -m workbench stats` | 打印任务与调用统计 |
-| `python -m unittest discover -s tests` | 运行测试（151 项：核心闭环 19 + 接口层 10 + 通知 6 + 迁移 4 + 备份恢复 2 + 日志 3 + 多协议 8 + 用量预算 4 + 任务操作 8 + 执行器健壮性 9 + 执行策略 6 + 团队与模板 8 + 轻量知识库 11 + EDA 环境探测 20 + 案例库检索 10 + 证据链 10 + 交付包 6 + EDA 模板版本化 7） |
+| `python -m unittest discover -s tests` | 运行测试（175 项：核心闭环 19 + 接口层 10 + 通知 6 + 迁移 4 + 备份恢复 2 + 日志 3 + 多协议 8 + 用量预算 4 + 任务操作 8 + 执行器健壮性 9 + 执行策略 6 + 团队与模板 8 + 轻量知识库 11 + EDA 环境探测 20 + 案例库检索 10 + 证据链 10 + 交付包 6 + EDA 模板版本化 7 + 发布就绪 21） |
 
 常用参数：`--data-dir <目录>`（默认 `%LOCALAPPDATA%\AITaskWorkbench`，含 `workbench.db` 与 `master.key`）、`--host`、`--port`、`--no-browser`。
 
@@ -41,6 +41,7 @@ ai-task-workbench/
 │  │  ├─ notifications.py  通知：增量拉取、已读确认
 │  │  ├─ backup.py         备份与恢复：导出 zip、校验并导入恢复
 │  │  ├─ usage.py          用量与费用：按任务/提供方/Key/天汇总、CSV 导出
+│  │  ├─ security.py       安全：访问口令登录/登出/状态、开启关闭口令、主密钥轮换、更新检查
 │  │  └─ router.py         路由装配（build_router）
 │  ├─ desktop.py           桌面集成：日志、单实例、错误弹窗、系统通知弹窗、独立应用窗口
 │  ├─ db/
@@ -50,7 +51,8 @@ ai-task-workbench/
 │  ├─ domain/
 │  │  ├─ stages.py         四级审批状态机：阶段、关卡、驳回目标
 │  │  └─ templates.py      默认审批模板与预算估算
-│  ├─ security/vault.py    AES-256-GCM + Windows DPAPI 密钥保险库
+│  ├─ security/vault.py    AES-256-GCM + Windows DPAPI 密钥保险库（支持主密钥轮换）
+│  ├─ services/security.py 访问口令：PBKDF2 哈希、内存会话令牌、请求鉴权判断
 │  ├─ adapters/
 │  │  ├─ base.py           适配器统一接口（任务只绑能力不绑厂商）
 │  │  ├─ builtin.py        本地兜底文本引擎（确定性输出，不耗 Key）
@@ -66,7 +68,8 @@ ai-task-workbench/
 │  │  ├─ usage.py          用量与费用汇总（executions + 提供方/全局单价）
 │  │  ├─ backup.py         备份与恢复：数据库快照（剔除 api_keys）、导入校验、恢复前安全副本
 │  │  ├─ keypool.py        Key 池：轮询 + 权重 + 连续失败冷却
-│  │  ├─ audit.py          追加式审计日志
+│  │  ├─ audit.py          追加式审计日志（支持导出 CSV）
+│  │  ├─ version_check.py  版本与更新检查（可配置地址，3 秒超时，失败降级）
 │  │  └─ seed.py           内置种子：EDA 设计团队（7 角色）、调研 / 内容 / 数据分析团队（各 3 角色）+ 默认提供方
 │  ├─ orchestration/
 │  │  ├─ intake.py         意图理解 → 需求规格书
@@ -75,6 +78,7 @@ ai-task-workbench/
 │  │  └─ executor.py       依赖感知并发调度、指数退避重试、总调用上限保护、上游产物交接、断点续跑（已完成子任务不重跑）
 │  ├─ server.py            HTTP 服务薄壳：接路由、绑端口、启停服务
 │  ├─ ui/index.html        单文件内嵌界面（任务看板/审批中心/模型与密钥/运行环境/团队编制/设置/审计）
+│  ├─ ui/icon.ico          应用图标（scripts/make_icon.py 生成）
 │  └─ __main__.py          CLI 入口
 ├─ tests/
 │  ├─ test_workbench.py    19 项核心闭环测试
@@ -93,10 +97,17 @@ ai-task-workbench/
 │  ├─ test_cases.py        10 项案例库检索与 planner 参考输入测试
 │  ├─ test_evidence.py     10 项证据链测试（写入回读校验证据、executions/子任务落库、验收可见）
 │  ├─ test_delivery.py     6 项交付包打包测试（未完成拒绝、结构与 sha256 清单、证据入包、接口下载、HTTP 中文文件名）
-│  └─ test_eda_template.py 7 项 EDA 团队模板版本化测试（基线版本/修改标记/升级不覆盖/旧库回填/CLI 版本比对）
+│  ├─ test_eda_template.py 7 项 EDA 团队模板版本化测试（基线版本/修改标记/升级不覆盖/旧库回填/CLI 版本比对）
+│  └─ test_phase4.py       21 项发布就绪测试（访问口令/HTTP 鉴权/密钥与主密钥轮换/审计 CSV/版本检查/图标与界面冒烟/启动基线）
 ├─ scripts/
-│  └─ build.ps1            一键构建：同步版本号 → 测试 → PyInstaller → icacls → 真实 exe 冒烟
+│  ├─ build.ps1            一键构建：同步版本号 → 测试 → PyInstaller → 完整性级别（Win32 API）→ 真实 exe 冒烟
+│  ├─ release.ps1          一键发布：构建 → 便携 zip + SHA256 + 文档 →（可选）Inno Setup 安装包
+│  ├─ installer.iss        Inno Setup 安装包脚本（Inno Setup 6+）
+│  └─ make_icon.py         生成 workbench/ui/icon.ico
 ├─ 接口文档.md             全部 REST 接口清单
+├─ 用户手册.md             用户手册（Boss 视角）
+├─ 管理员手册.md           管理员手册（部署/维护/发布/排障）
+├─ CHANGELOG.md            更新日志
 ├─ pyproject.toml
 ├─ AI任务工作台.spec        PyInstaller 打包配置
 └─ 启动工作台.bat
@@ -180,11 +191,14 @@ intake → ①G1 提交确认 → planning → ②G2 方案审批 → exec_plann
 - 界面每 3 秒轮询 `/api/notifications`，有新通知就弹窗（审批通知带「去审批」，完成通知带「查看结果」，出错通知带「去处理」）；未读数显示在标签页标题上。
 - 窗口不在前台时，桌面端按通知再弹一次系统通知（前台时只弹界面内通知，不打扰）。通知可单条已读或全部已读（`POST /api/notifications/ack`）。
 
-### 安全
+### 安全（Phase 4 / v1.0）
 
 - API Key AES-256-GCM 加密入库，主密钥在 Windows 上用当前账户 DPAPI 包裹（`data/master.key`）。
 - 界面只显示尾 4 位；列表接口不返回密文或明文。
-- 审计日志追加式，触发器拒绝 UPDATE/DELETE。
+- 审计日志追加式，触发器拒绝 UPDATE/DELETE；审计页可「导出 CSV」（`GET /api/audit/export`，UTF-8 BOM）。
+- **访问口令**：设置页可开启（4~32 位，PBKDF2-SHA256 20 万次迭代加盐存储）。开启后除健康检查/登录接口外全部接口需有效令牌（请求头 `X-Auth-Token`、Cookie `wb_token` 或查询参数 `token`，12 小时过期）；界面显示登录遮罩；关闭口令需校验当前口令。
+- **密钥轮换**：提供方密钥行「轮换」更换 API 密钥并重置冷却（`POST /api/keys/{key_id}/rotate`）；设置页「轮换主密钥」重新加密全部密钥（`POST /api/security/rotate-master`）。
+- **版本与更新检查**：设置页显示版本号；可配置更新地址（`POST /api/settings/update`）并手动检查（`GET /api/version/check`），仅提示不自动升级。
 
 ### 备份与恢复
 
@@ -200,7 +214,7 @@ intake → ①G1 提交确认 → planning → ②G2 方案审批 → exec_plann
 ## 已知边界
 
 - 模型协议支持 OpenAI 兼容（默认）、Anthropic Messages、Gemini generateContent、OpenAI Responses；由提供方 `config.protocol` 选择，`config.reasoning_effort` / `config.thinking_budget` 控制思考档位，`config.stream` 控制流式。
-- 服务器默认仅监听 127.0.0.1，无登录鉴权（单机自用定位）。
+- 服务器默认仅监听 127.0.0.1；访问口令为可选的单机轻量保护（默认关闭），非多用户权限系统。
 - EDA 适配器需要本机已安装 easyeda-agent CLI、daemon 与 EasyEDA Pro 连接器（可在「运行环境」页查看状态与修复指引并配置可执行文件路径）；子任务需通过方案中的 `eda_args`/`verify_args` 提供具体动作。
 - 案例库为关键词检索（非向量检索）：仅用标题/关键词/标签/压缩包名打分，返回的案例只作参考、不构成已核实证据；目录元数据来自本机下载的案例清单，不含压缩包内容。
 - 预算估算基于 token 单价设置（提供方 `config.price_in_per_1k` / `price_out_per_1k` 优先，回退全局 `pricing`），默认单价为 0；设置 `budget_limit_per_task` 后 G3 超预算会拦截并退回方案审批；实际以 executions 记录为准，可在「用量与费用」接口按任务/提供方/Key/天汇总并导出 CSV。
@@ -225,13 +239,19 @@ AI任务工作台\
   `icacls "C:\Users\qweQW\Desktop\工作台项目\AI任务工作台" /setintegritylevel "(OI)(CI)Medium" /T /C`
 - 命令行参数仍可用：`AI任务工作台.exe --port 8903 --no-browser --data-dir D:\xx`。
 
-### 重新构建
+### 重新构建与发布
 
 推荐用一键脚本（版本号唯一来源 `workbench/__init__.py` 的 `__version__`，脚本会自动同步 `version_info.txt`、跑测试、打包、设置完整性级别并用临时数据目录真实启动 exe 冒烟）：
 
 ```powershell
 cd "C:\Users\qweQW\Desktop\工作台项目\ai-task-workbench"
 powershell -ExecutionPolicy Bypass -File scripts\build.ps1
+```
+
+发布包（便携 zip + SHA256 + 文档，可选 Inno Setup 安装包）：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\release.ps1
 ```
 
 （若本机装有 PowerShell 7，也可用 `pwsh -File scripts\build.ps1`；脚本以 UTF-8 BOM 保存，Windows PowerShell 5.1 可直接运行。）
