@@ -22,7 +22,7 @@ Windows 下可直接双击 `启动工作台.bat`。
 | `python -m workbench serve` | 启动本地 HTTP 服务与界面（默认 127.0.0.1:8765） |
 | `python -m workbench demo` | 命令行跑通一遍「提交→四级审批→执行→交付」闭环（本地兜底引擎） |
 | `python -m workbench stats` | 打印任务与调用统计 |
-| `python -m unittest discover -s tests` | 运行测试（73 项：核心闭环 19 + 接口层 8 + 通知 6 + 迁移 4 + 备份恢复 2 + 日志 3 + 多协议 8 + 用量预算 4 + 任务操作 8 + 执行器健壮性 3 + 团队与模板 8） |
+| `python -m unittest discover -s tests` | 运行测试（87 项：核心闭环 19 + 接口层 10 + 通知 6 + 迁移 4 + 备份恢复 2 + 日志 3 + 多协议 8 + 用量预算 4 + 任务操作 8 + 执行器健壮性 9 + 执行策略 6 + 团队与模板 8） |
 
 常用参数：`--data-dir <目录>`（默认 `%LOCALAPPDATA%\AITaskWorkbench`，含 `workbench.db` 与 `master.key`）、`--host`、`--port`、`--no-browser`。
 
@@ -69,13 +69,13 @@ ai-task-workbench/
 │  │  ├─ intake.py         意图理解 → 需求规格书
 │  │  ├─ planner.py        任务拆解 → 子任务树（团队模板优先）
 │  │  ├─ exec_planner.py   执行计划与预算估算
-│  │  └─ executor.py       依赖拓扑排序、重试、上游产物交接、断点续跑（已完成子任务不重跑）
+│  │  └─ executor.py       依赖感知并发调度、指数退避重试、总调用上限保护、上游产物交接、断点续跑（已完成子任务不重跑）
 │  ├─ server.py            HTTP 服务薄壳：接路由、绑端口、启停服务
 │  ├─ ui/index.html        单文件内嵌界面（任务看板/审批中心/模型与密钥/团队编制/设置/审计）
 │  └─ __main__.py          CLI 入口
 ├─ tests/
 │  ├─ test_workbench.py    19 项核心闭环测试
-│  ├─ test_api.py          8 项接口层测试（路由分发 + HTTP 往返 + 备份接口）
+│  ├─ test_api.py          10 项接口层测试（路由分发 + HTTP 往返 + 备份接口 + 执行策略/继续执行）
 │  ├─ test_notify.py       6 项通知测试（通知器/引擎推送/接口/前台状态）
 │  ├─ test_migrations.py   4 项迁移测试（新库/旧库升级+备份/失败回滚/版本起点）
 │  ├─ test_backup.py       2 项备份恢复测试（导出→恢复闭环、坏包拒绝）
@@ -83,7 +83,8 @@ ai-task-workbench/
 │  ├─ test_llm_protocols.py 8 项多协议适配测试
 │  ├─ test_usage_budget.py 4 项用量与预算测试
 │  ├─ test_task_ops.py     8 项任务操作测试（搜索分页/子任务增删改/重试/报告/超时/提供方编辑）
-│  ├─ test_executor_resilience.py 3 项执行器幂等与依赖快照测试
+│  ├─ test_executor_resilience.py 9 项执行器测试（幂等/依赖快照/并发度/调用上限/受阻恢复/启动续跑）
+│  ├─ test_execution_policy.py 6 项执行策略测试（默认值/覆盖/收敛/校验/运行时同步）
 │  └─ test_teams_templates.py 8 项团队编辑、内置团队与任务模板测试
 ├─ scripts/
 │  └─ build.ps1            一键构建：同步版本号 → 测试 → PyInstaller → icacls → 真实 exe 冒烟
@@ -125,7 +126,14 @@ intake → ①G1 提交确认 → planning → ②G2 方案审批 → exec_plann
 - `providers` 表按 `sort_order` 排序，一个能力可挂多个提供方；失败逐个降级。
 - LLM 适配器需配置 Key，走 Key 池轮换；失败 3 次冷却 5 分钟。
 - 本地兜底引擎排在最后，保证任何情况下闭环不空转。
-- EDA 写入类动作没有回读校验参数直接拒绝执行。
+- EDA 写入类动作没有回读校验参数直接拒绝执行；某提供方失败且后面还有候选时，错误信息附「已切换下一提供方」留痕。
+
+### 执行策略与断点恢复
+
+- 「审批与设置 → 执行策略」可调三项：并发度（1~8，默认 2，无依赖子任务并行，1 为完全串行）、单子任务重试上限（1~10，默认 3，含首次，指数退避）、单任务总调用上限（0~500，默认 40，0 不限）。设置存 `settings.execution`，保存后立即生效并记审计。
+- 总调用上限按 `executions` 表计数（含重试与降级），超限即阻断任务并提示，防止死循环烧额度；配置类错误（缺 Key、协议不支持、EDA 缺回读校验等）不重试。
+- 任一子任务最终失败 → 根任务受阻，已成功的保留结果；界面受阻区提供「继续执行」（`POST /api/tasks/{id}/resume`），重置失败子任务后按依赖续跑。
+- 程序意外退出（断电/杀进程）后重启，会自动续跑停在中间环节的任务（已暂停的不动）；执行器断点续跑保证已完成子任务不重跑。
 
 ### 主动通知
 

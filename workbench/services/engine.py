@@ -21,6 +21,7 @@ from ..domain.templates import DEFAULT_APPROVAL_TEMPLATE, DEFAULT_PRICING
 from ..security.vault import Vault
 from ..util import dumps, loads, mask_secret, new_id, now_iso, truncate
 from . import audit, seed, usage
+from .execution_policy import DEFAULTS as EXEC_DEFAULTS, execution_policy, save_execution_policy
 from .notify import KIND_APPROVAL, KIND_COMPLETED, KIND_ERROR, KIND_TIMEOUT, Notifier
 from ..orchestration import exec_planner, executor, intake, planner
 from ..adapters.base import AdapterRequest
@@ -38,6 +39,11 @@ class Workbench:
         self._ensure_settings()
         # 主动通知中心：到达审批关 / 任务完成 / 环节出错时写入并触发弹窗
         self.notifier = Notifier(self.db)
+        # 上次意外退出（断电/杀进程）时停在半途的任务，启动时自动续跑
+        try:
+            self.recover_interrupted_tasks()
+        except Exception as exc:  # 恢复失败不能拦住程序启动
+            audit.log(self.db, "system", "recover_error", "task", "startup", {"error": f"{type(exc).__name__}：{exc}"})
 
     # ------------------------------------------------------------------ 设置
     def _ensure_settings(self):
@@ -50,6 +56,21 @@ class Workbench:
             merged.update(pricing)
         if merged != pricing:
             self.db.setting_set("pricing", merged)
+        if self.db.setting_get("execution", None) is None:
+            self.db.setting_set("execution", dict(EXEC_DEFAULTS))
+
+    # ------------------------------------------------------------------ 执行策略
+    def get_execution_policy(self) -> dict:
+        return execution_policy(self.db, self.config)
+
+    def set_execution_policy(self, data: dict, operator: str = "boss") -> dict:
+        saved = save_execution_policy(self.db, data or {})
+        # 立即同步到运行时配置，下一次调度（含正在执行的任务的重试）即生效
+        self.config.execution_concurrency = int(saved["concurrency"])
+        self.config.max_attempts = int(saved["max_attempts"])
+        self.config.max_calls_per_task = int(saved["max_calls_per_task"])
+        audit.log(self.db, operator, "settings:execution", "settings", "execution", dict(saved))
+        return saved
 
     def approval_template(self) -> dict:
         return self.db.setting_get("approval_template", None) or json.loads(json.dumps(DEFAULT_APPROVAL_TEMPLATE))
@@ -259,6 +280,55 @@ class Workbench:
         audit.log(self.db, operator, "cancel", "task", task_id, {"opinion": opinion})
         return self.get_task(task_id)
 
+    def resume_task(self, task_id: str, operator: str = "boss") -> dict:
+        """让受阻/暂停的任务继续往下走：清掉阻断标记后重新驱动状态机。"""
+        task = self._require(task_id)
+        if task["stage"] in S.TERMINAL_STAGES:
+            raise ValueError("任务已结束，无法继续")
+        if task["status"] not in (S.STATUS_BLOCKED, S.STATUS_PAUSED) and not task["paused"]:
+            raise ValueError("任务当前没有受阻或暂停，无需继续")
+        # 执行阶段遗留的失败子任务重置为待执行，让执行器按依赖重排；已成功的保留结果
+        if task["stage"] == S.STAGE_EXECUTING:
+            self.db.execute(
+                "UPDATE tasks SET status = 'pending', error = NULL WHERE parent_id = ? AND kind = 'subtask' "
+                "AND status IN ('blocked', 'running', 'failed')",
+                (task_id,),
+            )
+        self._set_task(task_id, status=S.STATUS_RUNNING, paused=0, error=None)
+        self._record_approval(task_id, task["stage"], "resume", None, "", operator)
+        audit.log(self.db, operator, "resume_task", "task", task_id, {"stage": task["stage"]})
+        self._drive(task_id)
+        return self.task_detail(task_id) or self.get_task(task_id)
+
+    def recover_interrupted_tasks(self) -> int:
+        """启动时续跑：把上次意外退出时停在半途的任务重新驱动。
+
+        只处理「要求」类任务且停在中间环节的；已暂停的（用户主动暂停）保持不动。
+        """
+        rows = self.db.query(
+            "SELECT id, stage, paused, status FROM tasks WHERE kind = 'requirement' AND parent_id IS NULL "
+            "AND stage IN (?, ?, ?, ?, ?)",
+            (S.STAGE_INTAKE, S.STAGE_PLANNING, S.STAGE_EXEC_PLANNING, S.STAGE_EXECUTING, S.STAGE_SUMMARIZING),
+        )
+        resumed = 0
+        for row in rows:
+            if row.get("paused"):
+                continue
+            # 只在「运行中」或「执行阶段被阻断」时才自动续跑；其它受阻状态留给人工处理
+            if row.get("status") == S.STATUS_BLOCKED and row.get("stage") != S.STAGE_EXECUTING:
+                continue
+            self._set_task(row["id"], status=S.STATUS_RUNNING, error=None)
+            audit.log(self.db, "system", "recover_resume", "task", row["id"], {"stage": row.get("stage")})
+            try:
+                self._drive(row["id"])
+            except Exception as exc:
+                self._set_task(row["id"], status=S.STATUS_BLOCKED, error=f"恢复失败：{type(exc).__name__}：{exc}")
+                audit.log(self.db, "system", "recover_resume_error", "task", row["id"],
+                          {"error": f"{type(exc).__name__}：{exc}"})
+                continue
+            resumed += 1
+        return resumed
+
     # ------------------------------------------------------------------ 驱动状态机
     def _drive(self, task_id: str) -> None:
         """推进任务直到抵达一个审批关或终态。"""
@@ -273,6 +343,9 @@ class Workbench:
                 return
             task = self._require(task_id)
             if task["paused"] or task["stage"] in S.TERMINAL_STAGES:
+                return
+            # 已受阻（等待人工处理）的任务不能再往前推，否则会在同一环节反复重跑
+            if task["status"] == S.STATUS_BLOCKED:
                 return
             stage = task["stage"]
             if S.is_gate(stage):

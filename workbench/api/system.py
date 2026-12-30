@@ -3,9 +3,10 @@
 | 方法 | 路径 | 请求体 | 说明 |
 |---|---|---|---|
 | GET  | /api/health | - | 服务健康检查 {ok, version} |
-| GET  | /api/settings | - | 审批模板、预算单价、阶段标签 |
+| GET  | /api/settings | - | 审批模板、预算单价、执行策略、阶段标签 |
 | POST | /api/settings/approval-template | {gates: {关卡: {enabled?, timeout_minutes?, timeout_action?}}} | 保存审批模板 |
 | POST | /api/settings/pricing | {est_tokens_in?, est_tokens_out?, price_in_per_1k?, price_out_per_1k?, budget_limit_per_task?} | 保存预算估算参数 |
+| POST | /api/settings/execution | {concurrency?, max_attempts?, max_calls_per_task?} | 保存执行策略（并发度 / 重试上限 / 总调用上限） |
 | GET  | /api/audit | - | 最近审计日志，?limit=200 |
 | GET  | /api/stats | - | 任务与调用统计 |
 | POST | /api/shutdown | - | 关闭本地服务 |
@@ -43,6 +44,7 @@ def register(router: Router, wb: "Workbench", on_shutdown: Callable[[], None] | 
             "ok": True,
             "approval_template": wb.approval_template(),
             "pricing": wb.db.setting_get("pricing", {}),
+            "execution": wb.get_execution_policy(),
             "stages": S.STAGE_LABELS,
         }
 
@@ -79,6 +81,10 @@ def register(router: Router, wb: "Workbench", on_shutdown: Callable[[], None] | 
         wb.db.setting_set("pricing", pricing)
         return {"ok": True, "pricing": pricing}
 
+    def save_execution(req: Request) -> dict:
+        saved = wb.set_execution_policy(req.body or {})
+        return {"ok": True, "execution": saved}
+
     def list_audit(req: Request) -> dict:
         return {"ok": True, "audit": audit.list_recent(wb.db, int(req.query.get("limit", 200)))}
 
@@ -99,6 +105,7 @@ def register(router: Router, wb: "Workbench", on_shutdown: Callable[[], None] | 
     router.get("/api/settings", get_settings)
     router.post("/api/settings/approval-template", save_approval_template)
     router.post("/api/settings/pricing", save_pricing)
+    router.post("/api/settings/execution", save_execution)
     router.get("/api/audit", list_audit)
     router.get("/api/stats", stats)
     router.post("/api/shutdown", shutdown)

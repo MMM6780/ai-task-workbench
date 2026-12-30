@@ -83,6 +83,8 @@ class Registry:
             if key_row is not None:
                 keypool.on_failure(self.db, key_row["id"])
             errors.append(f"{provider['name']}：{result.error or '调用失败'}")
+            if provider is not providers[-1]:
+                errors.append("[已切换下一提供方]")
         return AdapterResult(False, error="；".join(errors))
 
     def _log_execution(self, task_id, subtask_id, provider, key_row, attempt, result, latency_ms, request) -> None:

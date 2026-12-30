@@ -9,6 +9,7 @@
 | POST | /api/tasks/{task_id}/reject | {target, opinion?} | 驳回到指定节点 |
 | POST | /api/tasks/{task_id}/supplement | {opinion} | 补充信息重做本关前置 |
 | POST | /api/tasks/{task_id}/intervene | {action: pause\\|resume} | 暂停 / 恢复 |
+| POST | /api/tasks/{task_id}/resume | - | 受阻 / 暂停任务继续执行（断点续跑） |
 | POST | /api/tasks/{task_id}/cancel | {opinion?} | 取消任务 |
 """
 from __future__ import annotations
@@ -90,6 +91,10 @@ def register(router: Router, wb: "Workbench") -> None:
     def cancel(req: Request) -> dict:
         return _done(wb, wb.cancel(req.params["task_id"], req.body.get("opinion") or ""))
 
+    def resume(req: Request) -> dict:
+        detail = wb.resume_task(req.params["task_id"])
+        return {"ok": True, "task": detail}
+
     def add_subtask(req: Request) -> dict:
         detail = wb.add_subtask(req.params["task_id"], req.body or {})
         return {"ok": True, "task": detail}
@@ -123,6 +128,7 @@ def register(router: Router, wb: "Workbench") -> None:
     router.post("/api/tasks/{task_id}/supplement", supplement)
     router.post("/api/tasks/{task_id}/intervene", intervene)
     router.post("/api/tasks/{task_id}/cancel", cancel)
+    router.post("/api/tasks/{task_id}/resume", resume)
     router.get("/api/tasks/{task_id}/report.md", report_markdown)
     router.post("/api/tasks/{task_id}/subtasks", add_subtask)
     router.patch("/api/tasks/{task_id}/subtasks/{subtask_id}", update_subtask)

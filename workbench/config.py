@@ -76,8 +76,9 @@ class AppConfig:
     sync_execution: bool = False           # True 时在调用线程内同步跑完子任务（测试/CLI demo 用）
     max_attempts: int = 3                  # 子任务最大尝试次数（含首次）
     retry_backoff_sec: float = 0.5         # 失败重试退避基数（秒），按指数增长
-    execution_concurrency: int = 2         # 子任务并发度
+    execution_concurrency: int = 2         # 子任务并发度（无依赖的子任务可并行，1 表示完全串行）
     execution_timeout_sec: float = 60.0    # 单次适配器调用超时（秒）
+    max_calls_per_task: int = 40           # 单个任务总调用次数上限（含重试与降级），0 表示不限
 
     # ---- EDA 适配器 ----
     eda_executable: str = "easyeda"        # easyeda-agent CLI 可执行文件（PATH 或绝对路径）

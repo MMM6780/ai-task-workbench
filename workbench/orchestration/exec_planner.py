@@ -18,6 +18,9 @@ CAPABILITY_LABELS = {
 
 
 def build_exec_plan(db, subtasks: list[dict]) -> dict:
+    from ..services.execution_policy import execution_policy
+
+    policy = execution_policy(db)
     pricing = usage.global_pricing(db)
     est_in = int(pricing.get("est_tokens_in", 1200))
     est_out = int(pricing.get("est_tokens_out", 800))
@@ -68,6 +71,7 @@ def build_exec_plan(db, subtasks: list[dict]) -> dict:
         "currency": "元",
         "pricing": pricing,
         "budget_limit": float(pricing.get("budget_limit_per_task", 0) or 0),
-        "max_attempts": 3,
+        "max_attempts": int(policy.get("max_attempts") or 3),
+        "concurrency": int(policy.get("concurrency") or 1),
         "note": "预算为估算值；实际消耗以执行日志 executions 记录为准",
     }

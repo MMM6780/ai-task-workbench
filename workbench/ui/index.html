@@ -336,7 +336,8 @@ function renderTaskModal(t){
     gateHtml += `<div class="gate danger-zone">
       <div class="gname">执行受阻</div>
       <div class="hint" style="margin-bottom:6px">${esc(t.error || "")}</div>
-      <div class="small">可以先到「模型与密钥」检查配置，或补充信息让系统重试。</div>
+      <div class="small">可以先到「模型与密钥」检查配置，或点「继续执行」让系统接着未完成的部分跑。</div>
+      <div class="ops" style="margin-top:8px"><button class="btn ok" onclick="resumeTask('${t.id}')">继续执行</button></div>
     </div>`;
   }
 
@@ -417,7 +418,7 @@ function renderTaskModal(t){
       <div class="usage" style="margin-bottom:8px">
         <div>预估消耗 <b>${t.exec_plan.total_est_tokens}</b> tokens</div>
         <div>预估费用 <b>${t.exec_plan.total_est_cost}</b> 元</div>
-        <div>并发 <b>2</b> · 失败重试 <b>${t.exec_plan.max_attempts}</b> 次</div>
+        <div>并发 <b>${t.exec_plan.concurrency || 1}</b> · 失败重试 <b>${t.exec_plan.max_attempts}</b> 次</div>
       </div>
       <table><thead><tr><th>#</th><th>子任务</th><th>角色</th><th>能力</th><th>预估 tokens</th><th>预估费用（元）</th></tr></thead><tbody>
       ${(t.exec_plan.items||[]).map(it => `<tr><td>${it.index+1}</td><td>${esc(it.title)}</td><td>${esc(it.role||"—")}</td><td>${esc(it.capability_label)}</td><td>${it.est_tokens_in + it.est_tokens_out}</td><td>${it.est_cost}</td></tr>`).join("")}
@@ -444,7 +445,7 @@ function renderTaskModal(t){
       </tbody></table>`;
   }
   if((t.approvals||[]).length){
-    const label = {approve:"通过", reject:"驳回", supplement:"补充信息", intervene:"人工介入", resume:"恢复执行", auto_approve:"自动通过（关卡已关闭）", cancel:"取消"};
+    const label = {approve:"通过", reject:"驳回", supplement:"补充信息", intervene:"人工介入", resume:"恢复执行", resume_task:"继续执行", auto_approve:"自动通过（关卡已关闭）", cancel:"取消"};
     body += `<div class="sec-title">处理记录</div><div class="timeline">
       ${[...t.approvals].reverse().map(a => `<div class="item"><span class="when">${fmtTime(a.created_at)}</span>
         <span><b>${esc(label[a.action] || a.action)}</b>${a.target ? ` → ${esc(a.target)}` : ""}${a.opinion ? `：${esc(a.opinion)}` : ""} <span class="muted">（${esc(a.operator)}）</span></span></div>`).join("")}
@@ -540,6 +541,12 @@ function doReject(id){
   act(id, "reject", {target, opinion: opinion()}, "已驳回并退回");
 }
 function doIntervene(id, a){ act(id, "intervene", {action: a}, a === "pause" ? "已暂停" : "已恢复执行"); }
+async function resumeTask(id){
+  try{
+    const {task} = await api("POST", `/api/tasks/${id}/resume`, {});
+    toast("已继续执行"); renderTaskModal(task);
+  }catch(e){ toast(e.message); }
+}
 function doCancel(id){
   if(!confirm("确定取消这个任务吗？取消后无法恢复。")) return;
   act(id, "cancel", {opinion: opinion()}, "任务已取消");
@@ -856,7 +863,8 @@ async function addRole(teamId){
 
 /* ============ 视图：审批与设置 ============ */
 async function renderSettings(){
-  const {approval_template, pricing} = await api("GET","/api/settings");
+  const {approval_template, pricing, execution} = await api("GET","/api/settings");
+  const ex = execution || {concurrency: 2, max_attempts: 3, max_calls_per_task: 40};
   const gates = approval_template.gates || {};
   const names = {g1_submit_confirm:"① 提交确认", g2_plan_approval:"② 方案审批", g3_exec_confirm:"③ 执行前确认", g4_result_acceptance:"④ 结果验收"};
   $("#main").innerHTML = `<h1>审批与设置</h1>
@@ -888,6 +896,15 @@ async function renderSettings(){
       </div>
       <div class="row" style="margin-top:12px"><button class="btn" onclick="savePricing()">保存预算参数</button></div>
     </div>
+    <div class="card"><h3>执行策略</h3>
+      <div class="sub">控制任务执行的节奏与止损：无依赖的子任务可以并行；重试有上限；总调用数超限时任务会被阻断，避免死循环烧额度。</div>
+      <div class="grid2">
+        <div><label class="f">并发度（1~8，1 表示完全串行）</label><input type="number" min="1" max="8" id="exConcurrency" value="${ex.concurrency}"></div>
+        <div><label class="f">单子任务重试上限（1~10，含首次）</label><input type="number" min="1" max="10" id="exAttempts" value="${ex.max_attempts}"></div>
+        <div><label class="f">单任务总调用上限（0~500，0 表示不限）</label><input type="number" min="0" max="500" id="exCalls" value="${ex.max_calls_per_task}"></div>
+      </div>
+      <div class="row" style="margin-top:12px"><button class="btn" onclick="saveExecution()">保存执行策略</button></div>
+    </div>
     <div class="card"><h3>备份与恢复</h3>
       <div class="sub">导出当前数据（任务、审批、审计、通知、设置等，不含 API 密钥与主密钥）；导入会覆盖当前数据并自动另存一份安全副本，恢复后需重新录入 API 密钥。</div>
       <div class="row" style="margin-top:12px">
@@ -911,6 +928,11 @@ async function savePricing(){
   try{ await api("POST","/api/settings/pricing",{est_tokens_in:Number($("#pIn").value), est_tokens_out:Number($("#pOut").value),
     price_in_per_1k:Number($("#pPriceIn").value), price_out_per_1k:Number($("#pPriceOut").value),
     budget_limit_per_task:Math.max(0, Number($("#pBudget").value) || 0)}); toast("已保存"); }catch(e){ toast(e.message); }
+}
+async function saveExecution(){
+  try{ await api("POST","/api/settings/execution",{concurrency:Number($("#exConcurrency").value),
+    max_attempts:Number($("#exAttempts").value), max_calls_per_task:Number($("#exCalls").value)});
+    toast("已保存，下一次执行生效"); }catch(e){ toast(e.message); }
 }
 function exportBackup(){
   const a = document.createElement("a");
@@ -940,7 +962,9 @@ async function renderAudit(){
     "approval:intervene":"人工介入", "approval:resume":"恢复执行", "approval:auto_approve":"自动通过", "approval:cancel":"取消任务",
     intake_done:"意图理解完成", plan_done:"方案生成完成", exec_plan_done:"执行计划完成", executing_done:"执行完成", completed:"交付完成",
     add_key:"添加密钥", add_provider:"添加提供方", delete_key:"删除密钥", delete_provider:"删除提供方", create_team:"创建团队",
-    "intervene:pause":"暂停任务", "intervene:resume":"恢复任务", cancel:"取消任务"};
+    "intervene:pause":"暂停任务", "intervene:resume":"恢复任务", cancel:"取消任务", resume_task:"继续执行",
+    recover_resume:"启动自动续跑", recover_resume_error:"启动续跑失败", recover_error:"启动恢复异常",
+    "settings:execution":"保存执行策略", stage_error:"环节出错"};
   $("#main").innerHTML = `<h1>审计日志</h1>
     <div class="sub">追加式记录、不可修改删除：谁提的需求、何时审批、调用哪个模型，全程可溯。</div>
     <div class="card">

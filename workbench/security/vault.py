@@ -11,6 +11,7 @@ from __future__ import annotations
 import base64
 import os
 import sys
+import threading
 from pathlib import Path
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -86,35 +87,40 @@ class Vault:
         self.key_path = Path(key_path)
         self._key: bytes | None = None
         self.key_protected = False
+        # 并发执行时多个子任务线程可能同时首次取密钥，加锁避免重复生成主密钥
+        self._lock = threading.RLock()
 
     def _load_or_create_key(self) -> bytes:
         if self._key is not None:
             return self._key
-        self.key_path.parent.mkdir(parents=True, exist_ok=True)
-        if self.key_path.exists():
-            raw = self.key_path.read_bytes()
-            if raw.startswith(b"dpapi:"):
-                plain = _dpapi_unprotect(base64.b64decode(raw[6:]))
-                if not plain:
-                    raise RuntimeError("主密钥解封失败：当前系统账户无法解开 DPAPI 保护的主密钥")
-                self._key = plain
-                self.key_protected = True
+        with self._lock:
+            if self._key is not None:
+                return self._key
+            self.key_path.parent.mkdir(parents=True, exist_ok=True)
+            if self.key_path.exists():
+                raw = self.key_path.read_bytes()
+                if raw.startswith(b"dpapi:"):
+                    plain = _dpapi_unprotect(base64.b64decode(raw[6:]))
+                    if not plain:
+                        raise RuntimeError("主密钥解封失败：当前系统账户无法解开 DPAPI 保护的主密钥")
+                    self._key = plain
+                    self.key_protected = True
+                else:
+                    self._key = base64.b64decode(raw)
             else:
-                self._key = base64.b64decode(raw)
-        else:
-            key = os.urandom(32)
-            protected = _dpapi_protect(key)
-            if protected:
-                self.key_path.write_bytes(b"dpapi:" + base64.b64encode(protected))
-                self.key_protected = True
-            else:
-                self.key_path.write_bytes(base64.b64encode(key))
-            try:
-                os.chmod(self.key_path, 0o600)
-            except OSError:
-                pass
-            self._key = key
-        return self._key
+                key = os.urandom(32)
+                protected = _dpapi_protect(key)
+                if protected:
+                    self.key_path.write_bytes(b"dpapi:" + base64.b64encode(protected))
+                    self.key_protected = True
+                else:
+                    self.key_path.write_bytes(base64.b64encode(key))
+                try:
+                    os.chmod(self.key_path, 0o600)
+                except OSError:
+                    pass
+                self._key = key
+            return self._key
 
     def encrypt(self, plaintext: str) -> str:
         key = self._load_or_create_key()

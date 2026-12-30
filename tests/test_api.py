@@ -128,6 +128,36 @@ class HttpRoundTripTests(unittest.TestCase):
         status, data = self._call("GET", "/api/stats")
         self.assertTrue(data["ok"])
 
+    def test_execution_policy_over_http(self):
+        status, data = self._call("GET", "/api/settings")
+        self.assertIn("execution", data)
+        self.assertIn("concurrency", data["execution"])
+        status, data = self._call("POST", "/api/settings/execution", {"concurrency": 3, "max_attempts": 2})
+        self.assertEqual((status, data["ok"]), (200, True))
+        self.assertEqual(data["execution"]["concurrency"], 3)
+        self.assertEqual(data["execution"]["max_attempts"], 2)
+        status, data = self._call("POST", "/api/settings/execution", {"concurrency": 99})
+        self.assertEqual(status, 400)
+        self.assertFalse(data["ok"])
+        # 恢复默认，避免影响其它用例
+        self._call("POST", "/api/settings/execution", {"concurrency": 2, "max_attempts": 3, "max_calls_per_task": 40})
+
+    def test_resume_blocked_task_over_http(self):
+        from workbench.domain import stages as S
+        status, data = self._call("POST", "/api/tasks", {"title": "受阻恢复测试", "description": "验证继续执行接口"})
+        tid = data["task"]["id"]
+        # 人为制造受阻：停在执行阶段且状态 blocked
+        self.wb._set_task(tid, stage=S.STAGE_EXECUTING, status=S.STATUS_BLOCKED, error="模拟受阻")
+        status, data = self._call("POST", f"/api/tasks/{tid}/resume", {})
+        self.assertEqual((status, data["ok"]), (200, True))
+        # 无子任务时执行会再次受阻，但接口本身应正常返回最新详情
+        self.assertIn("stage", data["task"])
+        # 非受阻任务调用应报 400
+        status, data = self._call("POST", "/api/tasks", {"title": "正常任务", "description": "不应可继续"})
+        tid2 = data["task"]["id"]
+        status, data = self._call("POST", f"/api/tasks/{tid2}/resume", {})
+        self.assertEqual(status, 400)
+
     def test_key_enable_over_http(self):
         status, data = self._call("POST", "/api/providers", {
             "name": "测试提供方", "capability": "text", "adapter": "llm",
