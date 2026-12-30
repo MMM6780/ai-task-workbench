@@ -80,6 +80,26 @@ def register(router: Router, wb: "Workbench") -> None:
         wb.delete_team_role(int(req.params["team_id"]), int(req.params["role_id"]))
         return {"ok": True}
 
+    # ---------- 团队模板文件夹（投影 / 导入） ----------
+    def list_team_folders(req: Request) -> dict:
+        from ..services import team_files
+        return {"ok": True, "folders": team_files.list_team_folders(wb.config), "dir": str(wb.config.teams_dir)}
+
+    def export_team(req: Request) -> dict:
+        team = wb.get_team(int(req.params["team_id"]))
+        if not team:
+            raise ApiError("团队不存在", 404)
+        path = wb.sync_team_folder(int(req.params["team_id"]))
+        if not path:
+            raise ApiError("团队导出失败，请查看审计日志", 500)
+        return {"ok": True, "path": path}
+
+    def import_team(req: Request) -> dict:
+        from ..services import team_files
+        folder = (req.body or {}).get("folder") or ""
+        tid = team_files.import_team_folder(wb, folder, (req.body or {}).get("name"))
+        return {"ok": True, "id": tid, "team": wb.get_team(tid)}
+
     # ---------- 任务模板库 ----------
     def list_task_templates(req: Request) -> dict:
         return {"ok": True, "templates": wb.list_task_templates()}
@@ -167,6 +187,9 @@ def register(router: Router, wb: "Workbench") -> None:
     router.post("/api/teams/{team_id}/roles", add_role)
     router.patch("/api/teams/{team_id}/roles/{role_id}", update_role)
     router.delete("/api/teams/{team_id}/roles/{role_id}", delete_role)
+    router.get("/api/team-folders", list_team_folders)
+    router.post("/api/teams/{team_id}/export", export_team)
+    router.post("/api/teams/import", import_team)
     router.get("/api/task-templates", list_task_templates)
     router.post("/api/task-templates", save_task_template)
     router.delete("/api/task-templates/{template_id}", delete_task_template)

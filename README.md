@@ -42,11 +42,13 @@ ai-task-workbench/
 │  │  ├─ backup.py         备份与恢复：导出 zip、校验并导入恢复
 │  │  ├─ usage.py          用量与费用：按任务/提供方/Key/天汇总、CSV 导出
 │  │  ├─ security.py       安全：访问口令登录/登出/状态、开启关闭口令、主密钥轮换、更新检查
+│  │  ├─ workspaces.py     工作区：列表/新建/切换 + 界面状态（ui-state.json）
+│  │  ├─ skills.py         技能与插件目录：技能增删查、插件清单（预留扩展）
 │  │  └─ router.py         路由装配（build_router）
 │  ├─ desktop.py           桌面集成：日志、单实例、错误弹窗、系统通知弹窗、独立应用窗口
 │  ├─ db/
 │  │  ├─ schema.sql        9 张核心表 + audit_log（触发器禁止改删），顶部声明结构版本 user_version
-│  │  ├─ migrations/       结构迁移脚本（001_notifications / 002_execution_cost / 003_task_approval_template / 004_knowledge / 005_evidence / 006_team_template，按版本号顺序执行；当前 user_version = 6）
+│  │  ├─ migrations/       结构迁移脚本（001_notifications / 002_execution_cost / 003_task_approval_template / 004_knowledge / 005_evidence / 006_team_template / 007_workspace，按版本号顺序执行；当前 user_version = 7）
 │  │  └─ database.py       SQLite 访问层（WAL、BEGIN IMMEDIATE、结构版本与迁移）
 │  ├─ domain/
 │  │  ├─ stages.py         四级审批状态机：阶段、关卡、驳回目标
@@ -70,6 +72,9 @@ ai-task-workbench/
 │  │  ├─ keypool.py        Key 池：轮询 + 权重 + 连续失败冷却
 │  │  ├─ audit.py          追加式审计日志（支持导出 CSV）
 │  │  ├─ version_check.py  版本与更新检查（可配置地址，3 秒超时，失败降级）
+│  │  ├─ layout.py         数据目录 v2 布局：目录骨架、旧平铺数据备份+迁移+失败回滚、工作区目录
+│  │  ├─ team_files.py     团队模板文件夹：teams/<folder>/team.json + roles/*.md 导出/导入
+│  │  ├─ skills.py         技能目录规范：skills/<name>/SKILL.md + scripts/ references/ assets/
 │  │  └─ seed.py           内置种子：EDA 设计团队（7 角色）、调研 / 内容 / 数据分析团队（各 3 角色）+ 默认提供方
 │  ├─ orchestration/
 │  │  ├─ intake.py         意图理解 → 需求规格书
@@ -77,7 +82,11 @@ ai-task-workbench/
 │  │  ├─ exec_planner.py   执行计划与预算估算
 │  │  └─ executor.py       依赖感知并发调度、指数退避重试、总调用上限保护、上游产物交接、断点续跑（已完成子任务不重跑）
 │  ├─ server.py            HTTP 服务薄壳：接路由、绑端口、启停服务
-│  ├─ ui/index.html        单文件内嵌界面（任务看板/审批中心/模型与密钥/运行环境/团队编制/设置/审计）
+│  ├─ ui/index.html        界面壳（顶栏工作区切换/全局搜索 Ctrl+K/主题/通知 + 侧栏 + 主区）
+│  ├─ ui/css/app.css       样式（含壳层与暗色主题变量）
+│  ├─ ui/js/app.js         页面逻辑（看板/详情/审批/团队/技能与插件/模型/环境/用量/审计/设置/通知）
+│  ├─ ui/js/api.js         fetch 封装（统一错误与 401 处理）
+│  ├─ ui/js/ui.js          esc / toast / 时间格式化等工具
 │  ├─ ui/icon.ico          应用图标（scripts/make_icon.py 生成）
 │  └─ __main__.py          CLI 入口
 ├─ tests/
@@ -98,7 +107,9 @@ ai-task-workbench/
 │  ├─ test_evidence.py     10 项证据链测试（写入回读校验证据、executions/子任务落库、验收可见）
 │  ├─ test_delivery.py     6 项交付包打包测试（未完成拒绝、结构与 sha256 清单、证据入包、接口下载、HTTP 中文文件名）
 │  ├─ test_eda_template.py 7 项 EDA 团队模板版本化测试（基线版本/修改标记/升级不覆盖/旧库回填/CLI 版本比对）
-│  └─ test_phase4.py       21 项发布就绪测试（访问口令/HTTP 鉴权/密钥与主密钥轮换/审计 CSV/版本检查/图标与界面冒烟/启动基线）
+│  ├─ test_phase4.py       21 项发布就绪测试（访问口令/HTTP 鉴权/密钥与主密钥轮换/审计 CSV/版本检查/图标与界面冒烟/启动基线）
+│  ├─ test_layout.py       6 项数据目录 v2 测试（目录骨架/旧平铺迁移与备份/失败回滚/工作区接口与任务过滤/ui-state/界面拆分）
+│  └─ test_team_skills.py  7 项团队文件夹与技能插件测试（内置团队导出/角色 md 往返与导入/重命名搬迁/技能增删/插件清单）
 ├─ scripts/
 │  ├─ build.ps1            一键构建：同步版本号 → 测试 → PyInstaller → 完整性级别（Win32 API）→ 真实 exe 冒烟
 │  ├─ release.ps1          一键发布：构建 → 便携 zip + SHA256 + 文档 →（可选）Inno Setup 安装包

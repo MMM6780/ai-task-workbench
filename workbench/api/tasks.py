@@ -44,6 +44,7 @@ def register(router: Router, wb: "Workbench") -> None:
             status=req.query.get("status") or "",
             limit=int(req.query.get("limit", 100) or 100),
             offset=int(req.query.get("offset", 0) or 0),
+            workspace_id=req.query.get("workspace") or "",
         )
         return {"ok": True, **result}
 
@@ -67,7 +68,11 @@ def register(router: Router, wb: "Workbench") -> None:
                 team_id = tpl.get("team_id")
             if approval is None:
                 approval = tpl.get("approval_template")
-        task = wb.submit(title, description, team_id, approval_template=approval)
+        try:
+            task = wb.submit(title, description, team_id, approval_template=approval,
+                             workspace_id=body.get("workspace_id") or "default")
+        except ValueError as exc:
+            raise ApiError(str(exc), 400) from exc
         return {"ok": True, "task": wb.task_detail(task["id"])}
 
     def approve(req: Request) -> dict:

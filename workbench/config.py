@@ -6,8 +6,11 @@
 3. 本文件中的默认值。
 
 数据目录与只读资源目录是分开的：
-- 数据目录（``data_dir``，默认 ``%LOCALAPPDATA%\\AITaskWorkbench``）：可写，存放
-  ``workbench.db``、``master.key``、``logs/``、应用窗口缓存 ``app-window/``；
+- 数据目录（``data_dir``，默认 ``%LOCALAPPDATA%\\AITaskWorkbench``）：可写，采用 v2 分层布局
+  （见 ``workbench/services/layout.py``）：``config/``（layout.json、ui-state.json）、
+  ``data/``（workbench.db、master.key、migrations/）、``secrets/``、``workspaces/``、
+  ``teams/``、``skills/``、``plugins/``、``artifacts/``、``logs/``、``backups/``、``cache/``、
+  ``runtime/``（port.txt、instance.lock、presence.json）、``app-window/``；
 - 资源目录（``resource_base()``）：只读，源码运行时是项目根目录，打包后是 PyInstaller
   的解包目录，存放 ``workbench/db/schema.sql`` 与 ``workbench/ui/``。
 """
@@ -94,14 +97,85 @@ class AppConfig:
 
     @property
     def db_path(self) -> Path:
-        """SQLite 数据库：``<data_dir>/workbench.db``。"""
-        return Path(self.data_dir) / "workbench.db"
+        """SQLite 数据库：``<data_dir>/data/workbench.db``。"""
+        return Path(self.data_dir) / "data" / "workbench.db"
 
     @property
     def vault_key_path(self) -> Path:
-        """密钥保险库主密钥：``<data_dir>/master.key``（需与数据库一起备份/迁移）。"""
-        return Path(self.data_dir) / "master.key"
+        """密钥保险库主密钥：``<data_dir>/data/master.key``（需与数据库一起备份/迁移）。"""
+        return Path(self.data_dir) / "data" / "master.key"
+
+    # ---- v2 分层布局路径 ----
+    @property
+    def config_dir(self) -> Path:
+        return Path(self.data_dir) / "config"
+
+    @property
+    def layout_path(self) -> Path:
+        return self.config_dir / "layout.json"
+
+    @property
+    def ui_state_path(self) -> Path:
+        return self.config_dir / "ui-state.json"
+
+    @property
+    def data_subdir(self) -> Path:
+        return Path(self.data_dir) / "data"
+
+    @property
+    def migrations_dir(self) -> Path:
+        return self.data_subdir / "migrations"
+
+    @property
+    def secrets_dir(self) -> Path:
+        return Path(self.data_dir) / "secrets"
+
+    @property
+    def workspaces_dir(self) -> Path:
+        return Path(self.data_dir) / "workspaces"
+
+    @property
+    def teams_dir(self) -> Path:
+        return Path(self.data_dir) / "teams"
+
+    @property
+    def skills_dir(self) -> Path:
+        return Path(self.data_dir) / "skills"
+
+    @property
+    def plugins_dir(self) -> Path:
+        return Path(self.data_dir) / "plugins"
+
+    @property
+    def artifacts_dir(self) -> Path:
+        return Path(self.data_dir) / "artifacts"
+
+    @property
+    def backups_dir(self) -> Path:
+        return Path(self.data_dir) / "backups"
+
+    @property
+    def cache_dir(self) -> Path:
+        return Path(self.data_dir) / "cache"
+
+    @property
+    def runtime_dir(self) -> Path:
+        return Path(self.data_dir) / "runtime"
+
+    @property
+    def port_file(self) -> Path:
+        return self.runtime_dir / "port.txt"
+
+    @property
+    def app_window_dir(self) -> Path:
+        return Path(self.data_dir) / "app-window"
 
     def ensure_dirs(self) -> None:
-        """确保数据目录存在（启动时调用一次）。"""
-        Path(self.data_dir).mkdir(parents=True, exist_ok=True)
+        """确保数据目录与 v2 目录骨架存在（启动时调用一次）。"""
+        for d in (
+            self.data_dir, self.config_dir, self.data_subdir, self.secrets_dir,
+            self.workspaces_dir, self.teams_dir, self.skills_dir, self.plugins_dir,
+            self.artifacts_dir, self.log_dir, self.log_dir / "audit", self.log_dir / "sessions",
+            self.backups_dir, self.cache_dir, self.runtime_dir, self.app_window_dir,
+        ):
+            Path(d).mkdir(parents=True, exist_ok=True)

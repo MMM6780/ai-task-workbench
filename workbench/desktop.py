@@ -174,7 +174,7 @@ def acquire_single_instance() -> bool:
 # ---------------------------------------------------------------- 端口文件
 def port_file(config: AppConfig) -> Path:
     """记录当前实例实际监听端口，供重复双击时找到已有窗口。"""
-    return Path(config.data_dir) / "port.txt"
+    return config.port_file
 
 
 def open_existing_window(config: AppConfig) -> None:
@@ -213,7 +213,7 @@ def launch_app_window(config: AppConfig, url: str):
     browser = find_app_browser()
     if not browser:
         return None
-    profile_dir = Path(config.data_dir) / "app-window"
+    profile_dir = config.app_window_dir
     try:
         profile_dir.mkdir(parents=True, exist_ok=True)
         args = [

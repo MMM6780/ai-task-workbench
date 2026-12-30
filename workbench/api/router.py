@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Callable
 
-from . import backup, catalog, notifications, security, system, tasks, usage
+from . import backup, catalog, notifications, security, skills, system, tasks, usage, workspaces
 from .http import Router
 
 if TYPE_CHECKING:
@@ -23,4 +23,6 @@ def build_router(wb: "Workbench", on_shutdown: Callable[[], None] | None = None)
     backup.register(router, wb)
     system.register(router, wb, on_shutdown=on_shutdown)
     security.register(router, wb)
+    workspaces.register(router, wb)
+    skills.register(router, wb)
     return router

@@ -36,6 +36,7 @@ class MigrationTests(unittest.TestCase):
                 and "approval_template_json" not in line and "evidence_json" not in line
                 and "template_source" not in line and "template_version" not in line
                 and "template_hash" not in line and "template_meta_json" not in line
+                and "workspace_id" not in line
             )
             head, _, _tail = schema.partition("-- 11. 主动通知")
             conn.executescript(head)
@@ -93,7 +94,8 @@ class MigrationTests(unittest.TestCase):
         shutil.copy(Path(dbmod.MIGRATIONS_DIR) / "004_knowledge.sql", mig_dir / "004_knowledge.sql")
         shutil.copy(Path(dbmod.MIGRATIONS_DIR) / "005_evidence.sql", mig_dir / "005_evidence.sql")
         shutil.copy(Path(dbmod.MIGRATIONS_DIR) / "006_team_template.sql", mig_dir / "006_team_template.sql")
-        (mig_dir / "007_broken.sql").write_text(
+        shutil.copy(Path(dbmod.MIGRATIONS_DIR) / "007_workspace.sql", mig_dir / "007_workspace.sql")
+        (mig_dir / "008_broken.sql").write_text(
             "CREATE TABLE should_rollback (id INTEGER);\nTHIS IS NOT SQL;", encoding="utf-8"
         )
         path = self.tmp / "broken.db"
@@ -106,8 +108,8 @@ class MigrationTests(unittest.TestCase):
                 rolled = conn.execute(
                     "SELECT name FROM sqlite_master WHERE type='table' AND name='should_rollback'"
                 ).fetchone()
-            # 001–006 已提交到 6；007 失败回滚，不留半截表，版本停在 6
-            self.assertEqual(version, 6)
+            # 001–007 已提交到 7；008 失败回滚，不留半截表，版本停在 7
+            self.assertEqual(version, 7)
             self.assertIsNone(rolled)
 
 

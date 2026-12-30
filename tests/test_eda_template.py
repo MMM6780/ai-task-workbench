@@ -27,7 +27,8 @@ def eda_team(wb: Workbench) -> dict:
 class EdaTemplateTests(unittest.TestCase):
     def test_new_db_records_eda_template_version(self):
         wb = make_wb()
-        self.assertEqual(wb.db.schema_version(), 6)
+        from workbench.db.database import latest_schema_version
+        self.assertEqual(wb.db.schema_version(), latest_schema_version())
         team = eda_team(wb)
         tpl = team["template"]
         self.assertEqual(tpl["source"], seed.EDA_TEMPLATE_SOURCE)

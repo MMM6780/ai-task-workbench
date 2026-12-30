@@ -2,6 +2,19 @@
 
 本项目遵循语义化版本 `主.次.修订`；版本号唯一来源为 `workbench/__init__.py` 的 `__version__`。
 
+## v1.1.0（2026-12-30）— 数据目录 v2 与界面壳层（目录架构规划 Phase A/B/D）
+
+### 新增
+- **数据目录 v2 布局**：用户数据根改为 `config/ data/ secrets/ workspaces/ teams/ skills/ plugins/ artifacts/ logs/ backups/ cache/ runtime/ app-window/`；`workbench.db` 与 `master.key` 移入 `data/`，`port.txt` 等运行态移入 `runtime/`，版本化迁移 SQL 落到 `data/migrations/`。`config/layout.json` 记录 `layout_version=2`。
+- **旧版平铺数据自动迁移**：启动检测到旧平铺文件（`workbench.db` / `master.key` / `port.txt`）时，先打包 `backups/pre-v0.2-<时间戳>.zip`，再迁移并建默认工作区；任一步失败回滚已移动文件并保留旧布局。
+- **工作区（workspaces）**：`workspaces/<id>/` 含 `workspace.json` + `memory/ attachments/ plans/ tasks/ outputs/`；任务归属工作区（`tasks.workspace_id`，迁移 `007_workspace.sql`，`user_version = 7`）；新增 `/api/workspaces`、`/api/workspaces/select`、`/api/ui-state` 接口。
+- **界面壳层与拆分**：`index.html` 拆为壳 + `css/app.css` + `js/app.js` + `js/api.js` + `js/ui.js`（原生 ES Module，免构建）；顶栏新增工作区切换/新建、全局搜索与命令面板（`Ctrl+K`）、运行状态、通知；浅色/暗色主题切换并持久化到 `config/ui-state.json`。
+- **团队模板文件夹**：内置团队启动时导出为 `teams/<folder>/team.json` + `roles/<role-key>.md`；团队/角色增删改后自动同步投影；新增「导出文件夹」「从文件夹导入团队」（导入新建自定义团队，重名自动加后缀），接口 `GET /api/team-folders`、`POST /api/teams/{id}/export`、`POST /api/teams/import`。
+- **技能与插件目录**：`skills/<name>/SKILL.md + scripts/ references/ assets/` 目录规范与增删查（`/api/skills`），插件清单读取 `plugins/installed.json`（`/api/plugins`）；界面新增「技能与插件」页（预留扩展，暂不接入执行链路）。
+
+### 质量
+- 新增 `tests/test_layout.py`（6 项）与 `tests/test_team_skills.py`（7 项）；全量 196 项测试通过。
+
 ## v1.0.0（2026-12-30）— Phase 4 发布就绪
 
 ### 新增

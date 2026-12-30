@@ -297,7 +297,11 @@ class UiAndPerfTests(unittest.TestCase):
         icon = root / "workbench" / "ui" / "icon.ico"
         self.assertTrue(icon.exists())
         self.assertEqual(icon.read_bytes()[:4], b"\x00\x00\x01\x00")
-        html = (root / "workbench" / "ui" / "index.html").read_text(encoding="utf-8")
+        ui_dir = root / "workbench" / "ui"
+        html = "\n".join(
+            p.read_text(encoding="utf-8")
+            for p in [ui_dir / "index.html", *sorted((ui_dir / "js").glob("*.js")), *sorted((ui_dir / "css").glob("*.css"))]
+        )
         for text in ("访问口令", "导出 CSV", "轮换主密钥", "检查更新", "rotateKey", "showLogin", "/api/audit/export"):
             self.assertIn(text, html)
         spec = (root / "AI任务工作台.spec").read_text(encoding="utf-8")

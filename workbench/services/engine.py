@@ -20,7 +20,8 @@ from ..domain import stages as S
 from ..domain.templates import DEFAULT_APPROVAL_TEMPLATE, DEFAULT_PRICING
 from ..security.vault import Vault
 from ..util import dumps, loads, mask_secret, new_id, now_iso, truncate
-from . import audit, seed, usage
+from . import audit, seed, team_files, usage
+from .layout import migrate_layout
 from .eda_env import EdaEnvProbe
 from .execution_policy import DEFAULTS as EXEC_DEFAULTS, execution_policy, save_execution_policy
 from .notify import KIND_APPROVAL, KIND_COMPLETED, KIND_ERROR, KIND_TIMEOUT, Notifier
@@ -32,6 +33,8 @@ class Workbench:
     def __init__(self, config: AppConfig | None = None):
         self.config = config or AppConfig()
         self.config.ensure_dirs()
+        # 数据目录 v2 布局：旧平铺数据自动备份并迁移（config/layout.json 记录版本）
+        self.layout = migrate_layout(self.config)
         self.db = Database(self.config.db_path)
         self.db.init_schema()
         self.vault = Vault(self.config.vault_key_path)
@@ -39,6 +42,11 @@ class Workbench:
         self.eda_env = EdaEnvProbe(lambda: self.config.eda_executable)
         self.registry = Registry(self.db, self.config, self.vault, self.eda_env)
         seed.ensure_seed(self.db)
+        # 团队模板文件夹投影：内置团队首次启动/升级后导出为 teams/<folder>/team.json + roles/*.md
+        try:
+            self.sync_all_team_folders()
+        except Exception as exc:  # 投影失败不拦住程序启动，DB 仍是唯一事实源
+            audit.log(self.db, "system", "team_export_error", "team", "startup", {"error": f"{type(exc).__name__}：{exc}"})
         self._ensure_settings()
         # 主动通知中心：到达审批关 / 任务完成 / 环节出错时写入并触发弹窗
         self.notifier = Notifier(self.db)
@@ -130,8 +138,9 @@ class Workbench:
     def list_tasks(self, limit: int = 100) -> list[dict]:
         return self.search_tasks(limit=limit)["tasks"]
 
-    def search_tasks(self, q: str = "", status: str = "", limit: int = 100, offset: int = 0) -> dict:
-        """按关键字与状态筛选任务，带分页总数。"""
+    def search_tasks(self, q: str = "", status: str = "", limit: int = 100, offset: int = 0,
+                     workspace_id: str = "") -> dict:
+        """按关键字、状态与工作区筛选任务，带分页总数。"""
         try:
             self.check_timeouts()
         except Exception:
@@ -149,10 +158,14 @@ class Workbench:
         if status:
             where.append("status = ?")
             params.append(status)
+        workspace_id = (workspace_id or "").strip()
+        if workspace_id:
+            where.append("workspace_id = ?")
+            params.append(workspace_id)
         clause = " AND ".join(where)
         total_row = self.db.query_one(f"SELECT COUNT(*) AS n FROM tasks WHERE {clause}", params) or {"n": 0}
         rows = self.db.query(
-            f"SELECT id, title, stage, status, paused, team_id, created_at, updated_at FROM tasks WHERE {clause} "
+            f"SELECT id, title, stage, status, paused, team_id, workspace_id, created_at, updated_at FROM tasks WHERE {clause} "
             "ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?",
             [*params, limit, offset],
         )
@@ -192,21 +205,25 @@ class Workbench:
 
     # ------------------------------------------------------------------ 提交
     def submit(self, title: str, description: str, team_id: int | None = None, operator: str = "boss",
-               approval_template: dict | None = None) -> dict:
+               approval_template: dict | None = None, workspace_id: str = "default") -> dict:
         title = (title or "").strip() or (description or "").strip()[:24] or "未命名需求"
         now = now_iso()
         task_id = new_id("task")
         if approval_template is not None and not isinstance(approval_template, dict):
             raise ValueError("审批模板必须是对象")
+        workspace_id = (workspace_id or "default").strip() or "default"
+        if not (self.config.workspaces_dir / workspace_id).is_dir():
+            raise ValueError(f"工作区不存在：{workspace_id}")
         self.db.execute(
             """INSERT INTO tasks (id, parent_id, kind, title, description, team_id, stage, status, paused,
-               approval_template_json, created_at, updated_at)
-               VALUES (?, NULL, 'requirement', ?, ?, ?, ?, ?, 0, ?, ?, ?)""",
+               approval_template_json, workspace_id, created_at, updated_at)
+               VALUES (?, NULL, 'requirement', ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)""",
             (task_id, title, description or "", team_id, S.STAGE_INTAKE, S.STATUS_RUNNING,
              json.dumps(approval_template, ensure_ascii=False) if approval_template is not None else None,
-             now, now),
+             workspace_id, now, now),
         )
-        audit.log(self.db, operator, "submit", "task", task_id, {"title": title, "team_id": team_id})
+        audit.log(self.db, operator, "submit", "task", task_id,
+                  {"title": title, "team_id": team_id, "workspace_id": workspace_id})
         self._drive(task_id)
         return self.get_task(task_id)
 
@@ -432,12 +449,13 @@ class Workbench:
             dep_ids = [ids[d] for d in (st.get("depends_on") or []) if isinstance(d, int) and 0 <= d < len(ids) and d != i]
             self.db.execute(
                 """INSERT INTO tasks (id, parent_id, kind, title, description, capability, assigned_role,
-                   depends_on_json, deliverable, acceptance, sort_order, status, created_at, updated_at)
-                   VALUES (?, ?, 'subtask', ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)""",
+                   depends_on_json, deliverable, acceptance, sort_order, status, workspace_id, created_at, updated_at)
+                   VALUES (?, ?, 'subtask', ?, ?, ?, ?, ?, ?, ?, ?, 'pending',
+                           COALESCE((SELECT workspace_id FROM tasks WHERE id = ?), 'default'), ?, ?)""",
                 (ids[i], task["id"], st.get("title") or f"子任务 {i + 1}", st.get("description") or "",
                  st.get("capability") or "text", st.get("role") or "",
                  json.dumps(dep_ids, ensure_ascii=False), st.get("deliverable") or "", st.get("acceptance") or "",
-                 i, now, now),
+                 i, task["id"], now, now),
             )
         audit.log(self.db, "system", "plan_done", "task", task["id"], {"subtask_count": len(plan.get("subtasks") or [])})
 
@@ -618,11 +636,12 @@ class Workbench:
         now = now_iso()
         self.db.execute(
             """INSERT INTO tasks (id, parent_id, kind, title, description, capability, assigned_role,
-               depends_on_json, deliverable, acceptance, sort_order, status, created_at, updated_at)
-               VALUES (?, ?, 'subtask', ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)""",
+               depends_on_json, deliverable, acceptance, sort_order, status, workspace_id, created_at, updated_at)
+               VALUES (?, ?, 'subtask', ?, ?, ?, ?, ?, ?, ?, ?, 'pending',
+                       COALESCE((SELECT workspace_id FROM tasks WHERE id = ?), 'default'), ?, ?)""",
             (sid, task_id, title, data.get("description") or "", capability, data.get("assigned_role") or "",
              json.dumps(deps, ensure_ascii=False), data.get("deliverable") or "", data.get("acceptance") or "",
-             count, now, now),
+             count, task_id, now, now),
         )
         self._sync_plan_json(task_id)
         audit.log(self.db, operator, "add_subtask", "task", task_id, {"subtask_id": sid, "title": title})
@@ -714,7 +733,7 @@ class Workbench:
         from . import delivery
         filename, data, manifest = delivery.build_bundle(self, task_id)
         try:
-            out_dir = Path(self.config.data_dir) / "artifacts" / task_id
+            out_dir = self.config.artifacts_dir / task_id
             out_dir.mkdir(parents=True, exist_ok=True)
             (out_dir / filename).write_bytes(data)
         except Exception:
@@ -913,12 +932,34 @@ class Workbench:
         for i, role in enumerate(roles or []):
             self._insert_role(team_id, role, i)
         audit.log(self.db, "boss", "create_team", "team", str(team_id), {"name": name})
+        self.sync_team_folder(team_id)
         return team_id
+
+    # ------------------------------------------------------------------ 团队模板文件夹（投影）
+    def sync_team_folder(self, team_id: int) -> str | None:
+        team = self.get_team(team_id)
+        if not team:
+            return None
+        try:
+            return team_files.export_team(self.config, team)
+        except Exception as exc:
+            audit.log(self.db, "system", "team_export_error", "team", str(team_id), {"error": f"{type(exc).__name__}：{exc}"})
+            return None
+
+    def sync_all_team_folders(self) -> list[str]:
+        out = []
+        for team in self.list_teams():
+            try:
+                out.append(team_files.export_team(self.config, self.get_team(team["id"]) or team))
+            except Exception as exc:
+                audit.log(self.db, "system", "team_export_error", "team", str(team.get("id")), {"error": f"{type(exc).__name__}：{exc}"})
+        return out
 
     def add_team_role(self, team_id: int, role: dict) -> int:
         count = len(self.db.query("SELECT id FROM team_roles WHERE team_id = ?", (team_id,)))
         rid = self._insert_role(team_id, role, count)
         audit.log(self.db, "boss", "add_role", "team", str(team_id), {"role": role.get("name")})
+        self.sync_team_folder(team_id)
         return rid
 
     def _insert_role(self, team_id: int, role: dict, order: int) -> int:
@@ -955,6 +996,7 @@ class Workbench:
         description = data.get("description") if data.get("description") is not None else team["description"]
         self.db.execute("UPDATE teams SET name = ?, description = ? WHERE id = ?", (name, description or "", team_id))
         audit.log(self.db, "boss", "update_team", "team", str(team_id), {"name": name})
+        self.sync_team_folder(team_id)
         return self.get_team(team_id)
 
     def delete_team(self, team_id: int) -> None:
@@ -972,6 +1014,7 @@ class Workbench:
         if changed:
             self.db.setting_set("task_templates", templates)
         audit.log(self.db, "boss", "delete_team", "team", str(team_id), {"name": team["name"]})
+        team_files.remove_team_folder(self.config, team)
 
     def copy_team(self, team_id: int, new_name: str | None = None) -> int:
         team = self._require_team(team_id)
@@ -1015,6 +1058,7 @@ class Workbench:
             sets = ", ".join(f"{k} = ?" for k in fields)
             self.db.execute(f"UPDATE team_roles SET {sets} WHERE id = ? AND team_id = ?", [*fields.values(), role_id, team_id])
         audit.log(self.db, "boss", "update_role", "team", str(team_id), {"role_id": role_id, "name": fields.get("name") or role["name"]})
+        self.sync_team_folder(team_id)
         return self.db.query_one("SELECT * FROM team_roles WHERE id = ?", (role_id,))
 
     def delete_team_role(self, team_id: int, role_id: int) -> None:
@@ -1023,6 +1067,7 @@ class Workbench:
             raise ValueError("角色不存在")
         self.db.execute("DELETE FROM team_roles WHERE id = ?", (role_id,))
         audit.log(self.db, "boss", "delete_role", "team", str(team_id), {"role_id": role_id, "name": role["name"]})
+        self.sync_team_folder(team_id)
 
     # ------------------------------------------------------------------ 任务模板库
     def list_task_templates(self) -> list[dict]:
