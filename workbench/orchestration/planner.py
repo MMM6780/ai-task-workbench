@@ -45,6 +45,15 @@ def run_plan(registry, db, task: dict, spec: dict, feedback: str = "") -> tuple[
     ]
     if roles_meta:
         prompt_parts.append(f"团队编制（按此角色分工拆分子任务）：{dumps(roles_meta)}")
+    # Phase 3.2：EDA 任务检索案例库作为参考输入（标注「参考非证据」，不当作已核实事实）
+    references: list[dict] = []
+    try:
+        from ..services import cases as case_lib
+        references = case_lib.references_for_task(db, task, spec)
+        if references:
+            prompt_parts.append(case_lib.reference_prompt(references))
+    except Exception:
+        references = []
     try:
         from ..services.knowledge import knowledge_context
         ctx = knowledge_context(db, task["id"])
@@ -58,19 +67,31 @@ def run_plan(registry, db, task: dict, spec: dict, feedback: str = "") -> tuple[
         capability="text",
         prompt="\n".join(prompt_parts),
         system=SYSTEM,
-        meta={"kind": "plan", "spec": spec, "title": task.get("title"), "roles": roles_meta, "team": (team or {}).get("name", "")},
+        meta={"kind": "plan", "spec": spec, "title": task.get("title"), "roles": roles_meta, "team": (team or {}).get("name", ""),
+              "case_references": [r.get("id") for r in references]},
         max_tokens=1600,
     )
     result = registry.run("text", req, task_id=task["id"])
     if not result.ok:
-        return _fallback_plan(task, spec, team, f"文本引擎调用失败：{truncate(result.error, 160)}"), result
+        plan = _fallback_plan(task, spec, team, f"文本引擎调用失败：{truncate(result.error, 160)}")
+        return _attach_references(plan, references), result
 
     parsed = _parse_json(result.text)
     if isinstance(parsed, dict) and parsed.get("subtasks"):
         subtasks = _normalize(parsed["subtasks"], roles_meta)
         if subtasks:
-            return {"summary": parsed.get("summary") or "由模型生成的子任务方案", "subtasks": subtasks}, result
-    return _fallback_plan(task, spec, team, "模型输出无法解析为子任务 JSON，已用内置拆分规则"), result
+            plan = {"summary": parsed.get("summary") or "由模型生成的子任务方案", "subtasks": subtasks}
+            return _attach_references(plan, references), result
+    plan = _fallback_plan(task, spec, team, "模型输出无法解析为子任务 JSON，已用内置拆分规则")
+    return _attach_references(plan, references), result
+
+
+def _attach_references(plan: dict, references: list[dict]) -> dict:
+    """把参考案例写进方案（始终带「参考非证据」标注；没有则写空列表便于界面判断）。"""
+    plan["references"] = list(references or [])
+    if plan["references"]:
+        plan["references_note"] = "参考非证据：案例来自 easyeda-agent 案例库关键词检索，仅供启发，不当作已核实事实"
+    return plan
 
 
 def _parse_json(text: str):

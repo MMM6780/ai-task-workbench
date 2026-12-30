@@ -16,6 +16,7 @@ datas = [
     ("workbench/ui", "workbench/ui"),
     ("workbench/db/schema.sql", "workbench/db"),
     ("workbench/db/migrations", "workbench/db/migrations"),
+    ("workbench/data", "workbench/data"),
 ]
 
 # cryptography 带 Rust/DLL 扩展，交给官方 hooks 全量收集最稳妥
@@ -41,6 +42,7 @@ a = Analysis(
         "workbench.api.router",
         "workbench.services.engine",
         "workbench.services.eda_env",
+        "workbench.services.cases",
         "workbench.services.notify",
         "workbench.services.backup",
         "workbench.services.usage",

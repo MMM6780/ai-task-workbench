@@ -380,6 +380,10 @@ function renderTaskModal(t){
     const subs = t.subtasks || [];
     body += `<div class="sec-title">任务方案 <span class="tag">第②关确认对象</span>${g2Edit ? '<span class="small muted" style="font-weight:400">（可在此增删改子任务与依赖，改完再审批通过）</span>' : ""}</div>
       <div style="margin-bottom:8px">${esc(t.plan.summary || "")}</div>
+      ${(t.plan.references || []).length ? `<div class="editbox" style="background:#fbfcfe;margin-bottom:10px">
+        <div class="small"><b>参考案例</b> <span class="pill wait">参考非证据</span> <span class="muted">${esc(t.plan.references_note || "案例来自 easyeda-agent 案例库关键词检索，仅供启发，不当作已核实事实")}</span></div>
+        <ul class="small" style="margin:6px 0 0;padding-left:18px">${(t.plan.references || []).map(r => `<li><b>${esc(r.id || "-")}</b> ${esc(r.title)} <span class="muted">（${esc((r.tags || []).join("、") || "无标签")}）</span></li>`).join("")}</ul>
+      </div>` : ""}
       ${subs.map((s,i) => {
         const st = s.status === "completed" ? '<span class="pill ok">已完成</span>'
           : s.status === "running" ? '<span class="pill wait">进行中</span>'

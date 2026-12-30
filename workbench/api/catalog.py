@@ -22,6 +22,8 @@
 | POST   | /api/keys | {provider_id, label?, secret, weight?} | 新增密钥（加密入库） |
 | DELETE | /api/keys/{key_id} | - | 删除密钥 |
 | POST   | /api/keys/{key_id}/enable | - | 重新启用被冷却/禁用的密钥 |
+| GET    | /api/cases?q=&limit=5 | - | 案例库关键词检索（easyeda-agent 802 套案例目录，仅参考非证据） |
+| GET    | /api/cases/library | - | 案例库概况（是否可用、条数、路径） |
 """
 from __future__ import annotations
 
@@ -140,6 +142,18 @@ def register(router: Router, wb: "Workbench") -> None:
         wb.re_enable_key(int(req.params["key_id"]))
         return {"ok": True}
 
+    # ---------- 案例库（Phase 3.2） ----------
+    def case_library(req: Request) -> dict:
+        return {"ok": True, "library": wb.case_library()}
+
+    def search_cases(req: Request) -> dict:
+        q = (req.query.get("q") or "").strip()
+        try:
+            limit = int(req.query.get("limit") or 5)
+        except ValueError:
+            raise ApiError("limit 必须是数字", 400)
+        return {"ok": True, "q": q, "cases": wb.search_cases(q, limit=limit)}
+
     router.get("/api/teams", list_teams)
     router.post("/api/teams", create_team)
     router.get("/api/teams/{team_id}", get_team)
@@ -161,3 +175,5 @@ def register(router: Router, wb: "Workbench") -> None:
     router.post("/api/keys", add_key)
     router.delete("/api/keys/{key_id}", delete_key)
     router.post("/api/keys/{key_id}/enable", enable_key)
+    router.get("/api/cases/library", case_library)
+    router.get("/api/cases", search_cases)

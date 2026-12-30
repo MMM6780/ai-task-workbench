@@ -999,6 +999,15 @@ class Workbench:
         self.db.setting_set("task_templates", keep)
         audit.log(self.db, "boss", "delete_task_template", "template", str(template_id), {})
 
+    # ------------------------------------------------------------------ 案例库（Phase 3.2）
+    def case_library(self) -> dict:
+        from . import cases as case_lib
+        return case_lib.catalog_info(self.db)
+
+    def search_cases(self, query: str, limit: int = 5) -> list[dict]:
+        from . import cases as case_lib
+        return case_lib.search_cases(self.db, query, limit=limit)
+
     # ------------------------------------------------------------------ 轻量知识库（任务参考资料）
     def add_knowledge(self, task_id: str, path: str, name: str | None = None) -> dict:
         from .knowledge import add_knowledge as _add

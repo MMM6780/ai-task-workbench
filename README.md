@@ -22,7 +22,7 @@ Windows 下可直接双击 `启动工作台.bat`。
 | `python -m workbench serve` | 启动本地 HTTP 服务与界面（默认 127.0.0.1:8765） |
 | `python -m workbench demo` | 命令行跑通一遍「提交→四级审批→执行→交付」闭环（本地兜底引擎） |
 | `python -m workbench stats` | 打印任务与调用统计 |
-| `python -m unittest discover -s tests` | 运行测试（118 项：核心闭环 19 + 接口层 10 + 通知 6 + 迁移 4 + 备份恢复 2 + 日志 3 + 多协议 8 + 用量预算 4 + 任务操作 8 + 执行器健壮性 9 + 执行策略 6 + 团队与模板 8 + 轻量知识库 11 + EDA 环境探测 20） |
+| `python -m unittest discover -s tests` | 运行测试（128 项：核心闭环 19 + 接口层 10 + 通知 6 + 迁移 4 + 备份恢复 2 + 日志 3 + 多协议 8 + 用量预算 4 + 任务操作 8 + 执行器健壮性 9 + 执行策略 6 + 团队与模板 8 + 轻量知识库 11 + EDA 环境探测 20 + 案例库检索 10） |
 
 常用参数：`--data-dir <目录>`（默认 `%LOCALAPPDATA%\AITaskWorkbench`，含 `workbench.db` 与 `master.key`）、`--host`、`--port`、`--no-browser`。
 
@@ -60,6 +60,7 @@ ai-task-workbench/
 │  ├─ services/
 │  │  ├─ engine.py         核心门面：提交、四关审批、驳回/补充/介入/取消、团队与密钥管理、通知触发
 │  │  ├─ eda_env.py        EDA 环境探测：easyeda CLI 版本、daemon、连接器、宿主兼容性、修复指引与缓存
+│  │  ├─ cases.py          案例库检索：802 套 EDA 案例目录（workbench/data/cases_catalog.json）关键词检索，EDA 任务拆解时作「参考非证据」输入
 │  │  ├─ notify.py         主动通知：落库、去重、广播给桌面端
 │  │  ├─ usage.py          用量与费用汇总（executions + 提供方/全局单价）
 │  │  ├─ backup.py         备份与恢复：数据库快照（剔除 api_keys）、导入校验、恢复前安全副本
@@ -87,7 +88,8 @@ ai-task-workbench/
 │  ├─ test_executor_resilience.py 9 项执行器测试（幂等/依赖快照/并发度/调用上限/受阻恢复/启动续跑）
 │  ├─ test_execution_policy.py 6 项执行策略测试（默认值/覆盖/收敛/校验/运行时同步）
 │  ├─ test_teams_templates.py 8 项团队编辑、内置团队与任务模板测试
-│  └─ test_eda_env.py      20 项 EDA 环境探测测试（CLI/daemon/连接器/宿主/缓存/接口/受阻提示）
+│  ├─ test_eda_env.py      20 项 EDA 环境探测测试（CLI/daemon/连接器/宿主/缓存/接口/受阻提示）
+│  └─ test_cases.py        10 项案例库检索与 planner 参考输入测试
 ├─ scripts/
 │  └─ build.ps1            一键构建：同步版本号 → 测试 → PyInstaller → icacls → 真实 exe 冒烟
 ├─ 接口文档.md             全部 REST 接口清单
@@ -136,6 +138,12 @@ intake → ①G1 提交确认 → planning → ②G2 方案审批 → exec_plann
 - 「运行环境」页展示探测明细（CLI 路径与版本、daemon 状态与端口、连接器窗口数、宿主兼容性、原始检查项）与完整修复指引，可点「重新探测」；可填写 easyeda 可执行文件路径并保存立即重探（存 `settings.eda`）。默认值 `easyeda` 会依次在 PATH 与 `~/.qoder-cn/tools/easyeda-agent/*/easyeda.exe` 自动查找。
 - EDA 子任务执行前实时校验环境：未就绪时任务受阻，错误信息含「EDA 环境未就绪：原因。修复：…」，属配置类错误不重试；环境修复后点「继续执行」即可续跑。
 
+### 案例库参考输入（Phase 3.2）
+
+- 随包分发 802 套 EDA 案例目录（`workbench/data/cases_catalog.json`，只含 id/标题/关键词/标签/压缩包相对路径，不含原件）；`GET /api/cases?q=&limit=5` 关键词检索，`GET /api/cases/library` 查看条数与路径。
+- EDA 任务（EDA 团队，或标题/描述/规格含 PCB、原理图、电源板等关键词）在方案拆解时自动检索相似案例，写入 `plan.references`（每条带 `note: 参考非证据`）并把参考条目注入规划提示词；非 EDA 任务不检索。
+- 任务详情「任务方案」区展示参考案例列表并标注「参考非证据」，方案审批时可据此判断方案是否参考了合适案例。`settings.cases.catalog_path` 可覆盖目录文件路径，文件损坏/缺失时自动降级为无参考案例。
+
 ### 执行策略与断点恢复
 
 - 「审批与设置 → 执行策略」可调三项：并发度（1~8，默认 2，无依赖子任务并行，1 为完全串行）、单子任务重试上限（1~10，默认 3，含首次，指数退避）、单任务总调用上限（0~500，默认 40，0 不限）。设置存 `settings.execution`，保存后立即生效并记审计。
@@ -171,6 +179,7 @@ intake → ①G1 提交确认 → planning → ②G2 方案审批 → exec_plann
 - 模型协议支持 OpenAI 兼容（默认）、Anthropic Messages、Gemini generateContent、OpenAI Responses；由提供方 `config.protocol` 选择，`config.reasoning_effort` / `config.thinking_budget` 控制思考档位，`config.stream` 控制流式。
 - 服务器默认仅监听 127.0.0.1，无登录鉴权（单机自用定位）。
 - EDA 适配器需要本机已安装 easyeda-agent CLI、daemon 与 EasyEDA Pro 连接器（可在「运行环境」页查看状态与修复指引并配置可执行文件路径）；子任务需通过方案中的 `eda_args`/`verify_args` 提供具体动作。
+- 案例库为关键词检索（非向量检索）：仅用标题/关键词/标签/压缩包名打分，返回的案例只作参考、不构成已核实证据；目录元数据来自本机下载的案例清单，不含压缩包内容。
 - 预算估算基于 token 单价设置（提供方 `config.price_in_per_1k` / `price_out_per_1k` 优先，回退全局 `pricing`），默认单价为 0；设置 `budget_limit_per_task` 后 G3 超预算会拦截并退回方案审批；实际以 executions 记录为准，可在「用量与费用」接口按任务/提供方/Key/天汇总并导出 CSV。
 
 ## 运行 exe（打包版）
