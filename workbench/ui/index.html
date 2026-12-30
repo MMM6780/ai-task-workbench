@@ -123,6 +123,13 @@ tr:last-child td{border-bottom:none}
 .pill.ok{background:var(--ok-soft);color:var(--ok)}
 .pill.bad{background:var(--bad-soft);color:var(--bad)}
 .pill.wait{background:var(--warn-soft);color:var(--warn)}
+.nav .env-pill{margin-left:auto;font-size:11px;line-height:18px;padding:0 7px;border-radius:999px;background:#33405a;color:#aab6cc}
+.nav .env-pill.ok{background:#173f33;color:#7fe0b8}
+.nav .env-pill.bad{background:#4a2323;color:#ff9d92}
+.env-banner{border-left:4px solid var(--warn);background:var(--warn-soft);border-radius:10px;padding:12px 16px;margin-bottom:16px}
+.env-banner .small{color:#7a5410}
+.env-fix{margin:6px 0 0;padding-left:20px;font-size:13px;color:#7a5410}
+.env-fix li{margin:3px 0}
 /* 主动通知弹窗：AI 完成环节 / 需要审批 / 出现问题 */
 .notif-mask{position:fixed;inset:0;background:rgba(20,26,38,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:120}
 .notif{background:#fff;border-radius:14px;width:100%;max-width:480px;padding:22px 24px;box-shadow:0 18px 60px rgba(0,0,0,.3);border-top:5px solid var(--brand)}
@@ -144,6 +151,7 @@ tr:last-child td{border-bottom:none}
     <div class="nav on" data-view="board"><span class="dot"></span>任务看板</div>
     <div class="nav" data-view="approvals"><span class="dot"></span>审批中心</div>
     <div class="nav" data-view="providers"><span class="dot"></span>模型与密钥</div>
+    <div class="nav" data-view="env"><span class="dot"></span>运行环境<span class="env-pill wait" id="navEnvPill">检测中</span></div>
     <div class="nav" data-view="teams"><span class="dot"></span>团队编制</div>
     <div class="nav" data-view="settings"><span class="dot"></span>审批与设置</div>
     <div class="nav" data-view="audit"><span class="dot"></span>审计日志</div>
@@ -194,9 +202,17 @@ async function renderBoard(){
   if(b.q) qs.set("q", b.q);
   if(b.status) qs.set("status", b.status);
   qs.set("limit", b.limit); qs.set("offset", b.offset);
-  const [{tasks, total}, {stats}, {teams}, {templates}] = await Promise.all([
-    api("GET","/api/tasks?" + qs.toString()), api("GET","/api/stats"), api("GET","/api/teams"), api("GET","/api/task-templates")]);
+  const [{tasks, total}, {stats}, {teams}, {templates}, {eda}] = await Promise.all([
+    api("GET","/api/tasks?" + qs.toString()), api("GET","/api/stats"), api("GET","/api/teams"), api("GET","/api/task-templates"), api("GET","/api/env/eda")]);
   state.teams = teams; state.templates = templates;
+  applyEnvBadge(eda);
+  const envBanner = eda && !eda.ready ? `<div class="env-banner">
+      <div class="row" style="justify-content:space-between;gap:10px">
+        <div><b>EDA 环境未就绪</b> <span class="small">${esc(eda.summary || "")}</span></div>
+        <button class="btn sm ghost" onclick="showView('env')">查看修复指引</button>
+      </div>
+      ${(eda.fixes || []).length ? `<div class="small" style="margin-top:4px">${esc(eda.fixes[0])}</div>` : ""}
+    </div>` : "";
   const teamOpts = teams.map(t => `<option value="${t.id}">${esc(t.name)}（${t.roles.length} 个角色）</option>`).join("");
   const tplOpts = templates.map(tp => `<option value="${esc(tp.id)}">${esc(tp.name)}</option>`).join("");
   const statuses = {running:"处理中", awaiting_approval:"待审批", paused:"已暂停", blocked:"执行受阻", completed:"已完成", cancelled:"已取消"};
@@ -206,6 +222,7 @@ async function renderBoard(){
   $("#main").innerHTML = `
     <h1>任务看板</h1>
     <div class="sub">用一句话说清你要什么，剩下的交给系统拆解、找 AI 干活，每个关键节点都等你点头。</div>
+    ${envBanner}
     <div class="stats">
       <div class="stat"><div class="n">${stats.tasks_total}</div><div class="l">全部需求</div></div>
       <div class="stat"><div class="n">${stats.tasks_waiting}</div><div class="l">等你审批</div></div>
@@ -895,6 +912,73 @@ async function addRole(teamId){
   }catch(e){ toast(e.message); }
 }
 
+/* ============ 视图：运行环境（EDA 环境探测） ============ */
+function applyEnvBadge(eda){
+  state.env = eda || null;
+  const pill = $("#navEnvPill");
+  if(!pill) return;
+  if(!eda){ pill.className = "env-pill wait"; pill.textContent = "检测中"; pill.title = ""; return; }
+  pill.className = "env-pill " + (eda.ready ? "ok" : "bad");
+  pill.textContent = eda.ready ? "已就绪" : "未就绪";
+  pill.title = eda.summary || "";
+}
+function showView(name){
+  const nav = document.querySelector(`.nav[data-view="${name}"]`);
+  if(nav) nav.click();
+}
+async function renderEnv(refresh){
+  const {eda} = await api("GET", "/api/env/eda" + (refresh ? "?refresh=1" : ""));
+  applyEnvBadge(eda);
+  const cli = eda.cli || {}, dm = eda.daemon || {}, cn = eda.connector || {}, host = eda.host || {};
+  const fixes = eda.fixes || [], checks = eda.checks || [];
+  const cliDetail = cli.found ? `版本 ${esc(cli.version || "未知")}<br><span class="mono muted">${esc(cli.path || "")}</span>` : esc(cli.error || "未找到");
+  const dmDetail = dm.running ? `版本 ${esc(dm.version || "未知")}${dm.port ? "，端口 " + esc(String(dm.port)) : ""}` : esc(dm.error || dm.detail || "未运行");
+  const cnDetail = cn.connected ? `已连接 ${cn.windows} 个 EasyEDA 窗口` : esc(cn.detail || cn.fix || "未连接");
+  const hostPill = host.verdict === "block" ? '<span class="pill bad">不兼容</span>'
+    : host.verdict ? `<span class="pill ${host.verdict === "ok" ? "ok" : "wait"}">${esc(host.verdict)}</span>` : '<span class="pill wait">未知</span>';
+  const hostDetail = host.detail || (host.baseline || host.recommended ? `基线 ${host.baseline || "-"}，建议 ${host.recommended || "-"}` : "未返回");
+  $("#main").innerHTML = `<h1>运行环境</h1>
+    <div class="sub">EDA 设计能力依赖本机 easyeda-agent CLI、后台 daemon 与 EasyEDA Pro 连接器；应用启动时自动探测一次，也可随时重新探测。</div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;gap:10px">
+        <div class="row" style="gap:10px">
+          <span class="tag ${eda.ready ? "done" : "bad"}">${esc(eda.status_label || (eda.ready ? "已就绪" : "未就绪"))}</span>
+          <b>${esc(eda.summary || "")}</b>
+        </div>
+        <div class="row" style="gap:8px">
+          <span class="small muted">探测时间 ${fmtTime(eda.checked_at)}</span>
+          <button class="btn sm" onclick="renderEnv(true)">重新探测</button>
+        </div>
+      </div>
+      ${fixes.length ? `<div class="sec-title">修复指引</div><ol class="env-fix">${fixes.map(f => `<li>${esc(f)}</li>`).join("")}</ol>` : ""}
+      <div class="sec-title">探测明细</div>
+      <table><thead><tr><th>检查项</th><th>状态</th><th>说明</th></tr></thead><tbody>
+        <tr><td>easyeda CLI</td><td>${cli.found ? '<span class="pill ok">已找到</span>' : '<span class="pill bad">未找到</span>'}</td><td class="small">${cliDetail}</td></tr>
+        <tr><td>后台 daemon</td><td>${dm.running ? '<span class="pill ok">运行中</span>' : '<span class="pill bad">未运行</span>'}</td><td class="small">${dmDetail}</td></tr>
+        <tr><td>EasyEDA 连接器</td><td>${cn.connected ? '<span class="pill ok">已连接</span>' : '<span class="pill bad">未连接</span>'}</td><td class="small">${cnDetail}</td></tr>
+        <tr><td>宿主兼容性</td><td>${hostPill}</td><td class="small">${esc(hostDetail)}</td></tr>
+      </tbody></table>
+      ${checks.length ? `<div class="sec-title">原始检查项（easyeda health）</div>
+      <table><thead><tr><th>名称</th><th>状态</th><th>说明</th><th>建议</th></tr></thead><tbody>
+      ${checks.map(c => `<tr><td class="mono">${esc(c.name)}</td><td><span class="pill ${c.status === "ok" ? "ok" : "bad"}">${esc(c.status)}</span></td><td class="small">${esc(c.detail)}</td><td class="small muted">${esc(c.fix || "")}</td></tr>`).join("")}
+      </tbody></table>` : ""}
+    </div>
+    <div class="card"><h3>easyeda 可执行文件</h3>
+      <div class="sub">填 easyeda（在 PATH 中时）或 easyeda.exe 的完整路径；默认名会在 PATH 与常见安装目录中自动查找。保存后立即重新探测。</div>
+      <div class="row" style="align-items:flex-end;gap:10px">
+        <div class="grow"><label class="f">可执行文件路径（当前配置：${esc(eda.executable || "")}${eda.resolved_path ? " → 已解析：" + esc(eda.resolved_path) : ""}）</label><input id="edaExe" value="${esc(eda.executable || "")}" placeholder="easyeda 或 C:\\...\\easyeda.exe"></div>
+        <div><button class="btn" onclick="saveEdaSettings()">保存并重新探测</button></div>
+      </div>
+    </div>`;
+}
+async function saveEdaSettings(){
+  try{
+    const {eda} = await api("POST", "/api/settings/eda", {executable: $("#edaExe").value.trim()});
+    applyEnvBadge(eda); toast("已保存并重新探测");
+    await renderEnv(false);
+  }catch(e){ toast(e.message); }
+}
+
 /* ============ 视图：审批与设置 ============ */
 async function renderSettings(){
   const {approval_template, pricing, execution} = await api("GET","/api/settings");
@@ -998,7 +1082,7 @@ async function renderAudit(){
     add_key:"添加密钥", add_provider:"添加提供方", delete_key:"删除密钥", delete_provider:"删除提供方", create_team:"创建团队",
     "intervene:pause":"暂停任务", "intervene:resume":"恢复任务", cancel:"取消任务", resume_task:"继续执行",
     recover_resume:"启动自动续跑", recover_resume_error:"启动续跑失败", recover_error:"启动恢复异常",
-    "settings:execution":"保存执行策略", stage_error:"环节出错"};
+    "settings:execution":"保存执行策略", "settings:eda":"保存 EDA 配置", stage_error:"环节出错"};
   $("#main").innerHTML = `<h1>审计日志</h1>
     <div class="sub">追加式记录、不可修改删除：谁提的需求、何时审批、调用哪个模型，全程可溯。</div>
     <div class="card">
@@ -1181,7 +1265,7 @@ pollNotifications();
 setInterval(pollNotifications, 3000);
 
 /* ============ 路由 ============ */
-const views = { board: renderBoard, approvals: renderApprovals, providers: renderProviders, teams: renderTeams, settings: renderSettings, audit: renderAudit, usage: renderUsage, notifications: renderNotifications };
+const views = { board: renderBoard, approvals: renderApprovals, providers: renderProviders, env: renderEnv, teams: renderTeams, settings: renderSettings, audit: renderAudit, usage: renderUsage, notifications: renderNotifications };
 document.querySelectorAll(".nav").forEach(n => n.onclick = () => {
   document.querySelectorAll(".nav").forEach(x => x.classList.remove("on"));
   n.classList.add("on"); state.view = n.dataset.view; views[state.view]();

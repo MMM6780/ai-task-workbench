@@ -200,6 +200,8 @@ def run(config: AppConfig | None = None, open_browser: bool | None = None) -> No
         )
         return
     server.workbench.notifier.add_sink(_desktop_sink)
+    # 启动时后台探测 EDA 环境（CLI / daemon / 连接器），不阻塞服务启动
+    server.workbench.eda_env.refresh_async()
     url = f"http://{config.host}:{config.port}"
     try:
         port_file(config).write_text(str(config.port), encoding="utf-8")

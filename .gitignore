@@ -18,6 +18,9 @@ master.key
 logs/
 *.log
 
+# 测试临时目录（本机 TEMP 不可写时用）
+.tmp-test/
+
 # 本地虚拟环境
 .venv/
 venv/

@@ -40,6 +40,7 @@ a = Analysis(
         "workbench.api.usage",
         "workbench.api.router",
         "workbench.services.engine",
+        "workbench.services.eda_env",
         "workbench.services.notify",
         "workbench.services.backup",
         "workbench.services.usage",

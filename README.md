@@ -22,7 +22,7 @@ Windows 下可直接双击 `启动工作台.bat`。
 | `python -m workbench serve` | 启动本地 HTTP 服务与界面（默认 127.0.0.1:8765） |
 | `python -m workbench demo` | 命令行跑通一遍「提交→四级审批→执行→交付」闭环（本地兜底引擎） |
 | `python -m workbench stats` | 打印任务与调用统计 |
-| `python -m unittest discover -s tests` | 运行测试（98 项：核心闭环 19 + 接口层 10 + 通知 6 + 迁移 4 + 备份恢复 2 + 日志 3 + 多协议 8 + 用量预算 4 + 任务操作 8 + 执行器健壮性 9 + 执行策略 6 + 团队与模板 8 + 轻量知识库 11） |
+| `python -m unittest discover -s tests` | 运行测试（118 项：核心闭环 19 + 接口层 10 + 通知 6 + 迁移 4 + 备份恢复 2 + 日志 3 + 多协议 8 + 用量预算 4 + 任务操作 8 + 执行器健壮性 9 + 执行策略 6 + 团队与模板 8 + 轻量知识库 11 + EDA 环境探测 20） |
 
 常用参数：`--data-dir <目录>`（默认 `%LOCALAPPDATA%\AITaskWorkbench`，含 `workbench.db` 与 `master.key`）、`--host`、`--port`、`--no-browser`。
 
@@ -37,7 +37,7 @@ ai-task-workbench/
 │  │  ├─ http.py           路由表 Router、Request/Response、ApiError
 │  │  ├─ tasks.py          任务：列表/详情/提交/审批/驳回/补充/暂停恢复/取消
 │  │  ├─ catalog.py        目录：团队、模型提供方、API 密钥
-│  │  ├─ system.py         系统：健康检查、设置、审计、统计、退出、界面前台状态
+│  │  ├─ system.py         系统：健康检查、设置、EDA 环境探测、审计、统计、退出、界面前台状态
 │  │  ├─ notifications.py  通知：增量拉取、已读确认
 │  │  ├─ backup.py         备份与恢复：导出 zip、校验并导入恢复
 │  │  ├─ usage.py          用量与费用：按任务/提供方/Key/天汇总、CSV 导出
@@ -59,6 +59,7 @@ ai-task-workbench/
 │  │  └─ registry.py       能力注册表 + Key 池轮换 + 失败降级 + 执行日志
 │  ├─ services/
 │  │  ├─ engine.py         核心门面：提交、四关审批、驳回/补充/介入/取消、团队与密钥管理、通知触发
+│  │  ├─ eda_env.py        EDA 环境探测：easyeda CLI 版本、daemon、连接器、宿主兼容性、修复指引与缓存
 │  │  ├─ notify.py         主动通知：落库、去重、广播给桌面端
 │  │  ├─ usage.py          用量与费用汇总（executions + 提供方/全局单价）
 │  │  ├─ backup.py         备份与恢复：数据库快照（剔除 api_keys）、导入校验、恢复前安全副本
@@ -71,7 +72,7 @@ ai-task-workbench/
 │  │  ├─ exec_planner.py   执行计划与预算估算
 │  │  └─ executor.py       依赖感知并发调度、指数退避重试、总调用上限保护、上游产物交接、断点续跑（已完成子任务不重跑）
 │  ├─ server.py            HTTP 服务薄壳：接路由、绑端口、启停服务
-│  ├─ ui/index.html        单文件内嵌界面（任务看板/审批中心/模型与密钥/团队编制/设置/审计）
+│  ├─ ui/index.html        单文件内嵌界面（任务看板/审批中心/模型与密钥/运行环境/团队编制/设置/审计）
 │  └─ __main__.py          CLI 入口
 ├─ tests/
 │  ├─ test_workbench.py    19 项核心闭环测试
@@ -85,7 +86,8 @@ ai-task-workbench/
 │  ├─ test_task_ops.py     8 项任务操作测试（搜索分页/子任务增删改/重试/报告/超时/提供方编辑）
 │  ├─ test_executor_resilience.py 9 项执行器测试（幂等/依赖快照/并发度/调用上限/受阻恢复/启动续跑）
 │  ├─ test_execution_policy.py 6 项执行策略测试（默认值/覆盖/收敛/校验/运行时同步）
-│  └─ test_teams_templates.py 8 项团队编辑、内置团队与任务模板测试
+│  ├─ test_teams_templates.py 8 项团队编辑、内置团队与任务模板测试
+│  └─ test_eda_env.py      20 项 EDA 环境探测测试（CLI/daemon/连接器/宿主/缓存/接口/受阻提示）
 ├─ scripts/
 │  └─ build.ps1            一键构建：同步版本号 → 测试 → PyInstaller → icacls → 真实 exe 冒烟
 ├─ 接口文档.md             全部 REST 接口清单
@@ -128,6 +130,12 @@ intake → ①G1 提交确认 → planning → ②G2 方案审批 → exec_plann
 - 本地兜底引擎排在最后，保证任何情况下闭环不空转。
 - EDA 写入类动作没有回读校验参数直接拒绝执行；某提供方失败且后面还有候选时，错误信息附「已切换下一提供方」留痕。
 
+### EDA 环境探测（Phase 3.1）
+
+- 启动时后台探测本机 easyeda-agent CLI 版本、daemon、连接器与宿主兼容性（`easyeda --version` + `easyeda health`），侧栏「运行环境」显示已就绪 / 未就绪；看板在未就绪时提示原因与首条修复指引。
+- 「运行环境」页展示探测明细（CLI 路径与版本、daemon 状态与端口、连接器窗口数、宿主兼容性、原始检查项）与完整修复指引，可点「重新探测」；可填写 easyeda 可执行文件路径并保存立即重探（存 `settings.eda`）。默认值 `easyeda` 会依次在 PATH 与 `~/.qoder-cn/tools/easyeda-agent/*/easyeda.exe` 自动查找。
+- EDA 子任务执行前实时校验环境：未就绪时任务受阻，错误信息含「EDA 环境未就绪：原因。修复：…」，属配置类错误不重试；环境修复后点「继续执行」即可续跑。
+
 ### 执行策略与断点恢复
 
 - 「审批与设置 → 执行策略」可调三项：并发度（1~8，默认 2，无依赖子任务并行，1 为完全串行）、单子任务重试上限（1~10，默认 3，含首次，指数退避）、单任务总调用上限（0~500，默认 40，0 不限）。设置存 `settings.execution`，保存后立即生效并记审计。
@@ -162,7 +170,7 @@ intake → ①G1 提交确认 → planning → ②G2 方案审批 → exec_plann
 
 - 模型协议支持 OpenAI 兼容（默认）、Anthropic Messages、Gemini generateContent、OpenAI Responses；由提供方 `config.protocol` 选择，`config.reasoning_effort` / `config.thinking_budget` 控制思考档位，`config.stream` 控制流式。
 - 服务器默认仅监听 127.0.0.1，无登录鉴权（单机自用定位）。
-- EDA 适配器需要本机已安装 easyeda-agent CLI 并启动 EasyEDA Pro 连接器；子任务需通过方案中的 `eda_args`/`verify_args` 提供具体动作。
+- EDA 适配器需要本机已安装 easyeda-agent CLI、daemon 与 EasyEDA Pro 连接器（可在「运行环境」页查看状态与修复指引并配置可执行文件路径）；子任务需通过方案中的 `eda_args`/`verify_args` 提供具体动作。
 - 预算估算基于 token 单价设置（提供方 `config.price_in_per_1k` / `price_out_per_1k` 优先，回退全局 `pricing`），默认单价为 0；设置 `budget_limit_per_task` 后 G3 超预算会拦截并退回方案审批；实际以 executions 记录为准，可在「用量与费用」接口按任务/提供方/Key/天汇总并导出 CSV。
 
 ## 运行 exe（打包版）

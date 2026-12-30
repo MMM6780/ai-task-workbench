@@ -20,9 +20,10 @@ class EDAAdapter(Adapter):
     adapter_type = "eda"
     needs_key = False
 
-    def __init__(self, provider: dict, executable: str = "easyeda"):
+    def __init__(self, provider: dict, executable: str = "easyeda", env_probe=None):
         super().__init__(provider)
         self.executable = executable
+        self.env_probe = env_probe
 
     def _resolved_exe(self) -> str | None:
         exe = (self.executable or "").strip()
@@ -33,6 +34,21 @@ class EDAAdapter(Adapter):
         return shutil.which(exe)
 
     def available(self) -> tuple[bool, str]:
+        if self.env_probe is not None:
+            try:
+                info = self.env_probe.check()
+            except Exception:
+                info = None
+            if isinstance(info, dict):
+                if info.get("ready"):
+                    return True, ""
+                summary = str(info.get("summary") or "EDA 环境未就绪").replace("未就绪：", "", 1)
+                fixes = [f for f in (info.get("fixes") or []) if f]
+                hint = "；".join(fixes[:2])
+                msg = f"EDA 环境未就绪：{summary}"
+                if hint:
+                    msg += f"。修复：{hint}"
+                return False, msg
         if not self._resolved_exe():
             return False, f"未检测到 easyeda CLI（配置值：{self.executable}），请先安装并启动 EasyEDA Pro 与连接器"
         return True, ""

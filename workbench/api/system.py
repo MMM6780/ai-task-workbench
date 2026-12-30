@@ -7,6 +7,8 @@
 | POST | /api/settings/approval-template | {gates: {关卡: {enabled?, timeout_minutes?, timeout_action?}}} | 保存审批模板 |
 | POST | /api/settings/pricing | {est_tokens_in?, est_tokens_out?, price_in_per_1k?, price_out_per_1k?, budget_limit_per_task?} | 保存预算估算参数 |
 | POST | /api/settings/execution | {concurrency?, max_attempts?, max_calls_per_task?} | 保存执行策略（并发度 / 重试上限 / 总调用上限） |
+| GET  | /api/env/eda | ?refresh=1 | EDA 环境探测（CLI 版本 / daemon / 连接器 / 宿主兼容性 / 修复指引） |
+| POST | /api/settings/eda | {executable} | 保存 easyeda 可执行文件路径并立即重新探测 |
 | GET  | /api/audit | - | 最近审计日志，?limit=200 |
 | GET  | /api/stats | - | 任务与调用统计 |
 | POST | /api/shutdown | - | 关闭本地服务 |
@@ -45,6 +47,7 @@ def register(router: Router, wb: "Workbench", on_shutdown: Callable[[], None] | 
             "approval_template": wb.approval_template(),
             "pricing": wb.db.setting_get("pricing", {}),
             "execution": wb.get_execution_policy(),
+            "eda": wb.eda_settings(),
             "stages": S.STAGE_LABELS,
         }
 
@@ -85,6 +88,14 @@ def register(router: Router, wb: "Workbench", on_shutdown: Callable[[], None] | 
         saved = wb.set_execution_policy(req.body or {})
         return {"ok": True, "execution": saved}
 
+    def get_eda_env(req: Request) -> dict:
+        refresh = str(req.query.get("refresh") or "").strip().lower() in ("1", "true", "yes")
+        return {"ok": True, "eda": wb.get_eda_env(refresh=refresh)}
+
+    def save_eda(req: Request) -> dict:
+        env = wb.set_eda_settings(req.body or {})
+        return {"ok": True, "eda": env, "settings": wb.eda_settings()}
+
     def list_audit(req: Request) -> dict:
         return {"ok": True, "audit": audit.list_recent(wb.db, int(req.query.get("limit", 200)))}
 
@@ -106,6 +117,8 @@ def register(router: Router, wb: "Workbench", on_shutdown: Callable[[], None] | 
     router.post("/api/settings/approval-template", save_approval_template)
     router.post("/api/settings/pricing", save_pricing)
     router.post("/api/settings/execution", save_execution)
+    router.get("/api/env/eda", get_eda_env)
+    router.post("/api/settings/eda", save_eda)
     router.get("/api/audit", list_audit)
     router.get("/api/stats", stats)
     router.post("/api/shutdown", shutdown)

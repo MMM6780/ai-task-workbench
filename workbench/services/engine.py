@@ -21,6 +21,7 @@ from ..domain.templates import DEFAULT_APPROVAL_TEMPLATE, DEFAULT_PRICING
 from ..security.vault import Vault
 from ..util import dumps, loads, mask_secret, new_id, now_iso, truncate
 from . import audit, seed, usage
+from .eda_env import EdaEnvProbe
 from .execution_policy import DEFAULTS as EXEC_DEFAULTS, execution_policy, save_execution_policy
 from .notify import KIND_APPROVAL, KIND_COMPLETED, KIND_ERROR, KIND_TIMEOUT, Notifier
 from ..orchestration import exec_planner, executor, intake, planner
@@ -34,7 +35,9 @@ class Workbench:
         self.db = Database(self.config.db_path)
         self.db.init_schema()
         self.vault = Vault(self.config.vault_key_path)
-        self.registry = Registry(self.db, self.config, self.vault)
+        # EDA 环境探测（CLI / daemon / 连接器），界面与执行链路共用同一份缓存
+        self.eda_env = EdaEnvProbe(lambda: self.config.eda_executable)
+        self.registry = Registry(self.db, self.config, self.vault, self.eda_env)
         seed.ensure_seed(self.db)
         self._ensure_settings()
         # 主动通知中心：到达审批关 / 任务完成 / 环节出错时写入并触发弹窗
@@ -58,6 +61,12 @@ class Workbench:
             self.db.setting_set("pricing", merged)
         if self.db.setting_get("execution", None) is None:
             self.db.setting_set("execution", dict(EXEC_DEFAULTS))
+        eda = self.db.setting_get("eda", None)
+        if not isinstance(eda, dict):
+            eda = {"executable": self.config.eda_executable}
+            self.db.setting_set("eda", eda)
+        exe = str(eda.get("executable") or "").strip()
+        self.config.eda_executable = exe or "easyeda"
 
     # ------------------------------------------------------------------ 执行策略
     def get_execution_policy(self) -> dict:
@@ -71,6 +80,23 @@ class Workbench:
         self.config.max_calls_per_task = int(saved["max_calls_per_task"])
         audit.log(self.db, operator, "settings:execution", "settings", "execution", dict(saved))
         return saved
+
+    # ------------------------------------------------------------------ EDA 环境
+    def eda_settings(self) -> dict:
+        return {"executable": self.config.eda_executable}
+
+    def set_eda_settings(self, data: dict, operator: str = "boss") -> dict:
+        """保存 easyeda 可执行文件路径并立即重新探测环境。"""
+        exe = str((data or {}).get("executable") or "").strip() or "easyeda"
+        if len(exe) > 500:
+            raise ValueError("easyeda 可执行文件路径过长")
+        self.db.setting_set("eda", {"executable": exe})
+        self.config.eda_executable = exe
+        audit.log(self.db, operator, "settings:eda", "settings", "eda", {"executable": exe})
+        return self.eda_env.get(refresh=True)
+
+    def get_eda_env(self, refresh: bool = False) -> dict:
+        return self.eda_env.get(refresh=refresh)
 
     def approval_template(self) -> dict:
         return self.db.setting_get("approval_template", None) or json.loads(json.dumps(DEFAULT_APPROVAL_TEMPLATE))

@@ -17,10 +17,11 @@ _SECRET_LEAK_FIELDS = ("api_key", "secret", "token")
 
 
 class Registry:
-    def __init__(self, db: Database, config, vault):
+    def __init__(self, db: Database, config, vault, eda_env=None):
         self.db = db
         self.config = config
         self.vault = vault
+        self.eda_env = eda_env
 
     def _build(self, provider: dict) -> Adapter | None:
         kind = provider.get("adapter")
@@ -29,7 +30,7 @@ class Registry:
         if kind == "llm":
             return LLMAdapter(provider)
         if kind == "eda":
-            return EDAAdapter(provider, self.config.eda_executable)
+            return EDAAdapter(provider, self.config.eda_executable, self.eda_env)
         return None
 
     def run(self, capability: str, request: AdapterRequest, task_id: str, subtask_id: str | None = None, attempt: int = 1) -> AdapterResult:

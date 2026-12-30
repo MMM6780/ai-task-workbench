@@ -55,6 +55,8 @@ class RouterTests(unittest.TestCase):
         self.assertIn(("POST", "/api/shutdown"), routes)
         self.assertIn(("POST", "/api/keys/{key_id}/enable"), routes)
         self.assertIn(("POST", "/api/teams/{team_id}/roles"), routes)
+        self.assertIn(("GET", "/api/env/eda"), routes)
+        self.assertIn(("POST", "/api/settings/eda"), routes)
 
 
 class HttpRoundTripTests(unittest.TestCase):

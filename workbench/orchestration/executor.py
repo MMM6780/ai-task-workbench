@@ -19,7 +19,7 @@ from ..domain import stages as S
 from ..services.execution_policy import execution_policy
 from ..util import dumps, loads, truncate
 
-_NON_RETRYABLE = ("动作参数为空", "回读校验", "未检测到", "缺少接口地址", "暂只支持", "暂不支持", "无可用密钥",
+_NON_RETRYABLE = ("动作参数为空", "回读校验", "未检测到", "EDA 环境未就绪", "缺少接口地址", "暂只支持", "暂不支持", "无可用密钥",
                   "密钥解密失败", "没有可用于", "任务已取消", "任务已暂停")
 _NON_RETRYABLE_HTTP = ("HTTP 400", "HTTP 401", "HTTP 403", "HTTP 404")
 _CALL_LIMIT_PREFIX = "已超过单任务总调用上限"
