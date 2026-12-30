@@ -43,7 +43,12 @@ _FIX_CONNECTOR = (
 )
 _FIX_HEALTH = "运行 `easyeda health` 查看原始输出；确认 127.0.0.1:60832-60841 未被其他程序占用"
 _FIX_RESTART_DAEMON = "重启 daemon 使其与当前 CLI 同版：先运行 `easyeda daemon stop`，再运行 `easyeda daemon start`"
-_FIX_STALE_CONNECTOR = "连接器版本过旧：完全退出并重新打开 EasyEDA Pro，必要时重新导入与 CLI 匹配的 .eext 连接器"
+_FIX_STALE_CONNECTOR = (
+    "连接器版本过旧（与 CLI 主次版本不一致）：在 EasyEDA「高级 → 扩展管理器 → 已安装」先卸载旧连接器，"
+    "再导入与当前 easyeda-agent 匹配的 easyeda-agent-connector.eext（CLI 安装目录或 releases 页面可获取），"
+    "然后完全退出并重新打开 EasyEDA，重新打开目标工程"
+)
+_FIX_PROJECT = "在 EasyEDA 里打开要操作的工程"
 
 
 def _run_command(cmd: list[str], timeout: float) -> tuple[int, str, str]:
@@ -136,6 +141,8 @@ def _empty_result(executable: str) -> dict:
         "daemon": {"running": False, "version": "", "port": None, "detail": "", "error": ""},
         "connector": {"connected": False, "windows": 0, "detail": "", "fix": ""},
         "host": {"verdict": "", "baseline": "", "recommended": "", "detail": ""},
+        "project": {"open": False, "detail": "", "fix": ""},
+        "warnings": [],
         "checks": [],
         "fixes": [],
     }
@@ -149,6 +156,22 @@ def _not_ready(result: dict, reason: str, fixes: list[str]) -> dict:
     result["summary"] = f"未就绪：{reason}"
     result["fixes"] = list(dict.fromkeys(str(f).strip() for f in fixes if f and str(f).strip()))
     return result
+
+
+def _spawn_daemon(executable: str) -> bool:
+    """后台拉起 easyeda daemon（detached，不阻塞、不等待）；成功发起返回 True。"""
+    try:
+        flags = 0
+        if sys.platform == "win32":
+            flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+        subprocess.Popen(
+            [executable, "daemon", "start"],
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            creationflags=flags, close_fds=True,
+        )
+        return True
+    except Exception:
+        return False
 
 
 def probe_eda(executable: str = "easyeda", runner=None, timeout: float = HEALTH_TIMEOUT) -> dict:
@@ -212,16 +235,43 @@ def probe_eda(executable: str = "easyeda", runner=None, timeout: float = HEALTH_
         result["host"]["detail"] = "未检测（easyeda daemon 未运行）"
         return _not_ready(result, "easyeda daemon 未运行", [daemon_check.get("fix") or _FIX_DAEMON])
 
-    # 版本门禁：daemon 与 CLI 不同版时要求重启 daemon
+    # 版本门禁：只有 daemon 与 CLI 不同版才阻塞（重启 daemon）；
+    # 连接器版本落后属于诊断提示（easyeda health 明确「仅诊断,不阻塞 action」），记录到 warnings。
     vg = payload.get("versionGate") if isinstance(payload.get("versionGate"), dict) else {}
-    vg_verdict = str(vg.get("verdict") or "").lower()
-    if vg_verdict in ("block", "fail", "mismatch"):
-        reasons = [str(f.get("reason") or "") for f in (vg.get("findings") or []) if isinstance(f, dict)]
-        detail = "；".join(r for r in reasons if r)
+    findings = [f for f in (vg.get("findings") or []) if isinstance(f, dict)]
+
+    def _blocking(f: dict) -> bool:
+        return str(f.get("severity") or "").lower() not in ("", "ok", "info", "warn", "warning", "skipped")
+
+    def _norm(v) -> str:
+        return str(v or "").strip().lstrip("vV")
+
+    cli_norm = _norm(vg.get("cli") or version)
+    daemon_norm = _norm(vg.get("daemon") or raw.get("version"))
+    daemon_findings = [f for f in findings if str(f.get("component") or "").lower() == "daemon"]
+    connector_findings = [f for f in findings if str(f.get("component") or "").lower() == "connector"]
+    daemon_blocked = any(_blocking(f) for f in daemon_findings) or (
+        bool(cli_norm and daemon_norm) and cli_norm != daemon_norm
+    )
+    if daemon_blocked:
+        reasons = [str(f.get("reason") or "") for f in daemon_findings if str(f.get("reason") or "")]
+        detail = "；".join(reasons) or f"daemon（{vg.get('daemon') or daemon_norm or '?'}）与 CLI（{vg.get('cli') or cli_norm or '?'}）版本不一致"
         result["daemon"]["error"] = detail or (
             f"daemon（{vg.get('daemon') or '?'}）与 CLI（{vg.get('cli') or version}）版本不一致"
         )
         return _not_ready(result, "easyeda daemon 与 CLI 版本不一致", [_FIX_RESTART_DAEMON])
+
+    warnings: list[str] = []
+    for f in connector_findings:
+        if str(f.get("severity") or "").lower() in ("", "ok", "info", "skipped"):
+            continue
+        reason = str(f.get("reason") or "").strip().splitlines()[0] if str(f.get("reason") or "").strip() else ""
+        msg = "连接器版本与 easyeda-agent 不一致（仅诊断，不阻塞调用）"
+        if reason:
+            msg += "：" + reason
+        msg += "；修复：" + _FIX_STALE_CONNECTOR
+        warnings.append(msg)
+    result["warnings"] = warnings
 
     # 4) 连接器 / EasyEDA 窗口
     windows = raw.get("windows") if isinstance(raw.get("windows"), list) else []
@@ -239,10 +289,11 @@ def probe_eda(executable: str = "easyeda", runner=None, timeout: float = HEALTH_
             fixes.append("连接器来源（Origin）被拒：核对来源后设置环境变量 EASYEDA_CONNECTOR_ORIGINS=<来源> 并重启 daemon")
         return _not_ready(result, "EasyEDA Pro 未打开或连接器未连接", fixes)
 
-    # 连接器版本过旧（窗口标记 connectorVersionOk=false）
+    # 连接器版本过旧（窗口标记 connectorVersionOk=false）：仅提示，不阻塞
     stale = [w for w in windows if isinstance(w, dict) and w.get("connectorVersionOk") is False]
     if stale or raw.get("connectorVersionOk") is False or payload.get("connectorVersionOk") is False:
-        return _not_ready(result, "连接器版本与 easyeda-agent 不匹配", [_FIX_STALE_CONNECTOR])
+        if not warnings:
+            warnings.append("连接器版本与 easyeda-agent 不匹配（仅诊断，不阻塞调用）；修复：" + _FIX_STALE_CONNECTOR)
 
     # 5) 宿主兼容性
     hc = payload.get("hostCompatibility") if isinstance(payload.get("hostCompatibility"), dict) else {}
@@ -260,11 +311,21 @@ def probe_eda(executable: str = "easyeda", runner=None, timeout: float = HEALTH_
             f"升级 EasyEDA Pro 宿主到 {rec or '推荐版本'}（或换用兼容的 easyeda-agent 版本）后再执行现场写入",
         ])
 
+    # 工程上下文：窗口已连接但没有打开工程时，EDA 调用会失败，按未就绪给出明确修复指引
+    project_check = by_name.get("project") or {}
+    if project_check and str(project_check.get("status") or "").lower() not in ("", "ok"):
+        project_fix = str(project_check.get("fix") or _FIX_PROJECT).strip() or _FIX_PROJECT
+        result["project"] = {"open": False, "detail": str(project_check.get("detail") or ""), "fix": project_fix}
+        result["warnings"] = warnings
+        return _not_ready(result, "EasyEDA 已连接，但没有打开工程", [project_fix])
+    result["project"] = {"open": True, "detail": str(project_check.get("detail") or ""), "fix": ""}
+
     # 6) 全部通过
     result["ready"] = True
     result["status"] = "ready"
     result["status_label"] = "已就绪"
     result["summary"] = f"已就绪：{version}，已连接 {len(windows)} 个 EasyEDA 窗口"
+    result["warnings"] = warnings
     if verdict and verdict not in ("ok", "skipped"):
         result["host"]["detail"] = f"宿主兼容性提示：{verdict}"
     return result
@@ -301,7 +362,21 @@ class EdaEnvProbe:
     def _probe(self) -> dict:
         exe = self._current_executable()
         try:
-            return probe_eda(exe, runner=self._runner, timeout=self._timeout)
+            res = probe_eda(exe, runner=self._runner, timeout=self._timeout)
+            # 真实环境下 daemon 未运行时自动拉起一次，避免用户手动执行 easyeda daemon start
+            if (
+                self._runner is None
+                and isinstance(res, dict)
+                and not (res.get("daemon") or {}).get("running")
+                and (res.get("cli") or {}).get("found")
+                and _spawn_daemon(str(res.get("resolved_path") or exe))
+            ):
+                for _ in range(8):
+                    time.sleep(0.4)
+                    retry = probe_eda(exe, runner=self._runner, timeout=self._timeout)
+                    if (retry.get("daemon") or {}).get("running"):
+                        return retry
+            return res
         except Exception as exc:  # 探测本身不能抛到接口/执行链路
             result = _empty_result(exe)
             result["cli"]["error"] = f"{type(exc).__name__}：{exc}"

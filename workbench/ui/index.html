@@ -957,7 +957,7 @@ async function renderEnv(refresh){
   const {eda} = await api("GET", "/api/env/eda" + (refresh ? "?refresh=1" : ""));
   applyEnvBadge(eda);
   const cli = eda.cli || {}, dm = eda.daemon || {}, cn = eda.connector || {}, host = eda.host || {};
-  const fixes = eda.fixes || [], checks = eda.checks || [];
+  const fixes = eda.fixes || [], checks = eda.checks || [], warnings = eda.warnings || [], project = eda.project || {};
   const cliDetail = cli.found ? `版本 ${esc(cli.version || "未知")}<br><span class="mono muted">${esc(cli.path || "")}</span>` : esc(cli.error || "未找到");
   const dmDetail = dm.running ? `版本 ${esc(dm.version || "未知")}${dm.port ? "，端口 " + esc(String(dm.port)) : ""}` : esc(dm.error || dm.detail || "未运行");
   const cnDetail = cn.connected ? `已连接 ${cn.windows} 个 EasyEDA 窗口` : esc(cn.detail || cn.fix || "未连接");
@@ -978,11 +978,13 @@ async function renderEnv(refresh){
         </div>
       </div>
       ${fixes.length ? `<div class="sec-title">修复指引</div><ol class="env-fix">${fixes.map(f => `<li>${esc(f)}</li>`).join("")}</ol>` : ""}
+      ${warnings.length ? `<div class="sec-title">提示（不阻塞调用）</div><ul class="env-fix">${warnings.map(w => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}
       <div class="sec-title">探测明细</div>
       <table><thead><tr><th>检查项</th><th>状态</th><th>说明</th></tr></thead><tbody>
         <tr><td>easyeda CLI</td><td>${cli.found ? '<span class="pill ok">已找到</span>' : '<span class="pill bad">未找到</span>'}</td><td class="small">${cliDetail}</td></tr>
         <tr><td>后台 daemon</td><td>${dm.running ? '<span class="pill ok">运行中</span>' : '<span class="pill bad">未运行</span>'}</td><td class="small">${dmDetail}</td></tr>
         <tr><td>EasyEDA 连接器</td><td>${cn.connected ? '<span class="pill ok">已连接</span>' : '<span class="pill bad">未连接</span>'}</td><td class="small">${cnDetail}</td></tr>
+        <tr><td>EasyEDA 工程</td><td>${project.open ? '<span class="pill ok">已打开</span>' : '<span class="pill wait">未打开</span>'}</td><td class="small">${esc(project.open ? (project.detail || "窗口已打开工程") : (project.detail || project.fix || "在 EasyEDA 里打开要操作的工程"))}</td></tr>
         <tr><td>宿主兼容性</td><td>${hostPill}</td><td class="small">${esc(hostDetail)}</td></tr>
       </tbody></table>
       ${checks.length ? `<div class="sec-title">原始检查项（easyeda health）</div>

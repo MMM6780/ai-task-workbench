@@ -41,7 +41,7 @@ def fake_runner(version=(0, "easyeda-agent v1.28.0\n", ""), health=(0, "{}", "")
 
 
 def health_payload(daemon_ok=True, connector_ok=True, windows=None, host_verdict="ok",
-                   vg_verdict="ok", rejected_origins=None):
+                   vg_verdict="ok", vg_findings=None, rejected_origins=None, project_open=True):
     checks = []
     if not daemon_ok:
         checks.append({"name": "daemon", "status": "fail", "detail": "端口 60832-60841 上没有 easyeda daemon",
@@ -50,6 +50,11 @@ def health_payload(daemon_ok=True, connector_ok=True, windows=None, host_verdict
     checks.append({"name": "daemon", "status": "ok", "detail": "v1.28.0 运行在端口 60832"})
     if connector_ok:
         checks.append({"name": "connector", "status": "ok", "detail": "已连接 1 个窗口"})
+        if project_open:
+            checks.append({"name": "project", "status": "ok", "detail": "窗口 w1 已打开工程 demo"})
+        else:
+            checks.append({"name": "project", "status": "warn", "detail": "窗口 w1 没有打开工程",
+                           "fix": "在 EasyEDA 里打开要操作的工程"})
     else:
         checks.append({"name": "connector", "status": "fail", "detail": "没有 EasyEDA 窗口连上 daemon",
                        "fix": "在 EasyEDA Pro 导入连接器 .eext，打开工程并开启「允许外部交互」"})
@@ -63,7 +68,8 @@ def health_payload(daemon_ok=True, connector_ok=True, windows=None, host_verdict
             "raw": {"pid": 123, "service": "easyeda-agent", "version": "v1.28.0", "status": "ok",
                     "port": 60832, "windows": windows or []},
         },
-        "versionGate": {"cli": "v1.28.0", "daemon": "v1.28.0", "verdict": vg_verdict, "findings": []},
+        "versionGate": {"cli": "v1.28.0", "daemon": "v1.28.0", "verdict": vg_verdict,
+                        "findings": vg_findings or []},
         "hostCompatibility": {"baseline": "4.0.0", "recommended": "4.1.60", "verdict": host_verdict},
         "checks": checks,
     }
@@ -127,15 +133,40 @@ class ProbeTests(unittest.TestCase):
         self.assertEqual(res["connector"]["windows"], 1)
         self.assertEqual(res["host"]["verdict"], "ok")
         self.assertEqual(res["fixes"], [])
+        self.assertEqual(res["warnings"], [])
+        self.assertTrue(res["project"]["open"])
 
-    def test_stale_connector_blocks(self):
+    def test_stale_connector_warns_not_blocks(self):
+        windows = [{"windowId": "w1", "connectorVersionOk": False}]
+        findings = [{"component": "connector", "version": "1.21.0", "severity": "block",
+                     "reason": "CLI v1.28.0 ≠ connector v1.21.0(差 minor 及以上)",
+                     "fix": "重装连接器 .eext"}]
+        payload = health_payload(connector_ok=True, windows=windows, vg_verdict="block", vg_findings=findings)
+        runner = fake_runner(health=(0, json.dumps(payload, ensure_ascii=False), ""))
+        res = probe_eda(sys.executable, runner=runner)
+        self.assertTrue(res["ready"])
+        self.assertEqual(res["status"], "ready")
+        self.assertTrue(res["warnings"])
+        self.assertTrue(any("连接器版本" in w and "1.21.0" in w for w in res["warnings"]))
+        self.assertEqual(res["fixes"], [])
+
+    def test_stale_connector_window_flag_warns(self):
         windows = [{"windowId": "w1", "connectorVersionOk": False}]
         payload = health_payload(connector_ok=True, windows=windows)
         runner = fake_runner(health=(0, json.dumps(payload, ensure_ascii=False), ""))
         res = probe_eda(sys.executable, runner=runner)
+        self.assertTrue(res["ready"])
+        self.assertTrue(any("连接器版本" in w for w in res["warnings"]))
+
+    def test_project_not_open_blocks_with_clear_fix(self):
+        windows = [{"windowId": "w1", "connectorVersionOk": True}]
+        payload = health_payload(connector_ok=True, windows=windows, project_open=False)
+        runner = fake_runner(health=(0, json.dumps(payload, ensure_ascii=False), ""))
+        res = probe_eda(sys.executable, runner=runner)
         self.assertFalse(res["ready"])
-        self.assertIn("连接器版本", res["summary"])
-        self.assertTrue(any("重新打开 EasyEDA" in f for f in res["fixes"]))
+        self.assertIn("没有打开工程", res["summary"])
+        self.assertFalse(res["project"]["open"])
+        self.assertTrue(any("打开" in f for f in res["fixes"]))
 
     def test_host_blocked(self):
         windows = [{"windowId": "w1", "connectorVersionOk": True}]
@@ -152,9 +183,11 @@ class ProbeTests(unittest.TestCase):
         self.assertIn("有效 JSON", res["daemon"]["error"])
         self.assertTrue(any("easyeda health" in f for f in res["fixes"]))
 
-    def test_version_gate_mismatch(self):
+    def test_daemon_version_mismatch_blocks(self):
         windows = [{"windowId": "w1", "connectorVersionOk": True}]
-        payload = health_payload(connector_ok=True, windows=windows, vg_verdict="block")
+        findings = [{"component": "daemon", "version": "v1.27.0", "severity": "block",
+                     "reason": "daemon v1.27.0 ≠ CLI v1.28.0"}]
+        payload = health_payload(connector_ok=True, windows=windows, vg_verdict="block", vg_findings=findings)
         runner = fake_runner(health=(0, json.dumps(payload, ensure_ascii=False), ""))
         res = probe_eda(sys.executable, runner=runner)
         self.assertFalse(res["ready"])
