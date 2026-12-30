@@ -5,6 +5,8 @@ import hashlib
 import io
 import json
 import sys
+import threading
+import urllib.request
 import tempfile
 import unittest
 import zipfile
@@ -15,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from workbench.api import FileResponse, build_router  # noqa: E402
 from workbench.config import AppConfig  # noqa: E402
 from workbench.domain import stages as S  # noqa: E402
+from workbench.server import create_server  # noqa: E402
 from workbench.services.engine import Workbench  # noqa: E402
 
 
@@ -148,6 +151,29 @@ class DeliveryTests(unittest.TestCase):
             router.dispatch("GET", f"/api/tasks/{t2['id']}/delivery")
         with self.assertRaises(LookupError):
             router.dispatch("GET", "/api/tasks/task_missing/delivery")
+
+
+class DeliveryHttpTests(unittest.TestCase):
+    def test_delivery_download_over_http_with_chinese_filename(self):
+        wb = make_wb()
+        detail = complete_task(wb, "中文标题交付包", "x")
+        cfg = AppConfig(data_dir=wb.config.data_dir, port=0)
+        server = create_server(cfg, wb, port_tries=1)
+        port = server.server_address[1]
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/tasks/{detail['id']}/delivery", timeout=10) as resp:
+                self.assertEqual(resp.status, 200)
+                self.assertEqual(resp.headers.get("Content-Type"), "application/zip")
+                disposition = resp.headers.get("Content-Disposition") or ""
+                self.assertIn("filename*=UTF-8''", disposition)
+                body = resp.read()
+            names = zipfile.ZipFile(io.BytesIO(body)).namelist()
+            self.assertIn("manifest.json", names)
+        finally:
+            server.shutdown()
+            server.server_close()
 
 
 if __name__ == "__main__":

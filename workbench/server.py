@@ -111,7 +111,14 @@ def make_handler(wb: Workbench, router: Router | None = None):
                 self.send_response(status)
                 self.send_header("Content-Type", payload.content_type)
                 self.send_header("Content-Length", str(len(payload.content)))
-                disposition = f'attachment; filename="{payload.filename}"'
+                # HTTP 头只能是 latin-1：中文等非 ASCII 文件名用 ASCII 兜底 + RFC 5987 filename* 传真实名
+                if payload.filename.isascii():
+                    ascii_name = payload.filename
+                else:
+                    ascii_name = "".join(
+                        c if (c.isascii() and c not in '"\\') else "_" for c in payload.filename
+                    ).strip() or "download"
+                disposition = f'attachment; filename="{ascii_name}"'
                 if payload.filename_star:
                     disposition += f"; filename*=UTF-8''{quote(payload.filename_star)}"
                 self.send_header("Content-Disposition", disposition)

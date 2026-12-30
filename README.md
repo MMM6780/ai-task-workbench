@@ -22,7 +22,7 @@ Windows 下可直接双击 `启动工作台.bat`。
 | `python -m workbench serve` | 启动本地 HTTP 服务与界面（默认 127.0.0.1:8765） |
 | `python -m workbench demo` | 命令行跑通一遍「提交→四级审批→执行→交付」闭环（本地兜底引擎） |
 | `python -m workbench stats` | 打印任务与调用统计 |
-| `python -m unittest discover -s tests` | 运行测试（150 项：核心闭环 19 + 接口层 10 + 通知 6 + 迁移 4 + 备份恢复 2 + 日志 3 + 多协议 8 + 用量预算 4 + 任务操作 8 + 执行器健壮性 9 + 执行策略 6 + 团队与模板 8 + 轻量知识库 11 + EDA 环境探测 20 + 案例库检索 10 + 证据链 10 + 交付包 5 + EDA 模板版本化 7） |
+| `python -m unittest discover -s tests` | 运行测试（151 项：核心闭环 19 + 接口层 10 + 通知 6 + 迁移 4 + 备份恢复 2 + 日志 3 + 多协议 8 + 用量预算 4 + 任务操作 8 + 执行器健壮性 9 + 执行策略 6 + 团队与模板 8 + 轻量知识库 11 + EDA 环境探测 20 + 案例库检索 10 + 证据链 10 + 交付包 6 + EDA 模板版本化 7） |
 
 常用参数：`--data-dir <目录>`（默认 `%LOCALAPPDATA%\AITaskWorkbench`，含 `workbench.db` 与 `master.key`）、`--host`、`--port`、`--no-browser`。
 
@@ -92,7 +92,7 @@ ai-task-workbench/
 │  ├─ test_eda_env.py      20 项 EDA 环境探测测试（CLI/daemon/连接器/宿主/缓存/接口/受阻提示）
 │  ├─ test_cases.py        10 项案例库检索与 planner 参考输入测试
 │  ├─ test_evidence.py     10 项证据链测试（写入回读校验证据、executions/子任务落库、验收可见）
-│  ├─ test_delivery.py     5 项交付包打包测试（未完成拒绝、结构与 sha256 清单、证据入包、接口下载）
+│  ├─ test_delivery.py     6 项交付包打包测试（未完成拒绝、结构与 sha256 清单、证据入包、接口下载、HTTP 中文文件名）
 │  └─ test_eda_template.py 7 项 EDA 团队模板版本化测试（基线版本/修改标记/升级不覆盖/旧库回填/CLI 版本比对）
 ├─ scripts/
 │  └─ build.ps1            一键构建：同步版本号 → 测试 → PyInstaller → icacls → 真实 exe 冒烟
