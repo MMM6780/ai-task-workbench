@@ -186,6 +186,11 @@ function toast(msg){
   clearTimeout(toastTimer); toastTimer = setTimeout(() => n.remove(), 2600);
 }
 function fmtTime(ts){ if(!ts) return ""; return String(ts).replace("T"," ").slice(0,19); }
+function evTitle(ev){
+  if(!ev) return "";
+  const kinds = {eda_write_verify:"EDA 写入回读校验", eda_write:"EDA 写入动作", eda_action:"EDA 动作输出"};
+  return kinds[ev.kind] || ev.kind || "原始证据";
+}
 function stageTag(t){
   if(t.stage === "completed") return '<span class="tag done">已完成</span>';
   if(t.stage === "cancelled") return '<span class="tag bad">已取消</span>';
@@ -399,6 +404,7 @@ function renderTaskModal(t){
           <div class="small" style="margin-top:4px">${esc(s.description || "")}</div>
           ${s.error ? `<div class="small" style="color:#c0392b;margin-top:4px">失败原因：${esc(s.error)}</div>` : ""}
           ${s.result_text ? `<div class="result">${esc(s.result_text)}</div>` : ""}
+          ${s.evidence ? `<details style="margin-top:6px"><summary class="small" style="cursor:pointer">原始证据（${esc(evTitle(s.evidence))}）${s.evidence.verified === true ? '<span class="pill ok">回读已验证</span>' : s.evidence.verified === false ? '<span class="pill bad">回读未通过</span>' : ''}</summary><pre class="result mono">${esc(JSON.stringify(s.evidence, null, 2))}</pre></details>` : ""}
           ${g2Edit ? `<div class="editbox" data-subedit="${esc(s.id)}">
             <div class="grid2">
               <div><label class="f">标题</label><input type="text" data-f="title" value="${esc(s.title)}"></div>
@@ -474,12 +480,13 @@ function renderTaskModal(t){
   }
   if((t.executions||[]).length){
     body += `<div class="sec-title">AI 调用日志（最近 ${t.executions.length} 条）</div>
-      <table><thead><tr><th>时间</th><th>能力</th><th>提供方</th><th>结果</th><th>耗时</th><th>tokens</th></tr></thead><tbody>
+      <table><thead><tr><th>时间</th><th>能力</th><th>提供方</th><th>结果</th><th>耗时</th><th>tokens</th><th>证据</th></tr></thead><tbody>
       ${t.executions.slice(0,20).map(e => `<tr>
         <td class="mono">${fmtTime(e.started_at).slice(5,19)}</td>
         <td>${esc(e.capability)}</td><td>${esc(e.provider_name||"—")}</td>
         <td>${e.status === "success" ? '<span class="pill ok">成功</span>' : `<span class="pill bad">失败</span>`}${e.error ? `<div class="small muted" style="max-width:340px">${esc(e.error)}</div>` : ""}</td>
-        <td>${e.latency_ms} ms</td><td>${e.tokens_in}+${e.tokens_out}</td></tr>`).join("")}
+        <td>${e.latency_ms} ms</td><td>${e.tokens_in}+${e.tokens_out}</td>
+        <td>${e.evidence ? `<details><summary class="small" style="cursor:pointer">${esc(evTitle(e.evidence))}${e.evidence.verified === true ? ' · 已验证' : ''}</summary><pre class="result mono">${esc(JSON.stringify(e.evidence, null, 2))}</pre></details>` : "—"}</td></tr>`).join("")}
       </tbody></table>`;
   }
 

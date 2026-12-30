@@ -169,6 +169,7 @@ class Workbench:
         rows = self.db.query("SELECT * FROM tasks WHERE parent_id = ? AND kind = 'subtask' ORDER BY sort_order, id", (task_id,))
         for r in rows:
             r["depends_on"] = loads(r.pop("depends_on_json", None), []) or []
+            r["evidence"] = loads(r.pop("evidence_json", None), None)
         return rows
 
     def task_detail(self, task_id: str) -> dict | None:
@@ -180,6 +181,8 @@ class Workbench:
         for a in task["approvals"]:
             a["payload"] = loads(a.pop("payload_json", None), None)
         task["executions"] = self.db.query("SELECT * FROM executions WHERE task_id = ? ORDER BY id DESC LIMIT 200", (task_id,))
+        for e in task["executions"]:
+            e["evidence"] = loads(e.pop("evidence_json", None), None)
         task["knowledge"] = self.list_knowledge(task_id)
         task["audit"] = self.db.query(
             "SELECT * FROM audit_log WHERE entity_type = 'task' AND entity_id = ? ORDER BY id DESC LIMIT 100", (task_id,)
@@ -536,12 +539,18 @@ class Workbench:
             upstream.append({"title": dep.get("title"), "role": dep.get("assigned_role"), "result": dep.get("result_text") or ""})
         self.db.execute("UPDATE tasks SET status = 'running', error = NULL WHERE id = ?", (subtask_id,))
         result = executor.run_subtask_once(self.registry, self.db, self.config, task, st, upstream)
+        ev_json = None
+        try:
+            if getattr(result, "evidence", None):
+                ev_json = truncate(dumps(result.evidence), 60000)
+        except Exception:
+            ev_json = None
         if result.ok:
-            self.db.execute("UPDATE tasks SET status = 'completed', result_text = ?, error = NULL WHERE id = ?",
-                            (result.text or "", subtask_id))
+            self.db.execute("UPDATE tasks SET status = 'completed', result_text = ?, error = NULL, evidence_json = ? WHERE id = ?",
+                            (result.text or "", ev_json, subtask_id))
         else:
-            self.db.execute("UPDATE tasks SET status = 'blocked', error = ? WHERE id = ?",
-                            (truncate(result.error or "未知错误", 500), subtask_id))
+            self.db.execute("UPDATE tasks SET status = 'blocked', error = ?, evidence_json = COALESCE(?, evidence_json) WHERE id = ?",
+                            (truncate(result.error or "未知错误", 500), ev_json, subtask_id))
         audit.log(self.db, operator, "retry_subtask", "task", task_id,
                   {"subtask_id": subtask_id, "ok": bool(result.ok)})
         if result.ok:

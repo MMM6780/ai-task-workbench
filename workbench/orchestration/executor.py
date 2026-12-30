@@ -150,20 +150,21 @@ def execute_task(registry, db, config, task) -> dict:
 
     def _run_worker(sid: str, upstream: list[dict]) -> dict:
         st = by_id[sid]
-        result, error, attempts = _run_subtask_with_retry(
+        result, error, attempts, evidence = _run_subtask_with_retry(
             registry, db, config, task, st, upstream,
             max_attempts=max_attempts, max_calls=max_calls, stop_event=stop_event,
         )
         if result is not None:
-            return {"kind": "completed", "sid": sid, "text": result.text or "", "attempts": attempts}
+            return {"kind": "completed", "sid": sid, "text": result.text or "", "attempts": attempts,
+                    "evidence": getattr(result, "evidence", None)}
         if error == "任务已中止":
             return {"kind": "aborted", "sid": sid, "error": error, "attempts": attempts}
         if error.startswith(_CALL_LIMIT_PREFIX):
-            return {"kind": "call_limit", "sid": sid, "error": error, "attempts": attempts}
+            return {"kind": "call_limit", "sid": sid, "error": error, "attempts": attempts, "evidence": evidence}
         interrupted = _task_interrupted(db, task["id"])
         if interrupted:
             return {"kind": "interrupted", "sid": sid, "error": error, "interrupted": interrupted, "attempts": attempts}
-        return {"kind": "failed", "sid": sid, "error": error, "attempts": attempts}
+        return {"kind": "failed", "sid": sid, "error": error, "attempts": attempts, "evidence": evidence}
 
     try:
         while True:
@@ -202,8 +203,8 @@ def execute_task(registry, db, config, task) -> dict:
                 st = by_id[sid]
                 kind = outcome["kind"]
                 if kind == "completed":
-                    db.execute("UPDATE tasks SET status = 'completed', result_text = ?, error = NULL WHERE id = ?",
-                               (outcome["text"], sid))
+                    db.execute("UPDATE tasks SET status = 'completed', result_text = ?, error = NULL, evidence_json = ? WHERE id = ?",
+                               (outcome["text"], _evidence_json(outcome.get("evidence")), sid))
                     st["status"] = "completed"
                     st["result_text"] = outcome["text"]
                     st["error"] = None
@@ -214,7 +215,8 @@ def execute_task(registry, db, config, task) -> dict:
                     stop_event.set()
                 elif kind in ("failed", "call_limit"):
                     if failure is None:
-                        failure = {"sid": sid, "error": outcome.get("error") or "子任务执行失败"}
+                        failure = {"sid": sid, "error": outcome.get("error") or "子任务执行失败",
+                                   "evidence": outcome.get("evidence")}
                     stop_event.set()
                 else:  # aborted：兄弟子任务失败/中断后主动中止，回到待执行
                     db.execute("UPDATE tasks SET status = 'pending', error = ? WHERE id = ?",
@@ -228,7 +230,8 @@ def execute_task(registry, db, config, task) -> dict:
             sid = failure["sid"]
             st = by_id[sid]
             error = failure["error"]
-            db.execute("UPDATE tasks SET status = 'blocked', error = ? WHERE id = ?", (truncate(error, 500), sid))
+            db.execute("UPDATE tasks SET status = 'blocked', error = ?, evidence_json = COALESCE(?, evidence_json) WHERE id = ?",
+                       (truncate(error, 500), _evidence_json(failure.get("evidence")), sid))
             db.execute("UPDATE tasks SET status = 'blocked', error = ? WHERE id = ?",
                        (f"子任务「{st['title']}」失败：{truncate(error, 300)}", task["id"]))
             return {"ok": False, "error": error or "子任务执行失败"}
@@ -277,25 +280,37 @@ def _run_subtask_with_retry(registry, db, config, task, st: dict, upstream: list
         max_attempts = max(1, int(getattr(config, "max_attempts", 3)))
     max_attempts = max(1, int(max_attempts))
     last_error = ""
+    last_evidence = None
     for attempt in range(1, max_attempts + 1):
         interrupted = _task_interrupted(db, task["id"])
         if interrupted:
-            return None, ("任务已取消" if interrupted == "cancelled" else "任务已暂停"), attempt
+            return None, ("任务已取消" if interrupted == "cancelled" else "任务已暂停"), attempt, last_evidence
         if stop_event is not None and stop_event.is_set():
-            return None, "任务已中止", attempt
+            return None, "任务已中止", attempt, last_evidence
         if max_calls and _calls_used(db, task["id"]) >= max_calls:
-            return None, f"{_CALL_LIMIT_PREFIX}（{max_calls} 次），已停止以避免死循环", attempt
+            return None, f"{_CALL_LIMIT_PREFIX}（{max_calls} 次），已停止以避免死循环", attempt, last_evidence
         result = registry.run(capability, req, task_id=task["id"], subtask_id=st["id"], attempt=attempt)
         if result.ok:
-            return result, "", attempt
+            return result, "", attempt, getattr(result, "evidence", None)
+        last_evidence = getattr(result, "evidence", None) or last_evidence
         last_error = result.error or "未知错误"
         if _non_retryable(last_error):
             break
         if max_calls and _calls_used(db, task["id"]) >= max_calls:
-            return None, f"{_CALL_LIMIT_PREFIX}（{max_calls} 次），已停止以避免死循环", attempt
+            return None, f"{_CALL_LIMIT_PREFIX}（{max_calls} 次），已停止以避免死循环", attempt, last_evidence
         if attempt < max_attempts:
             _interruptible_sleep(config.retry_backoff_sec * (2 ** (attempt - 1)), db, task["id"], stop_event)
-    return None, last_error, max_attempts
+    return None, last_error, max_attempts, last_evidence
+
+
+def _evidence_json(evidence) -> str | None:
+    """把证据对象序列化为入库 JSON（超大时截断），没有证据返回 None。"""
+    if not evidence:
+        return None
+    try:
+        return truncate(dumps(evidence), 60000)
+    except Exception:
+        return None
 
 
 def _find_subtask_extra(plan: dict, index: int | None) -> dict:

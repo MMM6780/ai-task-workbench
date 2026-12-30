@@ -4,7 +4,7 @@
 
 PRAGMA foreign_keys = ON;
 -- 结构版本（新建库直接标记为最新；与 workbench/db/migrations/ 最大版本号保持一致）
-PRAGMA user_version = 4;
+PRAGMA user_version = 5;
 
 -- 1. 用户与角色
 CREATE TABLE IF NOT EXISTS users (
@@ -94,6 +94,7 @@ CREATE TABLE IF NOT EXISTS tasks (
   exec_plan_json   TEXT,                      -- 执行计划与预算
   report_json      TEXT,                      -- 最终结果报告
   result_text      TEXT,                      -- 子任务执行结果
+  evidence_json    TEXT,                      -- 子任务原始证据（EDA 写入回读校验 / DRC 报告等）
   error            TEXT,
   feedback         TEXT NOT NULL DEFAULT '',  -- 驳回 / 补充信息累积的上下文
   approval_template_json TEXT,                -- 任务级审批模板（任务模板携带，覆盖全局）
@@ -136,6 +137,7 @@ CREATE TABLE IF NOT EXISTS executions (
   currency        TEXT NOT NULL DEFAULT '元',
   request_summary TEXT NOT NULL DEFAULT '',
   result_summary  TEXT NOT NULL DEFAULT '',
+  evidence_json   TEXT,                       -- 本次调用的原始证据（EDA 写入回读校验 / 工具输出 JSON）
   error           TEXT,
   started_at      TEXT NOT NULL,
   finished_at     TEXT

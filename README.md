@@ -22,7 +22,7 @@ Windows 下可直接双击 `启动工作台.bat`。
 | `python -m workbench serve` | 启动本地 HTTP 服务与界面（默认 127.0.0.1:8765） |
 | `python -m workbench demo` | 命令行跑通一遍「提交→四级审批→执行→交付」闭环（本地兜底引擎） |
 | `python -m workbench stats` | 打印任务与调用统计 |
-| `python -m unittest discover -s tests` | 运行测试（128 项：核心闭环 19 + 接口层 10 + 通知 6 + 迁移 4 + 备份恢复 2 + 日志 3 + 多协议 8 + 用量预算 4 + 任务操作 8 + 执行器健壮性 9 + 执行策略 6 + 团队与模板 8 + 轻量知识库 11 + EDA 环境探测 20 + 案例库检索 10） |
+| `python -m unittest discover -s tests` | 运行测试（138 项：核心闭环 19 + 接口层 10 + 通知 6 + 迁移 4 + 备份恢复 2 + 日志 3 + 多协议 8 + 用量预算 4 + 任务操作 8 + 执行器健壮性 9 + 执行策略 6 + 团队与模板 8 + 轻量知识库 11 + EDA 环境探测 20 + 案例库检索 10 + 证据链 10） |
 
 常用参数：`--data-dir <目录>`（默认 `%LOCALAPPDATA%\AITaskWorkbench`，含 `workbench.db` 与 `master.key`）、`--host`、`--port`、`--no-browser`。
 
@@ -45,7 +45,7 @@ ai-task-workbench/
 │  ├─ desktop.py           桌面集成：日志、单实例、错误弹窗、系统通知弹窗、独立应用窗口
 │  ├─ db/
 │  │  ├─ schema.sql        9 张核心表 + audit_log（触发器禁止改删），顶部声明结构版本 user_version
-│  │  ├─ migrations/       结构迁移脚本（001_notifications.sql / 002_execution_cost.sql / 003_task_approval_template.sql，按版本号顺序执行）
+│  │  ├─ migrations/       结构迁移脚本（001_notifications / 002_execution_cost / 003_task_approval_template / 004_knowledge / 005_evidence，按版本号顺序执行；当前 user_version = 5）
 │  │  └─ database.py       SQLite 访问层（WAL、BEGIN IMMEDIATE、结构版本与迁移）
 │  ├─ domain/
 │  │  ├─ stages.py         四级审批状态机：阶段、关卡、驳回目标
@@ -89,7 +89,8 @@ ai-task-workbench/
 │  ├─ test_execution_policy.py 6 项执行策略测试（默认值/覆盖/收敛/校验/运行时同步）
 │  ├─ test_teams_templates.py 8 项团队编辑、内置团队与任务模板测试
 │  ├─ test_eda_env.py      20 项 EDA 环境探测测试（CLI/daemon/连接器/宿主/缓存/接口/受阻提示）
-│  └─ test_cases.py        10 项案例库检索与 planner 参考输入测试
+│  ├─ test_cases.py        10 项案例库检索与 planner 参考输入测试
+│  └─ test_evidence.py     10 项证据链测试（写入回读校验证据、executions/子任务落库、验收可见）
 ├─ scripts/
 │  └─ build.ps1            一键构建：同步版本号 → 测试 → PyInstaller → icacls → 真实 exe 冒烟
 ├─ 接口文档.md             全部 REST 接口清单
@@ -143,6 +144,12 @@ intake → ①G1 提交确认 → planning → ②G2 方案审批 → exec_plann
 - 随包分发 802 套 EDA 案例目录（`workbench/data/cases_catalog.json`，只含 id/标题/关键词/标签/压缩包相对路径，不含原件）；`GET /api/cases?q=&limit=5` 关键词检索，`GET /api/cases/library` 查看条数与路径。
 - EDA 任务（EDA 团队，或标题/描述/规格含 PCB、原理图、电源板等关键词）在方案拆解时自动检索相似案例，写入 `plan.references`（每条带 `note: 参考非证据`）并把参考条目注入规划提示词；非 EDA 任务不检索。
 - 任务详情「任务方案」区展示参考案例列表并标注「参考非证据」，方案审批时可据此判断方案是否参考了合适案例。`settings.cases.catalog_path` 可覆盖目录文件路径，文件损坏/缺失时自动降级为无参考案例。
+
+### 证据链落库（Phase 3.3）
+
+- `AdapterResult.evidence` 承载原始证据，`Registry._log_execution` 写入 `executions.evidence_json`（超 60000 字符截断），执行器把成功/失败子任务的证据写入 `tasks.evidence_json`（迁移 005，schema `user_version = 5`）。
+- EDA 适配器：写入类动作成功后自动执行 `verify_args` 回读校验，回读失败按失败处理；证据结构 `{kind: eda_write_verify, action_args, verify_args, write: {exit_code, ok, output, json?}, verify: {...}, verified, checked_at}`；读取/DRC 类动作记 `eda_action` 证据，输出可解析为 JSON 时存 `json` 字段。
+- 任务详情：子任务卡片与「AI 调用日志」表的「证据」列可展开查看原始证据 JSON（验收页同样可见）；失败子任务同样保留证据便于追溯。
 
 ### 执行策略与断点恢复
 

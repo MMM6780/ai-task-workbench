@@ -8,11 +8,13 @@
 """
 from __future__ import annotations
 
+import json
 import shutil
 import subprocess
 import sys
 from pathlib import Path
 
+from ..util import now_iso, truncate
 from .base import Adapter, AdapterRequest, AdapterResult
 
 
@@ -53,6 +55,21 @@ class EDAAdapter(Adapter):
             return False, f"未检测到 easyeda CLI（配置值：{self.executable}），请先安装并启动 EasyEDA Pro 与连接器"
         return True, ""
 
+    def _exec(self, exe: str, args: list[str], timeout: float | None):
+        """执行一次 easyeda 命令，返回 (returncode, output_text, error_text)。"""
+        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if sys.platform == "win32" else 0
+        try:
+            proc = subprocess.run(
+                [exe, *args], capture_output=True, text=True, encoding="utf-8",
+                errors="replace", timeout=timeout, creationflags=flags,
+            )
+        except subprocess.TimeoutExpired:
+            return -1, "", f"EDA 命令超时（{timeout}s）"
+        except Exception as exc:
+            return -1, "", f"{type(exc).__name__}：{exc}"
+        output = (proc.stdout or "") + (("\n" + proc.stderr) if proc.stderr else "")
+        return proc.returncode, output, ""
+
     def run(self, req: AdapterRequest, api_key: str | None = None) -> AdapterResult:
         ok, why = self.available()
         if not ok:
@@ -60,26 +77,92 @@ class EDAAdapter(Adapter):
         args = [str(a) for a in (req.meta.get("eda_args") or [])]
         if not args:
             return AdapterResult(False, error="EDA 动作参数为空：流程需要给出具体命令（如 status / 读取 / 写入动作）")
-        if _is_write(args) and not req.meta.get("verify_args"):
+        write = _is_write(args)
+        if write and not req.meta.get("verify_args"):
             return AdapterResult(False, error="写入类 EDA 动作未提供回读校验参数，拒绝执行（必须保存→重载→回读验证）")
         exe = self._resolved_exe()
-        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if sys.platform == "win32" else 0
-        try:
-            proc = subprocess.run(
-                [exe, *args], capture_output=True, text=True, encoding="utf-8",
-                errors="replace", timeout=req.timeout, creationflags=flags,
+        rc, output, exec_err = self._exec(exe, args, req.timeout)
+        if exec_err:
+            return AdapterResult(False, error=exec_err, evidence=_action_evidence(args, rc, output, write=write))
+        if rc != 0:
+            return AdapterResult(
+                False, error=f"EDA 命令失败（退出码 {rc}）：{output.strip()[:400]}",
+                evidence=_action_evidence(args, rc, output, write=write),
             )
-        except subprocess.TimeoutExpired:
-            return AdapterResult(False, error=f"EDA 命令超时（{req.timeout}s）")
-        except Exception as exc:
-            return AdapterResult(False, error=f"{type(exc).__name__}：{exc}")
-        output = (proc.stdout or "") + (("\n" + proc.stderr) if proc.stderr else "")
-        if proc.returncode != 0:
-            return AdapterResult(False, error=f"EDA 命令失败（退出码 {proc.returncode}）：{output.strip()[:400]}")
-        return AdapterResult(True, text=output.strip(), tokens_in=0, tokens_out=0)
+        if not write:
+            # 读取 / 状态 / DRC 报告类动作：输出若为 JSON 则结构化入库，作为证据链的一环
+            return AdapterResult(True, text=output.strip(), evidence=_action_evidence(args, rc, output, write=False))
+
+        # 写入成功 → 立即执行 verify_args 回读校验；回读失败按失败处理，证据照样落库
+        verify_args = [str(a) for a in (req.meta.get("verify_args") or [])]
+        vrc, voutput, verr = self._exec(exe, verify_args, req.timeout)
+        evidence = {
+            "kind": "eda_write_verify",
+            "action_args": args,
+            "verify_args": verify_args,
+            "write": _output_evidence(rc, output),
+            "verify": _output_evidence(vrc, voutput, error=verr),
+            "verified": (not verr) and vrc == 0,
+            "checked_at": now_iso(),
+        }
+        if evidence["verified"]:
+            return AdapterResult(
+                True,
+                text=(output.strip() + ("\n--- 回读校验 ---\n" + voutput.strip() if voutput.strip() else "")).strip(),
+                tokens_in=0, tokens_out=0,
+                evidence=evidence,
+            )
+        detail = truncate(verr or voutput.strip() or f"退出码 {vrc}", 300)
+        return AdapterResult(
+            False,
+            error=f"EDA 写入后回读校验失败（退出码 {vrc}）：{detail}",
+            evidence=evidence,
+        )
 
 
 def _is_write(args: list[str]) -> bool:
     write_verbs = ("write", "place", "route", "add", "delete", "remove", "set", "save", "create", "update", "connect", "move")
     joined = " ".join(args).lower()
     return any(v in joined for v in write_verbs)
+
+
+def _try_json(text: str):
+    """输出能解析成 JSON 时返回结构化对象（dict/list），否则返回 None。"""
+    raw = (text or "").strip()
+    if not raw or raw[0] not in "[{":
+        return None
+    start, end = raw.find("{"), raw.rfind("}")
+    candidates = [raw]
+    if start != -1 and end > start:
+        candidates.append(raw[start:end + 1])
+    for cand in candidates:
+        try:
+            parsed = json.loads(cand)
+        except ValueError:
+            continue
+        if isinstance(parsed, (dict, list)):
+            return parsed
+    return None
+
+
+def _output_evidence(rc: int, output: str, error: str = "") -> dict:
+    """把单次命令的输出整理成证据条目：保留退出码、截断文本、能解析的 JSON。"""
+    item: dict = {"exit_code": rc, "ok": rc == 0, "output": truncate((output or "").strip(), 4000)}
+    if error:
+        item["error"] = truncate(error, 500)
+    parsed = _try_json(output)
+    if parsed is not None:
+        item["json"] = parsed
+    return item
+
+
+def _action_evidence(args: list[str], rc: int, output: str, write: bool) -> dict:
+    return {
+        "kind": "eda_write" if write else "eda_action",
+        "action_args": args,
+        "exit_code": rc,
+        "ok": rc == 0,
+        "output": truncate((output or "").strip(), 4000),
+        **({"json": _try_json(output)} if _try_json(output) is not None else {}),
+        "checked_at": now_iso(),
+    }

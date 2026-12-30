@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 
 from ..db import Database
 from ..services import keypool, usage
-from ..util import now_iso, truncate
+from ..util import dumps, now_iso, truncate
 from .base import Adapter, AdapterRequest, AdapterResult
 from .builtin import BuiltinAdapter
 from .eda import EDAAdapter
@@ -45,6 +45,7 @@ class Registry:
         if not providers:
             return AdapterResult(False, error=f"没有可用于「{capability}」的能力提供方，请先在设置中添加")
         errors: list[str] = []
+        last_evidence = None
         for provider in providers:
             if request.cancel_check and request.cancel_check():
                 return AdapterResult(False, error="任务已取消")
@@ -83,21 +84,31 @@ class Registry:
                 return result
             if key_row is not None:
                 keypool.on_failure(self.db, key_row["id"])
+            if result.evidence:
+                last_evidence = result.evidence
             errors.append(f"{provider['name']}：{result.error or '调用失败'}")
             if provider is not providers[-1]:
                 errors.append("[已切换下一提供方]")
-        return AdapterResult(False, error="；".join(errors))
+        return AdapterResult(False, error="；".join(errors), evidence=last_evidence)
 
     def _log_execution(self, task_id, subtask_id, provider, key_row, attempt, result, latency_ms, request) -> None:
         try:
             global_p = usage.global_pricing(self.db)
             price_in, price_out = usage.provider_pricing(provider, global_p)
             cost = usage.calc_cost(result.tokens_in, result.tokens_out, price_in, price_out)
+            evidence = getattr(result, "evidence", None)
+            evidence_json = None
+            if evidence:
+                try:
+                    evidence_json = truncate(dumps(evidence), 60000)
+                except Exception:
+                    evidence_json = None
             self.db.execute(
                 """INSERT INTO executions
                    (task_id, subtask_id, capability, provider_id, provider_name, api_key_id, attempt, status,
-                    latency_ms, tokens_in, tokens_out, cost, currency, request_summary, result_summary, error, started_at, finished_at)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                    latency_ms, tokens_in, tokens_out, cost, currency, request_summary, result_summary, evidence_json,
+                    error, started_at, finished_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (
                     task_id, subtask_id, provider.get("capability"), provider.get("id"), provider.get("name"),
                     key_row["id"] if key_row else None, attempt, "success" if result.ok else "failed",
@@ -105,6 +116,7 @@ class Registry:
                     cost, usage.CURRENCY,
                     truncate(request.prompt, 300),
                     truncate(result.text, 300) if result.ok else "",
+                    evidence_json,
                     None if result.ok else truncate(result.error, 500),
                     now_iso(), now_iso(),
                 ),

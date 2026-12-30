@@ -33,7 +33,7 @@ class MigrationTests(unittest.TestCase):
             schema = "\n".join(
                 line for line in schema.splitlines()
                 if "cost            REAL" not in line and "currency        TEXT" not in line
-                and "approval_template_json" not in line
+                and "approval_template_json" not in line and "evidence_json" not in line
             )
             head, _, _tail = schema.partition("-- 11. 主动通知")
             conn.executescript(head)
@@ -89,7 +89,8 @@ class MigrationTests(unittest.TestCase):
         shutil.copy(Path(dbmod.MIGRATIONS_DIR) / "002_execution_cost.sql", mig_dir / "002_execution_cost.sql")
         shutil.copy(Path(dbmod.MIGRATIONS_DIR) / "003_task_approval_template.sql", mig_dir / "003_task_approval_template.sql")
         shutil.copy(Path(dbmod.MIGRATIONS_DIR) / "004_knowledge.sql", mig_dir / "004_knowledge.sql")
-        (mig_dir / "005_broken.sql").write_text(
+        shutil.copy(Path(dbmod.MIGRATIONS_DIR) / "005_evidence.sql", mig_dir / "005_evidence.sql")
+        (mig_dir / "006_broken.sql").write_text(
             "CREATE TABLE should_rollback (id INTEGER);\nTHIS IS NOT SQL;", encoding="utf-8"
         )
         path = self.tmp / "broken.db"
@@ -102,8 +103,8 @@ class MigrationTests(unittest.TestCase):
                 rolled = conn.execute(
                     "SELECT name FROM sqlite_master WHERE type='table' AND name='should_rollback'"
                 ).fetchone()
-            # 001–004 已提交到 4；005 失败回滚，不留半截表，版本停在 4
-            self.assertEqual(version, 4)
+            # 001–005 已提交到 5；006 失败回滚，不留半截表，版本停在 5
+            self.assertEqual(version, 5)
             self.assertIsNone(rolled)
 
 

@@ -27,6 +27,7 @@ class AdapterResult:
     error: str = ""
     tokens_in: int = 0
     tokens_out: int = 0
+    evidence: dict | None = None  # 原始证据（EDA 回读校验 / 工具输出 JSON），由 Registry 落库
 
 
 class Adapter:
