@@ -43,6 +43,7 @@ a = Analysis(
         "workbench.services.engine",
         "workbench.services.eda_env",
         "workbench.services.cases",
+        "workbench.services.delivery",
         "workbench.services.notify",
         "workbench.services.backup",
         "workbench.services.usage",

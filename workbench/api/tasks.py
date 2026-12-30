@@ -6,6 +6,7 @@
 | GET  | /api/tasks/{task_id} | - | 任务详情（含子任务、审批记录、执行日志、报告） |
 | POST | /api/tasks | {title, description, team_id?} | 提交需求 |
 | POST | /api/tasks/{task_id}/approve | {opinion?} | 审批通过（G1~G4 通用） |
+| GET  | /api/tasks/{task_id}/delivery | - | 下载交付包 zip（仅「已完成」任务可导出，否则 400） |
 | POST | /api/tasks/{task_id}/reject | {target, opinion?} | 驳回到指定节点 |
 | POST | /api/tasks/{task_id}/supplement | {opinion} | 补充信息重做本关前置 |
 | POST | /api/tasks/{task_id}/intervene | {action: pause\\|resume} | 暂停 / 恢复 |
@@ -117,6 +118,11 @@ def register(router: Router, wb: "Workbench") -> None:
         name = f"report-{task_id}.md"
         return FileResponse(name, text.encode("utf-8"), "text/markdown; charset=utf-8", filename_star=name)
 
+    def delivery_bundle(req: Request) -> FileResponse:
+        task_id = req.params["task_id"]
+        filename, data = wb.export_delivery(task_id)
+        return FileResponse(filename, data, "application/zip", filename_star=filename)
+
     def unknown_action(req: Request) -> None:
         raise ApiError("未知操作", 404)
 
@@ -151,6 +157,7 @@ def register(router: Router, wb: "Workbench") -> None:
     router.post("/api/tasks/{task_id}/cancel", cancel)
     router.post("/api/tasks/{task_id}/resume", resume)
     router.get("/api/tasks/{task_id}/report.md", report_markdown)
+    router.get("/api/tasks/{task_id}/delivery", delivery_bundle)
     router.post("/api/tasks/{task_id}/subtasks", add_subtask)
     router.patch("/api/tasks/{task_id}/subtasks/{subtask_id}", update_subtask)
     router.delete("/api/tasks/{task_id}/subtasks/{subtask_id}", delete_subtask)

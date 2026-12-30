@@ -184,6 +184,7 @@ class Workbench:
         for e in task["executions"]:
             e["evidence"] = loads(e.pop("evidence_json", None), None)
         task["knowledge"] = self.list_knowledge(task_id)
+        task["delivery"] = {"available": task["stage"] == S.STAGE_COMPLETED}
         task["audit"] = self.db.query(
             "SELECT * FROM audit_log WHERE entity_type = 'task' AND entity_id = ? ORDER BY id DESC LIMIT 100", (task_id,)
         )
@@ -707,6 +708,20 @@ class Workbench:
             f"- 费用：{cost} {u.get('currency', '元')}", "",
         ]
         return "\n".join(lines)
+
+    def export_delivery(self, task_id: str, operator: str = "boss") -> tuple[str, bytes]:
+        """导出交付包 zip（仅「已完成」任务）；同时在数据目录 artifacts/<task_id>/ 留存一份。"""
+        from . import delivery
+        filename, data, manifest = delivery.build_bundle(self, task_id)
+        try:
+            out_dir = Path(self.config.data_dir) / "artifacts" / task_id
+            out_dir.mkdir(parents=True, exist_ok=True)
+            (out_dir / filename).write_bytes(data)
+        except Exception:
+            pass  # 留存失败不影响下载
+        audit.log(self.db, operator, "export_delivery", "task", task_id,
+                  {"filename": filename, "bytes": len(data), "files": len(manifest.get("files") or [])})
+        return filename, data
 
     def check_timeouts(self) -> int:
         """扫描待审批任务：超过该关超时分钟数且动作为 remind 时推送超时提醒。"""

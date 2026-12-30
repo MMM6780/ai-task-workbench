@@ -22,7 +22,7 @@ Windows 下可直接双击 `启动工作台.bat`。
 | `python -m workbench serve` | 启动本地 HTTP 服务与界面（默认 127.0.0.1:8765） |
 | `python -m workbench demo` | 命令行跑通一遍「提交→四级审批→执行→交付」闭环（本地兜底引擎） |
 | `python -m workbench stats` | 打印任务与调用统计 |
-| `python -m unittest discover -s tests` | 运行测试（138 项：核心闭环 19 + 接口层 10 + 通知 6 + 迁移 4 + 备份恢复 2 + 日志 3 + 多协议 8 + 用量预算 4 + 任务操作 8 + 执行器健壮性 9 + 执行策略 6 + 团队与模板 8 + 轻量知识库 11 + EDA 环境探测 20 + 案例库检索 10 + 证据链 10） |
+| `python -m unittest discover -s tests` | 运行测试（143 项：核心闭环 19 + 接口层 10 + 通知 6 + 迁移 4 + 备份恢复 2 + 日志 3 + 多协议 8 + 用量预算 4 + 任务操作 8 + 执行器健壮性 9 + 执行策略 6 + 团队与模板 8 + 轻量知识库 11 + EDA 环境探测 20 + 案例库检索 10 + 证据链 10 + 交付包 5） |
 
 常用参数：`--data-dir <目录>`（默认 `%LOCALAPPDATA%\AITaskWorkbench`，含 `workbench.db` 与 `master.key`）、`--host`、`--port`、`--no-browser`。
 
@@ -61,6 +61,7 @@ ai-task-workbench/
 │  │  ├─ engine.py         核心门面：提交、四关审批、驳回/补充/介入/取消、团队与密钥管理、通知触发
 │  │  ├─ eda_env.py        EDA 环境探测：easyeda CLI 版本、daemon、连接器、宿主兼容性、修复指引与缓存
 │  │  ├─ cases.py          案例库检索：802 套 EDA 案例目录（workbench/data/cases_catalog.json）关键词检索，EDA 任务拆解时作「参考非证据」输入
+│  │  ├─ delivery.py       交付包打包：已完成任务导出 zip（交付说明/需求/方案/报告/子任务结果/证据/manifest sha256）
 │  │  ├─ notify.py         主动通知：落库、去重、广播给桌面端
 │  │  ├─ usage.py          用量与费用汇总（executions + 提供方/全局单价）
 │  │  ├─ backup.py         备份与恢复：数据库快照（剔除 api_keys）、导入校验、恢复前安全副本
@@ -90,7 +91,8 @@ ai-task-workbench/
 │  ├─ test_teams_templates.py 8 项团队编辑、内置团队与任务模板测试
 │  ├─ test_eda_env.py      20 项 EDA 环境探测测试（CLI/daemon/连接器/宿主/缓存/接口/受阻提示）
 │  ├─ test_cases.py        10 项案例库检索与 planner 参考输入测试
-│  └─ test_evidence.py     10 项证据链测试（写入回读校验证据、executions/子任务落库、验收可见）
+│  ├─ test_evidence.py     10 项证据链测试（写入回读校验证据、executions/子任务落库、验收可见）
+│  └─ test_delivery.py     5 项交付包打包测试（未完成拒绝、结构与 sha256 清单、证据入包、接口下载）
 ├─ scripts/
 │  └─ build.ps1            一键构建：同步版本号 → 测试 → PyInstaller → icacls → 真实 exe 冒烟
 ├─ 接口文档.md             全部 REST 接口清单
@@ -150,6 +152,12 @@ intake → ①G1 提交确认 → planning → ②G2 方案审批 → exec_plann
 - `AdapterResult.evidence` 承载原始证据，`Registry._log_execution` 写入 `executions.evidence_json`（超 60000 字符截断），执行器把成功/失败子任务的证据写入 `tasks.evidence_json`（迁移 005，schema `user_version = 5`）。
 - EDA 适配器：写入类动作成功后自动执行 `verify_args` 回读校验，回读失败按失败处理；证据结构 `{kind: eda_write_verify, action_args, verify_args, write: {exit_code, ok, output, json?}, verify: {...}, verified, checked_at}`；读取/DRC 类动作记 `eda_action` 证据，输出可解析为 JSON 时存 `json` 字段。
 - 任务详情：子任务卡片与「AI 调用日志」表的「证据」列可展开查看原始证据 JSON（验收页同样可见）；失败子任务同样保留证据便于追溯。
+
+### 交付包自动打包（Phase 3.4）
+
+- 任务到达「已完成」后，任务详情结果报告区出现「下载交付包（zip）」（`GET /api/tasks/{task_id}/delivery`）；未完成任务返回 400。
+- 包内结构：`00_交付说明.md`、`01_需求规格.json`、`02_方案.json`、`03_交付报告.md`、`04_审批记录.json`、`05_知识库清单.json`、`subtasks/NN_<标题>.md`（结果+证据摘要）、`evidence/NN_<子任务>.json`、`evidence/executions.json`、`manifest.json`（各文件 bytes + sha256、证据统计、版本号）。
+- 导出时同时在数据目录 `artifacts/<task_id>/` 留档一份并写审计 `export_delivery`；文件名安全化，不含非法字符。
 
 ### 执行策略与断点恢复
 

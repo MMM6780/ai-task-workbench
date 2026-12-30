@@ -459,6 +459,7 @@ function renderTaskModal(t){
       </div>
       <div class="row" style="margin-bottom:10px">
         <a class="btn ghost sm" href="/api/tasks/${t.id}/report.md" download="report-${t.id}.md">导出 Markdown 报告</a>
+        ${(t.delivery && t.delivery.available) ? `<a class="btn sm" href="/api/tasks/${t.id}/delivery" download>下载交付包（zip）</a>` : `<span class="small muted">任务到达「已完成」后可下载交付包</span>`}
       </div>
       <div class="usage">
         <div>调用次数 <b>${t.report.usage.attempts}</b></div>
