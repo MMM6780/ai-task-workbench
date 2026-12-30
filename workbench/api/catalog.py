@@ -40,7 +40,7 @@ def register(router: Router, wb: "Workbench") -> None:
 
     # ---------- 团队 ----------
     def list_teams(req: Request) -> dict:
-        return {"ok": True, "teams": wb.list_teams()}
+        return {"ok": True, "teams": wb.list_teams(), "eda_template": wb.eda_template_status()}
 
     def create_team(req: Request) -> dict:
         tid = wb.create_team(

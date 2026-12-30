@@ -4,7 +4,7 @@
 
 PRAGMA foreign_keys = ON;
 -- 结构版本（新建库直接标记为最新；与 workbench/db/migrations/ 最大版本号保持一致）
-PRAGMA user_version = 5;
+PRAGMA user_version = 6;
 
 -- 1. 用户与角色
 CREATE TABLE IF NOT EXISTS users (
@@ -53,6 +53,10 @@ CREATE TABLE IF NOT EXISTS teams (
   description                   TEXT NOT NULL DEFAULT '',
   default_approval_template_json TEXT,
   is_builtin                    INTEGER NOT NULL DEFAULT 0,
+  template_source               TEXT NOT NULL DEFAULT '',  -- 模板基线来源（内置 EDA 团队为 easyeda-agent）
+  template_version              TEXT NOT NULL DEFAULT '',  -- 模板基线版本（跟随 easyeda-agent CLI 版本号记录）
+  template_hash                 TEXT NOT NULL DEFAULT '',  -- 当前角色提示词/工具/产物指纹
+  template_meta_json            TEXT,                      -- 基线与回填信息（baseline_hash 等）
   created_at                    TEXT NOT NULL
 );
 

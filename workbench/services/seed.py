@@ -5,10 +5,15 @@
 """
 from __future__ import annotations
 
+import hashlib
 import json
 
 from ..db import Database
 from ..util import now_iso
+
+#: 内置 EDA 团队模板的基线来源与版本（跟随 easyeda-agent CLI 版本号记录；升级 skill 不会改动已落库的团队模板）
+EDA_TEMPLATE_SOURCE = "easyeda-agent"
+EDA_TEMPLATE_VERSION = "v1.28.0"
 
 EDA_TEAM = {
     "name": "EDA 设计团队",
@@ -37,6 +42,7 @@ EDA_TEAM = {
             "name": "选型工程师",
             "duty": "器件选型、候选表、封装/引脚现场核实、BOM",
             "capability": "eda",
+            "tools": ["easyeda lib", "easyeda selection", "easyeda api"],
             "prompt": "你是选型工程师。器件参数与封装必须以现场库与快照核实，未核实的标注「待确认」并停下提问；不得凭案例或记忆编造引脚。输出：器件清单（BOM）。",
             "input_artifacts": ["方案说明", "决策清单"],
             "output_artifacts": ["器件清单（BOM）"],
@@ -46,6 +52,7 @@ EDA_TEAM = {
             "name": "原理图工程师",
             "duty": "按数据契约生成/修改原理图并回读验证",
             "capability": "eda",
+            "tools": ["easyeda sch", "easyeda doc", "easyeda call"],
             "prompt": "你是原理图工程师。每次写入后必须保存、重载、回读验证几何与网络，不能只凭成功回执交差；DRC/ERC 以原生结果为准。输出：原理图 + 检查记录。",
             "input_artifacts": ["器件清单（BOM）", "方案说明"],
             "output_artifacts": ["原理图", "检查记录"],
@@ -55,6 +62,7 @@ EDA_TEAM = {
             "name": "PCB 工程师",
             "duty": "布局、布线、铺铜、规则配置与检查",
             "capability": "eda",
+            "tools": ["easyeda pcb", "easyeda project", "easyeda doc", "easyeda call"],
             "prompt": "你是 PCB 工程师。布局布线后必须保存重载回读并跑原生 DRC；规则检查不通过要如实记录并返工。输出：PCB 文件 + 布局布线记录。",
             "input_artifacts": ["原理图", "检查记录"],
             "output_artifacts": ["PCB 文件", "布局布线记录"],
@@ -64,6 +72,7 @@ EDA_TEAM = {
             "name": "质量评审员",
             "duty": "独立评审：规则检查、DRC/DFM 复查，不合格打回",
             "capability": "text",
+            "tools": ["easyeda pcb", "easyeda plugin", "easyeda audit", "easyeda debug connector-logs"],
             "prompt": "你是独立质量评审员，不得由设计者兼任。只依据上游结构化产物与工具结果评审，逐项核对验收标准；发现不合格必须明确打回并说明返工点。输出：评审报告。",
             "input_artifacts": ["需求规格书", "方案说明", "原理图", "PCB 文件", "检查记录"],
             "output_artifacts": ["评审报告"],
@@ -73,6 +82,7 @@ EDA_TEAM = {
             "name": "交付工程师",
             "duty": "交付图册、制板文件、外壳 STL、验收报告",
             "capability": "text",
+            "tools": ["easyeda bom", "easyeda workflow", "easyeda project"],
             "prompt": "你是交付工程师。汇总全部产物为交付包清单与验收报告，逐项对应验收标准；缺失或未验证的项必须如实标注。输出：交付包 + 验收报告。",
             "input_artifacts": ["评审报告", "全部设计产物"],
             "output_artifacts": ["交付包", "验收报告"],
@@ -190,10 +200,31 @@ DATA_TEAM = {
 BUILTIN_TEAMS = [EDA_TEAM, RESEARCH_TEAM, CONTENT_TEAM, DATA_TEAM]
 
 
-def _insert_team(db: Database, team: dict, now: str) -> int:
+def eda_template_hash(roles: list[dict]) -> str:
+    """内置 EDA 团队模板指纹：角色关键字段（提示词/工具/产物）规范化后 sha256。"""
+    payload = []
+    for r in roles or []:
+        payload.append({
+            "role_key": r.get("role_key") or "",
+            "name": r.get("name") or "",
+            "capability": r.get("capability") or "",
+            "prompt": r.get("prompt") or "",
+            "tools": list(r.get("tools") or []),
+            "input_artifacts": list(r.get("input_artifacts") or []),
+            "output_artifacts": list(r.get("output_artifacts") or []),
+        })
+    return hashlib.sha256(json.dumps(payload, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()
+
+
+def _insert_team(db: Database, team: dict, now: str, template: dict | None = None) -> int:
+    template = template or {}
     team_id = db.execute(
-        "INSERT INTO teams (name, description, is_builtin, created_at) VALUES (?, ?, 1, ?)",
-        (team["name"], team["description"], now),
+        """INSERT INTO teams (name, description, is_builtin, created_at,
+           template_source, template_version, template_hash, template_meta_json)
+           VALUES (?, ?, 1, ?, ?, ?, ?, ?)""",
+        (team["name"], team["description"], now,
+         template.get("source") or "", template.get("version") or "", template.get("hash") or "",
+         json.dumps(template["meta"], ensure_ascii=False) if template.get("meta") is not None else None),
     )
     for i, role in enumerate(team["roles"]):
         db.execute(
@@ -217,7 +248,18 @@ def ensure_seed(db: Database) -> None:
 
     for team in BUILTIN_TEAMS:
         if not db.query_one("SELECT id FROM teams WHERE name = ?", (team["name"],)):
-            _insert_team(db, team, now)
+            template = None
+            if team is EDA_TEAM:
+                baseline = eda_template_hash(team["roles"])
+                template = {
+                    "source": EDA_TEMPLATE_SOURCE,
+                    "version": EDA_TEMPLATE_VERSION,
+                    "hash": baseline,
+                    "meta": {"source": EDA_TEMPLATE_SOURCE, "version": EDA_TEMPLATE_VERSION,
+                             "baseline_hash": baseline, "roles": len(team["roles"])},
+                }
+            _insert_team(db, team, now, template)
+    _ensure_eda_template_meta(db)
 
     # 默认提供方
     if not db.query_one("SELECT id FROM providers WHERE capability = 'text' AND adapter = 'builtin'"):
@@ -236,3 +278,28 @@ def ensure_seed(db: Database) -> None:
     # 默认用户（Boss）
     if not db.query_one("SELECT id FROM users WHERE name = 'boss'"):
         db.execute("INSERT INTO users (name, role, created_at) VALUES ('boss', 'boss', ?)", (now,))
+
+
+def _ensure_eda_template_meta(db: Database) -> None:
+    """旧库回填：给已存在的内置 EDA 团队补记模板基线来源/版本/指纹（绝不改动角色内容）。"""
+    team = db.query_one("SELECT * FROM teams WHERE name = ? AND is_builtin = 1", (EDA_TEAM["name"],))
+    if not team or (team.get("template_version") or "").strip():
+        return
+    rows = db.query("SELECT * FROM team_roles WHERE team_id = ? ORDER BY sort_order, id", (team["id"],))
+    roles = []
+    for r in rows:
+        roles.append({
+            "role_key": r.get("role_key") or "", "name": r.get("name") or "",
+            "capability": r.get("capability") or "", "prompt": r.get("prompt") or "",
+            "tools": json.loads(r.get("tools_json") or "[]"),
+            "input_artifacts": json.loads(r.get("input_artifacts_json") or "[]"),
+            "output_artifacts": json.loads(r.get("output_artifacts_json") or "[]"),
+        })
+    current = eda_template_hash(roles)
+    baseline = eda_template_hash(EDA_TEAM["roles"])
+    meta = {"source": EDA_TEMPLATE_SOURCE, "version": EDA_TEMPLATE_VERSION, "baseline_hash": baseline,
+            "backfilled": True, "modified": current != baseline}
+    db.execute(
+        "UPDATE teams SET template_source = ?, template_version = ?, template_hash = ?, template_meta_json = ? WHERE id = ?",
+        (EDA_TEMPLATE_SOURCE, EDA_TEMPLATE_VERSION, current, json.dumps(meta, ensure_ascii=False), team["id"]),
+    )

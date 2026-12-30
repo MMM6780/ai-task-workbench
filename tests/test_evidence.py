@@ -180,7 +180,7 @@ class EvidencePersistenceTests(unittest.TestCase):
 
     def test_migration_005_columns_exist(self):
         wb = make_wb()
-        self.assertEqual(wb.db.schema_version(), 5)
+        self.assertGreaterEqual(wb.db.schema_version(), 5)
         cols_exec = {r["name"] for r in wb.db.query("PRAGMA table_info(executions)")}
         cols_task = {r["name"] for r in wb.db.query("PRAGMA table_info(tasks)")}
         self.assertIn("evidence_json", cols_exec)

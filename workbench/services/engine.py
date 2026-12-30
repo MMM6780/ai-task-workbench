@@ -844,15 +844,64 @@ class Workbench:
                   {"gate": gate, "stage": stage, "target": target, "opinion": truncate(opinion or "", 200)})
 
     # ------------------------------------------------------------------ 团队与配置
+    def _decorate_team(self, team: dict) -> dict:
+        """补齐团队的角色与模板元信息（模板来源/版本/指纹/是否已自定义）。"""
+        team["roles"] = self.db.query("SELECT * FROM team_roles WHERE team_id = ? ORDER BY sort_order, id", (team["id"],))
+        for r in team["roles"]:
+            r["input_artifacts"] = loads(r.pop("input_artifacts_json", None), []) or []
+            r["output_artifacts"] = loads(r.pop("output_artifacts_json", None), []) or []
+            r["tools"] = loads(r.pop("tools_json", None), []) or []
+        meta = loads(team.pop("template_meta_json", None), {}) or {}
+        team["template"] = {
+            "source": team.pop("template_source", None) or "",
+            "version": team.pop("template_version", None) or "",
+            "hash": team.pop("template_hash", None) or "",
+            "baseline_hash": meta.get("baseline_hash") or "",
+            "modified": False,
+            "meta": meta,
+        }
+        if team["template"]["source"] or team["template"]["version"]:
+            from .seed import eda_template_hash
+            current = eda_template_hash(team["roles"])
+            baseline = team["template"]["baseline_hash"] or team["template"]["hash"]
+            team["template"]["modified"] = bool(current and baseline and current != baseline)
+        return team
+
     def list_teams(self) -> list[dict]:
         teams = self.db.query("SELECT * FROM teams ORDER BY id")
-        for t in teams:
-            t["roles"] = self.db.query("SELECT * FROM team_roles WHERE team_id = ? ORDER BY sort_order, id", (t["id"],))
-            for r in t["roles"]:
-                r["input_artifacts"] = loads(r.pop("input_artifacts_json", None), []) or []
-                r["output_artifacts"] = loads(r.pop("output_artifacts_json", None), []) or []
-                r["tools"] = loads(r.pop("tools_json", None), []) or []
-        return teams
+        return [self._decorate_team(t) for t in teams]
+
+    def eda_template_status(self) -> dict:
+        """内置 EDA 团队模板版本状态：模板基线 vs 当前 easyeda-agent CLI 版本、是否被自定义修改。"""
+        from . import seed as seed_mod
+        team = self.db.query_one("SELECT * FROM teams WHERE name = ? AND is_builtin = 1", (seed_mod.EDA_TEAM["name"],))
+        if not team:
+            return {"available": False, "reason": "未找到内置 EDA 设计团队"}
+        decorated = self._decorate_team(dict(team))
+        tpl = decorated["template"]
+        cli_version = ""
+        try:
+            snap = self.eda_env.snapshot() if self.eda_env is not None else None
+            if isinstance(snap, dict):
+                cli_version = str((snap.get("cli") or {}).get("version") or "")
+        except Exception:
+            cli_version = ""
+        version_match = None
+        if cli_version and tpl["version"]:
+            version_match = cli_version == tpl["version"]
+        return {
+            "available": True,
+            "team_id": team["id"],
+            "name": team["name"],
+            "source": tpl["source"] or seed_mod.EDA_TEMPLATE_SOURCE,
+            "template_version": tpl["version"] or seed_mod.EDA_TEMPLATE_VERSION,
+            "latest_version": seed_mod.EDA_TEMPLATE_VERSION,
+            "upgradable": (tpl["version"] or seed_mod.EDA_TEMPLATE_VERSION) != seed_mod.EDA_TEMPLATE_VERSION,
+            "cli_version": cli_version,
+            "version_match": version_match,
+            "modified": bool(tpl["modified"]),
+            "roles": len(decorated["roles"]),
+        }
 
     def create_team(self, name: str, description: str = "", roles: list[dict] | None = None) -> int:
         if not (name or "").strip():
@@ -894,12 +943,7 @@ class Workbench:
         team = self.db.query_one("SELECT * FROM teams WHERE id = ?", (team_id,))
         if not team:
             return None
-        team["roles"] = self.db.query("SELECT * FROM team_roles WHERE team_id = ? ORDER BY sort_order, id", (team_id,))
-        for r in team["roles"]:
-            r["input_artifacts"] = loads(r.pop("input_artifacts_json", None), []) or []
-            r["output_artifacts"] = loads(r.pop("output_artifacts_json", None), []) or []
-            r["tools"] = loads(r.pop("tools_json", None), []) or []
-        return team
+        return self._decorate_team(team)
 
     def update_team(self, team_id: int, data: dict) -> dict:
         team = self._require_team(team_id)

@@ -22,7 +22,7 @@ Windows 下可直接双击 `启动工作台.bat`。
 | `python -m workbench serve` | 启动本地 HTTP 服务与界面（默认 127.0.0.1:8765） |
 | `python -m workbench demo` | 命令行跑通一遍「提交→四级审批→执行→交付」闭环（本地兜底引擎） |
 | `python -m workbench stats` | 打印任务与调用统计 |
-| `python -m unittest discover -s tests` | 运行测试（143 项：核心闭环 19 + 接口层 10 + 通知 6 + 迁移 4 + 备份恢复 2 + 日志 3 + 多协议 8 + 用量预算 4 + 任务操作 8 + 执行器健壮性 9 + 执行策略 6 + 团队与模板 8 + 轻量知识库 11 + EDA 环境探测 20 + 案例库检索 10 + 证据链 10 + 交付包 5） |
+| `python -m unittest discover -s tests` | 运行测试（150 项：核心闭环 19 + 接口层 10 + 通知 6 + 迁移 4 + 备份恢复 2 + 日志 3 + 多协议 8 + 用量预算 4 + 任务操作 8 + 执行器健壮性 9 + 执行策略 6 + 团队与模板 8 + 轻量知识库 11 + EDA 环境探测 20 + 案例库检索 10 + 证据链 10 + 交付包 5 + EDA 模板版本化 7） |
 
 常用参数：`--data-dir <目录>`（默认 `%LOCALAPPDATA%\AITaskWorkbench`，含 `workbench.db` 与 `master.key`）、`--host`、`--port`、`--no-browser`。
 
@@ -45,7 +45,7 @@ ai-task-workbench/
 │  ├─ desktop.py           桌面集成：日志、单实例、错误弹窗、系统通知弹窗、独立应用窗口
 │  ├─ db/
 │  │  ├─ schema.sql        9 张核心表 + audit_log（触发器禁止改删），顶部声明结构版本 user_version
-│  │  ├─ migrations/       结构迁移脚本（001_notifications / 002_execution_cost / 003_task_approval_template / 004_knowledge / 005_evidence，按版本号顺序执行；当前 user_version = 5）
+│  │  ├─ migrations/       结构迁移脚本（001_notifications / 002_execution_cost / 003_task_approval_template / 004_knowledge / 005_evidence / 006_team_template，按版本号顺序执行；当前 user_version = 6）
 │  │  └─ database.py       SQLite 访问层（WAL、BEGIN IMMEDIATE、结构版本与迁移）
 │  ├─ domain/
 │  │  ├─ stages.py         四级审批状态机：阶段、关卡、驳回目标
@@ -92,7 +92,8 @@ ai-task-workbench/
 │  ├─ test_eda_env.py      20 项 EDA 环境探测测试（CLI/daemon/连接器/宿主/缓存/接口/受阻提示）
 │  ├─ test_cases.py        10 项案例库检索与 planner 参考输入测试
 │  ├─ test_evidence.py     10 项证据链测试（写入回读校验证据、executions/子任务落库、验收可见）
-│  └─ test_delivery.py     5 项交付包打包测试（未完成拒绝、结构与 sha256 清单、证据入包、接口下载）
+│  ├─ test_delivery.py     5 项交付包打包测试（未完成拒绝、结构与 sha256 清单、证据入包、接口下载）
+│  └─ test_eda_template.py 7 项 EDA 团队模板版本化测试（基线版本/修改标记/升级不覆盖/旧库回填/CLI 版本比对）
 ├─ scripts/
 │  └─ build.ps1            一键构建：同步版本号 → 测试 → PyInstaller → icacls → 真实 exe 冒烟
 ├─ 接口文档.md             全部 REST 接口清单
@@ -158,6 +159,13 @@ intake → ①G1 提交确认 → planning → ②G2 方案审批 → exec_plann
 - 任务到达「已完成」后，任务详情结果报告区出现「下载交付包（zip）」（`GET /api/tasks/{task_id}/delivery`）；未完成任务返回 400。
 - 包内结构：`00_交付说明.md`、`01_需求规格.json`、`02_方案.json`、`03_交付报告.md`、`04_审批记录.json`、`05_知识库清单.json`、`subtasks/NN_<标题>.md`（结果+证据摘要）、`evidence/NN_<子任务>.json`、`evidence/executions.json`、`manifest.json`（各文件 bytes + sha256、证据统计、版本号）。
 - 导出时同时在数据目录 `artifacts/<task_id>/` 留档一份并写审计 `export_delivery`；文件名安全化，不含非法字符。
+
+### EDA 团队模板版本化（Phase 3.5）
+
+- 内置 EDA 设计团队的 7 个角色带 `tools` 工具绑定（easyeda CLI 命令前缀：`easyeda lib/selection/api`、`easyeda sch/doc/call`、`easyeda pcb/project/doc/call`、`easyeda pcb/plugin/audit/debug connector-logs`、`easyeda bom/workflow/project`），并记录模板基线 `template_source = easyeda-agent`、`template_version = v1.28.0`（seed 常量 `EDA_TEMPLATE_SOURCE/EDA_TEMPLATE_VERSION`）、`template_hash` 与 `template_meta_json`（含 `baseline_hash`）。
+- 迁移 006 为 `teams` 增加 `template_source/template_version/template_hash/template_meta_json`；旧库启动时由 `seed._ensure_eda_template_meta` 回填基线信息，**绝不改动已有角色内容**；`ensure_seed` 对已存在的团队只补基线不覆盖角色，升级 easyeda-agent skill / CLI 不会破坏或重置模板。
+- `get_team`/`list_teams` 返回 `team.template = {source, version, hash, baseline_hash, modified, meta}`，`modified` 由当前角色提示词/工具/产物指纹与 `baseline_hash` 比对得出；`GET /api/teams` 额外返回 `eda_template`（模板基线版本、`cli_version` 来自环境探测快照、`version_match`、`upgradable`、`latest_version`）。
+- 「团队编制」页 EDA 团队卡片显示模板基线、CLI 版本是否一致、是否已自定义修改、是否有新模板基线（提示升级不覆盖）。
 
 ### 执行策略与断点恢复
 

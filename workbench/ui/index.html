@@ -769,7 +769,7 @@ async function toggleProvider(id, enabled){
 
 /* ============ 视图：团队编制 ============ */
 async function renderTeams(){
-  const [{teams}, {templates}] = await Promise.all([api("GET","/api/teams"), api("GET","/api/task-templates")]);
+  const [{teams, eda_template}, {templates}] = await Promise.all([api("GET","/api/teams"), api("GET","/api/task-templates")]);
   state.teams = teams; state.templates = templates;
   const capLabel = {text:"文本", image:"图像", video:"视频", search:"搜索", eda:"EDA 设计"};
   const teamName = id => (teams.find(t => t.id === id) || {}).name || "—";
@@ -778,7 +778,13 @@ async function renderTeams(){
     ${teams.map(t => `<div class="card" data-team="${t.id}">
       <div class="row" style="justify-content:space-between;align-items:flex-start">
         <div><h3 style="margin-bottom:4px">${esc(t.name)} ${t.is_builtin ? '<span class="tag brand">内置</span>' : '<span class="tag">自定义</span>'}</h3>
-        <div class="muted small" style="margin-bottom:6px">${esc(t.description||"")}</div></div>
+        <div class="muted small" style="margin-bottom:6px">${esc(t.description||"")}</div>
+        ${(eda_template && eda_template.available && eda_template.team_id === t.id) ? `<div class="small" style="margin-bottom:6px">
+          <span class="tag">模板基线 ${esc(eda_template.source)} ${esc(eda_template.template_version)}</span>
+          ${eda_template.cli_version ? (eda_template.version_match ? '<span class="pill ok">与当前 CLI 一致</span>' : `<span class="pill wait">当前 CLI ${esc(eda_template.cli_version)}</span>`) : '<span class="pill wait">CLI 版本未探测</span>'}
+          ${eda_template.modified ? '<span class="pill wait">已自定义修改</span>' : '<span class="pill ok">未修改</span>'}
+          ${eda_template.upgradable ? `<span class="pill bad">有新模板基线 ${esc(eda_template.latest_version)}（升级不覆盖当前模板）</span>` : ''}
+        </div>` : ""}</div>
         <div class="ops">
           <button class="btn ghost sm" onclick="copyTeam(${t.id})">复制</button>
           <button class="btn ghost sm" onclick="editTeamInfo(${t.id})">编辑信息</button>
