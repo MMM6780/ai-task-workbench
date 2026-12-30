@@ -108,7 +108,7 @@ try {
         "$exeHash  $AppName/$AppName.exe",
         "$zipHash  $zipName"
     ) -join "`r`n"
-    [System.IO.File]::WriteAllText((Join-Path $outDir "SHA256SUMS.txt"), $sums + "`r`n", (New-Object System.Text.UTF8Encoding($false)))
+    [System.IO.File]::WriteAllText((Join-Path $outDir "SHA256SUMS.txt"), $sums + "`r`n", (New-Object System.Text.UTF8Encoding($true)))
     Write-Host "校验和：$($outDir)\SHA256SUMS.txt"
 
     # 4) 可选：Inno Setup 安装包
