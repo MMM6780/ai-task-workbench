@@ -187,5 +187,58 @@ class EvidencePersistenceTests(unittest.TestCase):
         self.assertIn("evidence_json", cols_task)
 
 
+class EdaWriteClassificationTests(unittest.TestCase):
+    """_is_write 改为「顶层命令 + 子命令」白名单判定。"""
+
+    def test_read_commands_not_misclassified(self):
+        from workbench.adapters.eda import _is_write
+        self.assertFalse(_is_write(["health"]))
+        self.assertFalse(_is_write(["pcb", "board-info"]))
+        self.assertFalse(_is_write(["pcb", "drc", "--project", "x"]))
+        self.assertFalse(_is_write(["pcb", "dump"]))
+        self.assertFalse(_is_write(["doc", "ls", "--project", "x"]))
+        self.assertFalse(_is_write(["doc", "ready"]))
+        self.assertFalse(_is_write(["project", "info"]))
+        self.assertFalse(_is_write(["board", "list"]))
+        self.assertFalse(_is_write(["sch", "connectivity"]))
+        self.assertFalse(_is_write(["lib", "search", "STM32"]))
+        self.assertFalse(_is_write(["debug", "connector-logs"]))
+        self.assertFalse(_is_write(["selection", "get"]))
+
+    def test_write_commands_classified(self):
+        from workbench.adapters.eda import _is_write
+        self.assertTrue(_is_write(["pcb", "place", "--payload", "{}"]))
+        self.assertTrue(_is_write(["pcb", "align", "left"]))
+        self.assertTrue(_is_write(["pcb", "clear"]))
+        self.assertTrue(_is_write(["sch", "connect", "--payload", "{}"]))
+        self.assertTrue(_is_write(["board", "create"]))
+        self.assertTrue(_is_write(["debug", "exec", "--code", "return 1"]))
+        self.assertTrue(_is_write(["call", "pcb.place"]))
+        self.assertTrue(_is_write(["apply", "plan.json"]))
+        self.assertTrue(_is_write(["doc", "reload"]))
+        self.assertTrue(_is_write(["lib", "device", "create"]))
+
+    def test_unknown_subcommand_defaults_to_write(self):
+        from workbench.adapters.eda import _is_write
+        self.assertTrue(_is_write(["pcb", "some-new-command"]))
+        self.assertTrue(_is_write(["sch", "offset"]))
+
+    def test_leading_flags_still_detected(self):
+        from workbench.adapters.eda import _is_write
+        self.assertTrue(_is_write(["--project", "demo", "pcb", "place"]))
+        self.assertFalse(_is_write(["--project", "demo", "doc", "ls"]))
+
+    def test_script_fallback_keeps_old_heuristic(self):
+        from workbench.adapters.eda import _is_write
+        self.assertTrue(_is_write(["-c", "print('saved ok')"]))
+        self.assertFalse(_is_write(["-c", "print('{\"status\": \"ok\"}')"]))
+
+    def test_write_without_verify_args_rejected(self):
+        adapter = EDAAdapter({"name": "fake-easyeda"}, sys.executable, None)
+        res = adapter.run(req({"eda_args": ["pcb", "place", "--payload", "{}"]}))
+        self.assertFalse(res.ok)
+        self.assertIn("回读校验", res.error)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -120,10 +120,62 @@ class EDAAdapter(Adapter):
         )
 
 
+# 顶层命令里天然只读的组（读状态 / 诊断 / 只读查询 / 文档导出）
+_READ_ONLY_GROUPS = {
+    "actions", "api", "audit", "blocks", "completion", "health", "help",
+    "plugin", "selection", "version",
+}
+# 这些组的子命令默认按「写」处理，只有下面显式列出的读子命令才算读；
+# 不在名单里的子命令一律保守地当写（宁可多要一次回读校验，也不能漏判）。
+_GROUP_READ_SUBS = {
+    "board": {"list", "current"},
+    "doc": {"ls", "ready", "source"},
+    "project": {"info", "find", "doc"},
+    "pcb": {"board-info", "check", "dfm", "drc", "drc-rules", "dump", "docs",
+            "export-3d", "export-dsn", "enclosure", "escape-plan"},
+    "sch": {"check", "drc", "export-image", "clusters", "connectivity",
+            "connectivity-diff", "design-diff", "designator-geometry",
+            "attribute-inspect", "bridge-check"},
+    "lib": {"search", "by-lcsc", "datasheet", "libraries", "common"},
+    "debug": {"connector-logs"},
+    "bom": {"export", "enrich"},
+    "spec": {"show", "validate"},
+    "workflow": {"status", "pages"},
+    "view": {"fit", "region", "zoom"},
+    "editor": {"panels"},
+    "daemon": {"status", "health"},
+    "skill": {"list", "show", "status", "inspect", "path"},
+    "notify": set(),
+}
+# 其余顶层组（pcb/sch/call/apply/update/web/...）没有显式读子命令的，默认写。
+_TOP_LEVEL_GROUPS = (
+    _READ_ONLY_GROUPS | set(_GROUP_READ_SUBS)
+    | {"apply", "call", "daemon", "debug", "update", "web", "workflow", "skill"}
+)
+_WRITE_VERBS = (
+    "write", "place", "route", "add", "delete", "remove", "set", "save",
+    "create", "update", "connect", "move",
+)
+
+
 def _is_write(args: list[str]) -> bool:
-    write_verbs = ("write", "place", "route", "add", "delete", "remove", "set", "save", "create", "update", "connect", "move")
-    joined = " ".join(args).lower()
-    return any(v in joined for v in write_verbs)
+    """判断 EDA 动作是否属于写入类（需要保存→重载→回读校验）。
+
+    优先按 easyeda CLI 的「顶层命令 + 子命令」白名单判定，避免 `offset`、
+    `reset`、`dataset` 这类含 set 字样的读命令被误判；找不到已知顶层命令时
+    （如测试/自定义可执行文件用 `-c` 传脚本）回退到旧的关键词子串判定。
+    """
+    tokens = [str(a).strip() for a in args if str(a).strip()]
+    lower = [t.lower() for t in tokens]
+    group_idx = next((i for i, t in enumerate(lower) if t in _TOP_LEVEL_GROUPS), None)
+    if group_idx is None:
+        joined = " ".join(lower)
+        return any(v in joined for v in _WRITE_VERBS)
+    group = lower[group_idx]
+    if group in _READ_ONLY_GROUPS:
+        return False
+    sub = next((t for t in lower[group_idx + 1:] if not t.startswith("-")), "")
+    return sub not in _GROUP_READ_SUBS.get(group, set())
 
 
 def _try_json(text: str):
