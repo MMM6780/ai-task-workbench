@@ -4,6 +4,8 @@
 
 **[下载小型技能包](../skills/shopping-skills.zip?raw=true)** · [搭建标准](../skills/skill-platform-builder/SKILL.md) · [生成器](../skills/skill-platform-builder/scripts/create.py) · [离线页面样式与交互](../skills/skill-platform-builder/assets/platform.html)
 
+需要把已有成果和后续更新存到仓库时，使用[归档与发布清单](PUBLISHING.md)。其中有可以直接交给新会话的提示词、按组件填写的文件清单，以及下载复核方法。
+
 ## 在新会话中使用
 
 ### 已安装技能
@@ -68,6 +70,8 @@ python tools/skill-platform-builder/scripts/create.py notes-list --title "资料
 3. 用同一组虚构输入测试配套技能与平台。输入依次为「甲」「乙」「甲」「乙二」，应保留「甲」「乙」「乙二」。验证独立使用、跨组件传递与缺少依赖时的行为。新业务应补上自己的验收案例。
 
 ## 公开交付标准
+
+每次交付先对照[本轮归档范围](PUBLISHING.md#列出本轮归档范围)核实哪些文件有新增、哪些沿用旧版、哪些应留在本机。模板本身不授予发布权限，也不会在后台同步。
 
 | 环节 | 通过条件 |
 | --- | --- |

@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 协作精准用词手册</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#182f3a;background:#f5f6f3;font:16px/1.65 "Segoe UI","Microsoft YaHei",sans-serif}button,input,select{font:inherit;color:inherit}button{cursor:pointer;background:white;border:1px solid #cedbd9;border-radius:8px;padding:7px 13px}button:hover,button:focus-visible{background:#e5f4ed}a{color:#006554}h1,h2,h3,p{margin:0}p{margin:.5em 0}main{max-width:1120px;padding:0 28px;margin:auto}.mast{background:#102e36;color:#fff;padding:32px 0 30px}.mast h1{font-size:clamp(25px,4vw,36px);letter-spacing:-.025em;margin:8px 0}.mast p{margin:0;color:#c5e1dd}.mast small{color:#9fe0c8;letter-spacing:1.6px}.topline,.controls,.switch,.rowhead,.result,.popular{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.topline,.result,.rowhead{justify-content:space-between}.mast button{background:transparent;color:#fff;font-size:14px;border-color:#789396}.mast button:hover{background:#24515b}.controls{margin-top:22px}input,select{min-width:0;border:1px solid #e5eeea;background:#fff;color:#1b3a43;border-radius:10px;padding:13px 15px}input{flex:1;min-width:180px}.popular{font-size:13px;color:#d4ede5;margin-top:12px;gap:7px}.popular button{padding:3px 9px;border-radius:16px;font-size:13px}.switch{padding:16px 0;gap:5px;border-bottom:1px solid #d5dfdc}.switch button{border:0;background:transparent;color:#436361;font-size:15px}.switch button.active{background:#d7efe5;color:#005947;font-weight:650}.result{padding:24px 0 14px}.result h2{font-size:21px}.muted{color:#526b70;font-size:14px}.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.card{background:white;border:1px solid #d9e3df;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:10px}.card h3{font-size:19px;color:#0f3338}.card p{margin:0;font-size:15px}.card .phrase{color:#526b70;font-size:14px}.rowhead button{font-size:13px;padding:5px 10px}.example{margin-top:auto;background:#f0f7f4;padding:12px 14px;color:#144a41;border-radius:8px;font-size:15px}.how{max-width:820px}.how h2{margin-top:24px}.how h3{margin-top:18px;font-size:18px}.how p{margin-bottom:14px}.how code{color:#005d50}#foot{margin:26px 0 48px;display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap}#foot button{background:#006655;color:white}footer{font-size:13px;padding:15px 0 38px;color:#4f696c;border-top:1px solid #c8d7d2}footer a{display:inline-block;margin:4px 14px 0 0}#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#173942;color:white;border-radius:8px;padding:10px 20px}#print{display:none}dialog{border:1px solid #ccd8d4;border-radius:12px;max-width:min(460px,90%)}textarea{width:100%;height:130px;font:inherit}
+@media(max-width:700px){main{padding:0 16px}.cards{grid-template-columns:1fr}.controls{align-items:stretch}input{flex:auto;width:100%}select{flex:1}.switch button{font-size:14px;padding:6px 9px}.card{padding:15px}.mast{padding:20px 0}.mast p{font-size:14px}}
+@page{size:A4;margin:0}
+@media print{
+ html,body{background:white;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ #web,dialog,#toast{display:none!important}#print{display:block}
+ .sheet{width:210mm;height:296.9mm;padding:14mm 15mm 15mm;break-after:page;position:relative;font-size:10pt;line-height:1.55}.sheet:last-child{break-after:auto}
+ .folio,.running{display:flex;align-items:center;justify-content:space-between;font-size:9pt;color:#40605f}
+ .running{border-bottom:1px solid #a9c2ba;padding-bottom:3mm;margin-bottom:5mm;letter-spacing:.5pt}
+ .folio{position:absolute;bottom:8mm;left:15mm;right:15mm;border-top:1px solid #becfc9;padding-top:2mm}
+ .sheet h1{font-size:23pt;line-height:1.3;color:#12383c;margin:0 0 3mm}
+ .sheet .intro{color:#416060;margin:1mm 0 5mm;font-size:10.5pt}
+ .sheet h2{font-size:14pt;color:#064f47;margin:5mm 0 2mm}
+ .sheet h3{font-size:11.5pt;color:#0b4b42;margin:3.3mm 0 1mm}
+ .sheet a{text-decoration:none}.sheet table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:9.6pt;line-height:1.48}
+ .sheet td,.sheet th{text-align:left;padding:2.45mm 2mm;vertical-align:top;overflow-wrap:anywhere;border-bottom:1px solid #ccdbd6}
+ .sheet th{font-weight:600;background:#194044;color:white;padding:2mm}
+ .sheet tr:nth-child(even) td{background:#f2f7f4}.sheet td:first-child{color:#005b4f;font-weight:600}
+ .sheet .quote{border-left:3px solid #21806b;background:#eff7f3;padding:3mm 4mm;margin:3mm 0;font-size:11pt}
+ .sheet .tiny{font-size:8.7pt;color:#46605c}.sheet .tiny a{display:inline-block;margin-right:3mm}
+ .sheet .index{display:grid;grid-template-columns:repeat(3,1fr);column-gap:4mm;row-gap:1.4mm;margin:2mm 0 4mm;font-size:9.5pt}
+ .sheet .index b{color:#77948c;font-size:8.5pt;margin-right:2mm}
+ .sheet.compact td{font-size:9.25pt;padding:1.8mm}.sheet.dense td{font-size:9pt;padding:1.4mm}
+ .case{border-bottom:1px solid #bdd0ca;padding:1.6mm 0 2.8mm}.case h3{margin:1mm 0}.case p{margin:1mm 0}
+ .case .old{font-weight:400;color:#647476;margin-left:4mm;font-size:9pt}
+ .sheet .case .tiny{font-size:9.2pt}.sheet .ref{margin-top:4mm;font-size:9.2pt}
+}
+</style></head>
+<body>
+<div id="web">
+<div class="mast"><main>
+<div class="topline"><small>25 类　/　300 个用词</small><button id="printBtn">打印全册</button></div>
+<h1>AI 协作精准用词手册</h1><p>用你平时说的话搜索，挑一句能直接发给 AI 的指令。</p>
+<div class="controls"><input id="q" type="search" aria-label="搜索词条和指令" placeholder="试试「别重复」「去验证」「触发频率」"><select id="scope" aria-label="限定分类"><option value="">全部分类</option></select><button id="clear">重置</button></div>
+<div class="popular" id="popular">试试</div></main></div>
+<main><nav class="switch" id="nav" aria-label="内容类型"></nav>
+<div class="result"><h2 id="heading"></h2><span class="muted" id="counts" role="status"></span></div>
+<div id="cards" class="cards"></div><div id="foot"></div><footer>本机检索，无需登录。示例中的数字可替换，点击复制不会执行指令。<div id="sources"></div></footer></main></div>
+<div id="print"></div><div id="toast" hidden role="status">已复制指令</div>
+<dialog id="fallback"><p>当前浏览器限制了自动复制，请复制选中的内容。</p><textarea id="plain" readonly></textarea><form method="dialog"><button>关闭</button></form></dialog>
+<script>
+const data=/*DATA*/;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const groups=Object.keys(data.topics);
+const refs=data.sources.map(([n,url])=>'<a href="'+esc(url)+'" target="_blank" rel="noreferrer">'+esc(n)+'</a>').join(' ');
+$('sources').innerHTML=refs;
+const rows=groups.flatMap(g=>data.topics[g].map(([title,desc,prompt,alias])=>({g,title,desc,prompt,alias,tab:1})));
+const start=data.short.map(([title,g,desc,prompt])=>({title,g,desc,prompt,alias:'常用短句',tab:0}));
+const cmp=data.compare.map(([title,desc,prompt])=>({title,desc,prompt,alias:'易混词',g:'辨析',tab:2}));
+const edit=data.recipes.map(([title,alias,prompt,desc])=>({title,desc,prompt,alias,g:'改写',tab:3}));
+const skill=data.skills.map(([title,g,desc],i)=>({title,desc,g,alias:'Skill',prompt:'用 '+title+' '+data.short[[0,3,8,9][i]][3],tab:4}));
+const all=[...start,...rows,...cmp,...edit,...skill];
+const tips=['常用短句','全部用词','易混词','改写示范','四项 Skill','怎么省字','拼一条指令'];
+const parts=['','','','',''];
+const words={'牛角尖':'停止条件','太慢':'加载','卡顿':'耗时','慢':'性能','节省token':'压缩','省token':'篇幅','别重复':'幂等','少点几次':'节流','一直触发':'防抖','买好了':'我买了','上传':'推送','打包':'归档','双向':'双向联动','自动调用':'隐式调用','查证':'核查','怎么接上':'交接','换个会话':'上下文','上架':'发布','账号':'授权'};
+let tab=0,limit=24,tm;
+function el(tag,txt,cls=''){const e=document.createElement(tag);e.className=cls;e.textContent=txt;return e}
+function btn(txt,f){const b=el('button',txt);b.onclick=f;return b}
+function reset(n=0){tab=n;limit=24;$('scope').value='';$('q').value='';render()}
+groups.forEach(g=>$('scope').add(new Option(g,g)));
+tips.forEach((v,i)=>$('nav').append(btn(v,()=>reset(i))));
+for(const t of ['去验证','可复用成果','我买了','触发频率','双向联动','别重复'])$('popular').append(btn(t,()=>{$('scope').value='';$('q').value=t;limit=24;render()}));
+const norm=s=>s.toLowerCase().replace(/[，。！、？ ,?!]/g,'');
+function score(r,word){
+ const terms=[word,words[word]].filter(Boolean);
+ let best=0;
+ for(const t of terms){
+   const fields=[r.title,r.alias,r.prompt,r.desc,r.g].map(norm);
+   for(const [i,s] of fields.entries()){
+     if(s.includes(t))best=Math.max(best,(s===t?100:30)-i*4-(word===t?0:8));
+   }
+ }
+ return best;
+}
+async function copy(t,b){
+ try{await navigator.clipboard.writeText(t);$('toast').hidden=false;clearTimeout(tm);tm=setTimeout(()=>$('toast').hidden=true,1300)}
+ catch{$('plain').value=t;$('fallback').showModal();$('plain').select()}
+}
+function render(){
+ const g=$('scope').value, q=$('q').value.trim().split(/\s+/).map(norm).filter(Boolean);
+ [...$('nav').children].forEach((b,i)=>{const a=!q.length&&i===tab;b.classList.toggle('active',a);b.setAttribute('aria-pressed',String(a))});
+ const cards=$('cards');cards.replaceChildren();$('foot').replaceChildren();cards.className='cards';
+ $('heading').textContent=q.length?'搜索结果':g||tips[tab];
+ if(!q.length&&tab===6){
+   $('counts').textContent='本机生成，不会发送';cards.className='how';
+   cards.append(el('p','只填写会改变结果的条件。已经明确的背景可以省略。'));
+   const out=el('p','','example');out.id='resultText';
+   const sync=()=>{out.textContent=parts.map(v=>v.trim()).filter(Boolean).map(s=>/[。！？.!?]$/.test(s)?s:s+'。').join('');go.disabled=!out.textContent};
+   const go=btn('复制组合指令',()=>copy(out.textContent,go));
+   const examples=['按商品编号给清单去重','保留原表，在副本中处理','同编号取更新时间最晚的一条','报告处理前后行数','更新时间相同且内容冲突时单列，暂不合并'];
+   for(const [i,t] of ['对象和动作','范围和限制','选择或判断规则','交付物和验收方式','例外和停止条件'].entries()){
+      const field=el('input','');field.id='f'+i;field.type='text';field.placeholder=examples[i];field.value=parts[i];field.style='width:100%;margin:5px 0 12px;border-color:#acc3bb';
+      field.oninput=()=>{parts[i]=field.value;sync()};const label=el('label',t);label.htmlFor=field.id;cards.append(label,field);
+   }
+   cards.append(out,go,btn('套用去重示例',()=>{examples.forEach((v,i)=>parts[i]=v);render()}),btn('清空输入',()=>{parts.fill('');render()}));sync();return;
+ }
+ if(!q.length&&tab===5){
+   $('counts').textContent='保留约束，减少返工';cards.className='how';
+   cards.append(el('h2',data.subtitle),el('p',data.tip),el('p',data.example,'example'),el('p',data.tokens),el('h3','删字不丢条件'),el('p',data.longText),el('p',data.shortText,'example'),el('p',data.trimNote));
+   for(const [h,p] of data.playbook)cards.append(el('h3',h),el('p',p),btn('复制指令',e=>copy(p,e.target)));
+   return;
+ }
+ const list=all.filter(r=>(!g||r.g===g)&&(q.length||r.tab===tab)).map(r=>[r,q.map(t=>score(r,t))]).filter(([,v])=>v.every(Boolean)).sort((a,b)=>b[1].reduce((x,y)=>x+y,0)-a[1].reduce((x,y)=>x+y,0)).map(([r])=>r);
+ $('counts').textContent=list.length+' 条'+(q.length?'　含短句、辨析和示范':'');
+ for(const r of list.slice(0,limit)){
+   const box=el('article','','card'),top=el('div','','rowhead');
+   top.append(el('h3',r.title),btn('复制指令',e=>copy(r.prompt,e.target)));
+   box.append(top,el('div',r.g+'　/　'+r.alias,'phrase'),el('p',r.desc),el('div',r.prompt,'example'));cards.append(box);
+ }
+ if(!list.length){cards.append(el('p','没有找到。可以缩短搜索词，或清除分类后再查。'));$('foot').append(btn('返回全部用词',()=>reset(1)))}
+ else if(list.length>limit)$('foot').append(btn('再显示 '+Math.min(24,list.length-limit)+' 条',()=>{limit+=24;render()}));
+ if(list.length)$('foot').append(btn('回到搜索框',()=>{$('q').focus();scrollTo(0,0)}));
+}
+$('clear').onclick=()=>reset();$('q').oninput=()=>{limit=24;render()};$('scope').onchange=()=>{tab=1;limit=24;render()};
+$('printBtn').onclick=()=>window.print();render();
+function table(head,rows,widths){
+ return '<table><colgroup>'+widths.map(w=>'<col style="width:'+w+'%">').join('')+'</colgroup><thead><tr>'+head.map(t=>'<th>'+esc(t)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(t=>'<td>'+esc(t)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+}
+let pn=0;
+function sheet(label,title,intro,body){
+ const box=el('section','','sheet');box.id='p'+(++pn);
+ box.innerHTML='<div class="running"><b>AI 协作精准用词手册</b><span>'+esc(label)+'</span></div><h1>'+esc(title)+'</h1><p class="intro">'+esc(intro)+'</p><div class="inside">'+body+'</div><div class="folio"><span>用词与指令　/　离线版</span><b>'+String(pn).padStart(2,'0')+'　/　31</b></div>';
+ $('print').append(box);
+}
+const toc=groups.map((g,i)=>'<a href="#p'+(i+7)+'"><b>'+String(i+7).padStart(2,'0')+'</b>'+esc(g)+'</a>').join('');
+sheet('快速上手　/　25 类　300 词',data.title,data.subtitle,
+ '<p>'+data.tip+'</p><div class="quote">'+data.example+'</div><h2>按目标找一句能直接用的话</h2>'+table(['目标','指令示范'],data.playbook,[24,76])+
+ '<h2>从哪里开始</h2><p class="tiny">02　常用短句　　 03　Skill 联动　　 04　改写示范　　 05–06　易混词辨析</p><div class="index">'+toc+'</div><p class="tiny">'+data.tokens+'</p><p class="tiny">'+refs+'</p>');
+sheet('短句速查','短句能省下哪些说明','左栏适合同一任务里接着说。新会话缺少前文时，改用右栏完整指令，并附上所指的设备、文件或链接。',table(['常用说法','要做的事','可直接复制'],data.short.map(([q,g,d,p])=>[q,d,p]),[18,34,48]));
+sheet('Skill 联动','让技能能单用，也能接着做',data.intro,table(['技能名称与调用名','适合交给它的事'],data.skills.map(([k,n,t])=>[n+'　'+k,t]),[48,52])+
+ '<h2>已有型号时直接找货</h2><div class="quote">用 $xianyu-scout，只查这款的指定版本。同等条件优先平台确认能走验货宝的，给两条在售直链，附到手价和待核实项。</div>'+
+ '<h2>型号未定时先选型，再找货</h2><div class="quote">用 $product-selector 先定一个型号，把硬条件交给 $xianyu-scout。没有合格货源时，只回传缺口、可替代项和代价，最多回查一次。</div>'+
+ '<h2>需要交接的最少信息</h2><p>保留本单的型号、允许替代范围、数量、预算、成色、必需附件、未核实证据和已购状态。跨任务只复用判断方法。若本次规格与旧记录冲突，先核对版本。</p>'+
+ '<h2>什么情况下要停</h2><p>只问在售状态就复核指定链接。用户确认买到后只停这一项，按承诺转入验收。页面显示售出不能推断是谁买了。整理清单也不会改变订单状态。</p>'+
+ '<p class="ref">具体调用方式见 '+refs.split('</a> ')[1]+'</a>。以上四个名称对应本仓库的技能，示例句是工作约定。</p>');
+sheet('改写示范','从一句模糊的话到可检查的结果','先找到会改变结果的条件。删客套话和重复背景，保留数字、范围、例外和执行终点。',data.recipes.map(([h,a,p,w],i)=>'<div class="case"><h3>0'+(i+1)+'　'+esc(h)+'<span class="old">原话　'+esc(a)+'</span></h3><p>'+esc(p)+'</p><p class="tiny">'+esc(w)+'</p></div>').join('')+'<h2>删字不丢条件</h2><p>'+esc(data.longText)+'</p><div class="quote">'+esc(data.shortText)+'</div><p class="tiny">'+esc(data.trimNote)+'</p>');
+for(let i=0;i<2;i++)sheet('易混词　/　'+(i+1)+' / 2',i?'工程动作与权限边界':'需求、证据与交付物','先确定你要改变的对象和状态，再从同组词里选一个。第三列给出可直接发送的完整句子。',table(['容易混淆','执行差别','示例指令'],data.compare.slice(i*12,i*12+12),[23,37,40]));
+for(const [i,g] of groups.entries()){
+ const subset=data.topics[g].map(([t,d,p])=>[t,d,p]);
+ const source=g==='Git 与发布'?[2,3]:g==='工具与自动化'?[4]:g==='交付物与复用'?[1]:[];
+ sheet('分类速查　/　'+String(i+1).padStart(2,'0'),g,data.titles[g],table(['用词','准确含义与适用场景','可以这样说'],subset,[18,36,46])+(source.length?'<p class="ref">延伸阅读　'+source.map(j=>'<a href="'+data.sources[j][1]+'">'+data.sources[j][0]+'</a>').join('　')+'</p>':''));
+}
+function fit(){
+ for(const s of document.querySelectorAll('.sheet')){
+  s.classList.remove('dense','compact');
+  for(const name of ['compact','dense'])if(s.querySelector('.inside').getBoundingClientRect().bottom>s.querySelector('.folio').getBoundingClientRect().top-10)s.classList.add(name);
+ }
+}
+window.addEventListener('beforeprint',fit);document.fonts.ready.then(fit);
+</script></body></html>

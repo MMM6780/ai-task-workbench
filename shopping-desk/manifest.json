@@ -1,14 +1,17 @@
 {
   "manifest_version": 3,
-  "name": "合单采购台 · 京东",
-  "version": "1.0.0",
-  "description": "整理京东 SKU 和数量，在你确认后按清单加入购物车，结算与支付留在京东。",
+  "name": "合单采购台",
+  "version": "1.1.0",
+  "description": "京东、淘宝、天猫、拼多多与闲鱼分组清单。京东与淘宝天猫分别确认加购，其他商品可扫码查看。官方平台结算。",
   "permissions": [
     "scripting"
   ],
   "host_permissions": [
     "https://item.jd.com/*",
-    "https://cart.jd.com/*"
+    "https://cart.jd.com/*",
+    "https://item.taobao.com/*",
+    "https://detail.tmall.com/*",
+    "https://cart.taobao.com/*"
   ],
   "action": {
     "default_title": "打开合单采购台"

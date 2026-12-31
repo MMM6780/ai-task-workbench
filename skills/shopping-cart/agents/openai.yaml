@@ -1,4 +1,4 @@
 interface:
   display_name: "采购清单与合并结算"
-  short_description: "核对待购项与京东 SKU，生成合单采购台导入文本，分开列出闲鱼项与预计费用"
-  default_prompt: "使用 $shopping-cart 按当前采购清单和商品来源整理待购项，生成本地合单采购台的京东导入文本，单列待核实项和闲鱼商品。"
+  short_description: "整理京东、淘宝、天猫、拼多多和闲鱼待购项，生成采购台四列清单并按平台估价"
+  default_prompt: "使用 $shopping-cart 核对我的待购项和商品来源，扣除已购，生成合单采购台四列导入文本。按平台估价，单列需手选规格、逐件核对及待确认的项目。只整理，不下单。"

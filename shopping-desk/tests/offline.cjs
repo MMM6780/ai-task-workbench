@@ -12,7 +12,7 @@ const A='999999999999999991', B='999999999999999992', C='999999999999999993', OT
 const allowed=new Set([A,B,C]);
 const skus=[A,B,C];
 let scenario='base', counts={}, events=[], opens=[], rejects=[], cartOpens=0, errors=[];
-const testStarted=Date.now();
+const testStarted=Date.now(), writeTimes=[];
 function pass(label){ console.log('PASS +'+Math.round((Date.now()-testStarted)/1000)+'s '+label); }
 function cartDOM(){
   if(scenario==='partial')return '<div class="item-item" data-sku="'+OTHER+'"><input class="itxt" value="4"></div><div class="item-item" data-sku="'+A+'">模拟数量暂缺</div>';
@@ -70,7 +70,7 @@ function itemDOM(id){
     }
     await ctx.exposeBinding('__mockAdd',({page},id,value)=>{
       if(!allowed.has(id)||page.url()!=='https://item.jd.com/'+id+'.html'||!/^[1-9]\d?$/.test(value)){errors.push('Unexpected mock write');return}
-      const q=Number(value);events.push([id,q]);
+      const q=Number(value);events.push([id,q]);writeTimes.push(Date.now());
       if(scenario!=='lost')counts[id]=(counts[id]||0)+q;
     });
     await ctx.exposeBinding('__notAllowed',()=>errors.push('Checkout clicked'));
@@ -141,6 +141,8 @@ function itemDOM(id){
       };
     });
     const run=async (mode,initial,expected,pause=false)=>{
+      // Scenarios are isolated. A throttled account must not block a different fixture.
+      await p.evaluate(()=>localStorage.removeItem('desk.nextWrite.v1'));
       scenario=mode;counts={...initial};events=[];opens=[];cartOpens=0;
       await p.bringToFront();await el('buy').click();await el('yes').click();
       if(pause)await el('stop').click();
@@ -151,6 +153,7 @@ function itemDOM(id){
     };
     await run('base',{[A]:1,[B]:2,[OTHER]:8},/已核对清单/);
     assert.deepEqual(events,[[A,2],[C,1]]);assert.deepEqual(opens,[A,C]);
+    assert(writeTimes[1]-writeTimes[0]>=3950);pass('write spacing '+(writeTimes[1]-writeTimes[0])+'ms');
     assert.deepEqual(counts,{[A]:3,[B]:2,[C]:1,[OTHER]:8});
     assert.equal(await p.locator('#rows em.good').count(),3);
     pass('supplement 2 + 1, skip satisfied SKU, unrelated cart line intact, real extension injection');
@@ -168,6 +171,12 @@ function itemDOM(id){
     pass('partial rows and split SKUs stop before item page');
     for(const [mode,re] of [['login',/登录/],['account',/登录/],['captcha-cart',/验证/],['verify',/验证/],['changed',/编号|规格/],['changed-late',/编号|规格/],['limit',/数量/],['unknown',/未识别|核对购物车/]]){
       const msg=await run(mode,{},re);assert.match(msg,/暂停/);assert.deepEqual(events,[]);
+      if(mode==='verify'){
+        const n=cartOpens;
+        await p.bringToFront();await el('buy').click();await el('yes').click();
+        await p.waitForFunction(()=>document.querySelector('#progress').textContent.includes('冷却中'));
+        assert.equal(cartOpens,n);pass('cooldown stops another request');
+      }
       assert.deepEqual(opens,['login','unknown','captcha-cart'].includes(mode)?[]:[A]);pass(mode+' interrupted, no click, no subsequent product');
     }
     await run('lost',{},/未核实|核对购物车/);

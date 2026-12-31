@@ -2,13 +2,16 @@
 
 本目录是 easyeda-agent CLI / skill / MCP 升级与案例库增强的工作产物备份。
 
-## 购物助手、京东合单采购台与技能搭建模板
+## AI 协作手册、购物助手与工具
+
+**[按六类浏览全部成果](REUSABLE.md)**　[精准用词手册](prompt-guide/README.md)　[下载 31 页 PDF](prompt-guide/guide.pdf?raw=true)　[离线检索与复制版](prompt-guide/guide.zip?raw=true)
 
 **[复制提示词，免安装使用](skills/README.md)** · [下载四项 Codex 技能](skills/shopping-skills.zip?raw=true) · [下载合单采购台](shopping-desk/shopping-desk.zip?raw=true)
 
 - 先用 [产品选型与兼容性验证](skills/product-selector/SKILL.md) 选型号。找二手时用 [闲鱼选购与核价](skills/xianyu-scout/SKILL.md) 比较实物和验货条件。
-- 用 [采购清单与合并结算](skills/shopping-cart/SKILL.md) 整理京东商品，导入[合单采购台](shopping-desk/README.md)，确认后批量加购。在京东核对并自行付款。
+- 用 [采购清单与合并结算](skills/shopping-cart/SKILL.md) 生成四列清单，导入[合单采购台](shopping-desk/README.md)。京东、淘宝和天猫、拼多多、闲鱼按各自支持的方式处理。最终在官方平台核对并付款。
 - 用[技能与平台搭建模板](templates/README.md) 将其他工作流程做成技能、本地平台或两者的组合。无需下载整个仓库。
+- 也可单独使用 [Windows 悬停关键词](hover-keyword/README.md)、[4K 信号检查](display-check/README.md)和[公开归档清单](templates/PUBLISHING.md)。
 
 ## 内容
 

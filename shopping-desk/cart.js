@@ -13,15 +13,16 @@ async function inspectCart(wanted){
   if(/你好，请登录|您好，请登录|登录后查看|请先登录|扫码登录|登录后.*购物车/.test(txt))return {issue:'请在京东登录并确认购物车'};
   const empty=/购物车空空|购物车内暂时没有商品|购物车还是空的|购物车暂无商品|购物车是空的|购物车空空如也/.test(txt);
   const visible=e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden';
-  const selectors='.item-item,.cart-item[data-sku],.item-form,[data-sku].item-single,[class*="goods-item"],[class*="goodsItem"],[class*="cartItem"]';
-  const qtySelector='input.itxt,input[skuNum],input[class*="quantity"],.quantity-form input,input[type=number],input[class*="ount"],input[class*="num"]';
+  const selectors='.cart-row,.item-item,.cart-item[data-sku],.item-form,[data-sku].item-single,[class*="goods-item"],[class*="goodsItem"],[class*="cartItem"]';
+  const qtySelector='.good-count input,input.itxt,input[skuNum],input[class*="quantity"],.quantity-form input,input[type=number],input[class*="ount"],input[class*="num"]';
   const lines=[...document.querySelectorAll(selectors)].filter(visible);
   const seen=new Map();
   const result={};
   let found=0;
   for(const line of lines){
+    if(line.matches('.cart-row')&&!line.innerText.trim()&&!line.querySelector('input'))return {issue:'购物车仍在加载商品，暂时无法核对数量'};
     const a=line.querySelector('a[href*="item.jd.com/"]');
-    const id=line.getAttribute('data-sku')||line.querySelector('[data-sku]')?.getAttribute('data-sku')||line.getAttribute('skuid')||a?.href.match(/item\.jd\.com\/(\d+)\.html/)?.[1];
+    const id=line.getAttribute('data-sku')||line.getAttribute('data-sku-id')||line.querySelector('[data-sku]')?.getAttribute('data-sku')||line.getAttribute('skuid')||a?.href.match(/item\.jd\.com\/(\d+)\.html/)?.[1];
     const inputs=[...line.querySelectorAll(qtySelector)].filter(visible);
     if(inputs.length>1)continue; // Check individual child rows instead of a group.
     const num=inputs[0];
@@ -83,14 +84,28 @@ async function addItem(sku,amount){
   return {clicked:true};
 }
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
+// One local lock surrounds the entire batch. Persist only deadlines, never account data.
+const nextKey='desk.nextWrite.v1';
+function holdWrites(ms){
+  const until=Date.now()+ms;
+  localStorage.setItem(nextKey,String(Math.max(until,Number(localStorage.getItem(nextKey))||0)));
+}
+async function beforeWrite(stopped,note){
+  const until=Number(localStorage.getItem(nextKey))||0;
+  if(until>Date.now()+5000)throw Error('平台要求验证或操作过于频繁，请稍后手动核对');
+  if(until>Date.now())note('控制加购频率，正在等待下一件…');
+  while(!stopped()&&until>Date.now())await wait(Math.min(200,until-Date.now()));
+  if(stopped())return false;
+  holdWrites(4000);
+  return true;
+}
 async function ready(id,host){
-  for(let i=0;i<55;i++){
-    await wait(320);
+  for(let i=0;i<90;i++){
+    await wait(200);
     const t=await chrome.tabs.get(id);
     if(t.status==='complete'){
-      await wait(1300);
-      const current=await chrome.tabs.get(id);
-      if(!current.url||new URL(current.url).hostname!==host)throw Error("京东页面已跳转，请登录或验证后再试");
+      if(!t.url||new URL(t.url).hostname!==host)throw Error("京东页面已跳转，请登录或验证后再试");
+      if(host.endsWith('taobao.com')||host.endsWith('tmall.com'))await wait(850);
       return;
     }
   }
@@ -108,10 +123,18 @@ async function batch(items,update,note,isStopped){
   const scan=async(reload)=>{
     if(reload)await chrome.tabs.update(cart.id,{url:cartUrl});
     await ready(cart.id,'cart.jd.com');
-    let res=await execute(cart.id,inspectCart,[ids]);
-    if(res.issue){await wait(1300);res=await execute(cart.id,inspectCart,[ids])}
-    if(res.issue)throw Error(res.issue);
-    return res.counts;
+    let prev,reason;
+    for(let i=0;i<16;i++){
+      const res=await execute(cart.id,inspectCart,[ids]);
+      if(res.issue&&/验证|登录|访问受限|频繁/.test(res.issue))throw Error(res.issue);
+      if(!res.issue&&JSON.stringify(res.counts)===prev)return res.counts;
+      prev=res.issue?null:JSON.stringify(res.counts);
+      reason=res.issue;
+      if(isStopped()&&!pending)throw Error('已暂停');
+      if(i===4)note('购物车已打开，等待商品数量加载。不会重复提交。');
+      await wait(i<4?300:650);
+    }
+    throw Error(reason||'未能确认购物车数量稳定');
   };
   let pending=null;
   try{
@@ -125,13 +148,19 @@ async function batch(items,update,note,isStopped){
       update(row,"还需 "+n+" 件");
       product=await chrome.tabs.create({url:productLink(row),active:false});
       await ready(product.id,"item.jd.com");
-      if(isStopped())break;
+      for(let j=0;j<20&&!isStopped();j++){
+        const ok=await execute(product.id,()=>({ready:!!document.querySelector('#InitCartUrl,#choose-btns .add-cart-btn,#choose-btns .btn-add-cart')||/安全验证|请先登录|操作频繁/.test(document.body.innerText)}),[]);
+        if(ok.ready)break;
+        await wait(300);
+      }
+      if(!await beforeWrite(isStopped,note))break;
       pending=row;
       const result=await execute(product.id,addItem,[row.sku,n]);
+      holdWrites(4000);
       if(result.issue){pending=null;update(row,result.issue);throw Error(result.issue)}
       if(!result.clicked)throw Error('未确认加购结果');
       update(row,'已发起，正在核对');
-      await wait(1900);
+      await wait(900);
       counts=await scan(true);
       if(counts[row.sku]!==row.qty)throw Error("数量未核实，请先检查购物车");
       update(row,'购物车已核对','good');pending=null;
