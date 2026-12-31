@@ -1,0 +1,4 @@
+interface:
+  display_name: "闲鱼选购与核价"
+  short_description: "跨品牌搜闲鱼，核对实拍、成色、整套到手价和在售状态，给出手机直链"
+  default_prompt: "使用 $xianyu-scout 按我的用途和预算查闲鱼，核对在售状态、真实总价与卖家证据，给我可靠选择和手机链接。"

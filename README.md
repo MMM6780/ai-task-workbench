@@ -2,6 +2,12 @@
 
 本目录是 easyeda-agent CLI / skill / MCP 升级与案例库增强的工作产物备份。
 
+## 购物助手 · 产品选型与闲鱼选购
+
+**[打开免安装用法](skills/README.md)** · [下载两个 Codex 技能的小型安装包](skills/shopping-skills.zip?raw=true)
+
+还没决定买哪款，用 [产品选型与兼容性验证](skills/product-selector/SKILL.md)。已经选好型号，用 [闲鱼选购与核价](skills/xianyu-scout/SKILL.md)。也可以一次完成选型和找货，无需下载整个工作台。
+
 ## 内容
 
 | 路径 | 说明 |

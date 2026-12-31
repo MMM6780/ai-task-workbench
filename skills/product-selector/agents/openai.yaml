@@ -1,0 +1,4 @@
+interface:
+  display_name: "产品选型与兼容性验证"
+  short_description: "按用途核对具体型号、整套兼容性和到手成本，定选型并列出验收条件"
+  default_prompt: "使用 $product-selector 根据我的用途和现有设备选出最合适的具体型号，核实关键规格，列出配套成本和验收办法。"
