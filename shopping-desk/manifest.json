@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "合单采购台 · 京东",
+  "version": "1.0.0",
+  "description": "整理京东 SKU 和数量，在你确认后按清单加入购物车，结算与支付留在京东。",
+  "permissions": [
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://item.jd.com/*",
+    "https://cart.jd.com/*"
+  ],
+  "action": {
+    "default_title": "打开合单采购台"
+  },
+  "background": {
+    "service_worker": "start.js"
+  }
+}

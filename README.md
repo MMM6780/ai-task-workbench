@@ -2,11 +2,13 @@
 
 本目录是 easyeda-agent CLI / skill / MCP 升级与案例库增强的工作产物备份。
 
-## 购物助手 · 产品选型与闲鱼选购
+## 购物助手、京东合单采购台与技能搭建模板
 
-**[打开免安装用法](skills/README.md)** · [下载两个 Codex 技能的小型安装包](skills/shopping-skills.zip?raw=true)
+**[复制提示词，免安装使用](skills/README.md)** · [下载四项 Codex 技能](skills/shopping-skills.zip?raw=true) · [下载合单采购台](shopping-desk/shopping-desk.zip?raw=true)
 
-还没决定买哪款，用 [产品选型与兼容性验证](skills/product-selector/SKILL.md)。已经选好型号，用 [闲鱼选购与核价](skills/xianyu-scout/SKILL.md)。也可以一次完成选型和找货，无需下载整个工作台。
+- 先用 [产品选型与兼容性验证](skills/product-selector/SKILL.md) 选型号。找二手时用 [闲鱼选购与核价](skills/xianyu-scout/SKILL.md) 比较实物和验货条件。
+- 用 [采购清单与合并结算](skills/shopping-cart/SKILL.md) 整理京东商品，导入[合单采购台](shopping-desk/README.md)，确认后批量加购。在京东核对并自行付款。
+- 用[技能与平台搭建模板](templates/README.md) 将其他工作流程做成技能、本地平台或两者的组合。无需下载整个仓库。
 
 ## 内容
 

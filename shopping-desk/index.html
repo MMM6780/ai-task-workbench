@@ -1,0 +1,18 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>合单采购台</title><link rel="stylesheet" href="style.css"></head>
+<body><header><div class="wrap head"><strong><i>✓</i> 合单采购台</strong><span class="privacy" id="mode">本机清单</span><a class="cart" href="https://cart.jd.com/cart_index" target="_blank" rel="noopener noreferrer">京东购物车 ↗</a></div></header>
+<main class="wrap"><div class="sub">采购清单　/　京东</div><h1 id="title">我的采购清单</h1>
+<div class="grid"><section>
+<div class="bar"><label><input type="checkbox" id="all"> 全选</label><div><button id="paste">＋ 导入清单</button><button id="copy">复制已选</button></div></div>
+<div id="rows"></div>
+<div class="empty" id="empty"><h2>把清单粘贴到这里</h2><p>请 AI 按「京东 SKU、数量、参考单价、名称」整理商品，用制表符分隔四列。</p><button id="begin" class="main">导入第一份清单</button> <button id="prompt">复制给 AI 的提示词</button></div>
+<div class="foot"><span>仅保存在此浏览器，商品链接打开京东。</span><button id="reset">重置清单</button></div>
+</section>
+<aside><div class="summary"><h2>本次采购</h2><p class="pair"><span>已选</span><b id="count"></b></p><p class="pair"><span>运费和优惠</span><b>以京东为准</b></p><hr><small id="subtotal">商品参考小计</small><div class="price" id="total"></div><div id="progress" role="status"></div>
+<button id="buy" class="main wide">批量加入京东购物车</button><button id="stop" hidden class="wide">暂停后续加购</button><a class="link" href="https://cart.jd.com/cart_index" target="_blank" rel="noreferrer">查看购物车，核对后结算 ↗</a>
+</div><div class="guide"><b>怎样一次结算？</b><ol><li>在同一浏览器登录京东。</li><li>确认清单，批量加购。已有同款会先核对数量。</li><li>在京东只勾选本次商品，核对应付金额后付款。</li></ol><p>不会自动提交订单或付款。是否合并支付由京东决定。</p></div></aside></div></main>
+<dialog id="modal"><form method="dialog"><h2>导入京东清单</h2><p>每行一个商品，用制表符分列。单价未知时留空。已有商品会保留，不重复导入。</p>
+<textarea id="data" placeholder="京东 SKU　　数量　　参考单价　　名称" spellcheck="false"></textarea><p id="err" role="alert"></p>
+<div class="actions"><button type="button" id="ask">复制提示词</button><button value="cancel">取消</button><button type="button" class="main" id="accept">添加到清单</button></div></form></dialog>
+<dialog id="check"><h2>确认加入购物车</h2><p id="confirmText"></p><p>请先核对京东购物车中已有商品。采购台将逐项尝试补足差额，不删除旧商品，不会替你勾选、下单或付款。</p><div class="actions"><button id="no">返回</button><button class="main" id="yes">确认加购</button></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="list.js"></script><script src="cart.js"></script><script src="app.js"></script></body></html>
