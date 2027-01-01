@@ -1,4 +1,4 @@
 interface:
   display_name: "精准提示词翻译器"
-  short_description: "把日常说法译成 AI 指令，再用大白话回译，核对原意是否改变"
-  default_prompt: "用 $precise-prompt 把下面的原话译成可复制的 AI 指令，再用大白话回译，核对原意。"
+  short_description: "把日常说法译成 AI 指令，回译原意，支持九维基础核对和十一项专项复核"
+  default_prompt: "用 $precise-prompt 把下面这段话译成可复制的 AI 指令，按语境核对原意，再用大白话简短回译。"

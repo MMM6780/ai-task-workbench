@@ -12,6 +12,7 @@ GROUPS = {
     ">": "超过 多于 高于 大于 >",
     "=": "等于 恰好 正好 正好是 =",
     "一般": "一般 原则上 无正当理由 没有正当理由",
+    "通常": "通常 通常是 一般是",
     "尽量": "尽量 尽可能 最好",
     "约": "约 约为 大约 大概 大概为",
     "强制": "必须 应当 务必",
@@ -19,23 +20,41 @@ GROUPS = {
     "合计": "总共 一共 共 总计 合计 全文 总量",
 }
 ALIASES = {s: k if k != "每" else s for k, words in GROUPS.items() for s in words.split()}
+# Only match explicit, contiguous labels. A change and its endpoint are distinct.
+METRICS = {
+    "同比": "同比", "环比": "环比",
+    "预计": "预计 预计值 预测 预估 预期", "实际": "实际 实际值",
+    "预算": "预算 预算额 预算金额", "报价": "报价 报价金额",
+    "实付": "实付 实付了 实付金额 实际支付 实际支付了 实际付款",
+    "增长率": "增长率 增幅 涨幅", "降幅": "降幅 跌幅",
+    "增长到": "增至 增到 升至 升到", "下降到": "降至 降到 减至 减到",
+}
+METRIC_ALIASES = {s: k for k, words in METRICS.items() for s in words.split()}
+for direction, verbs in (("增长", "增长 增加 提高 提升 上升 上涨 上调"),
+                         ("下降", "下降 减少 降低 下跌 下调")):
+    for verb in verbs.split():
+        METRIC_ALIASES[verb] = METRIC_ALIASES[verb + "了"] = direction
+        METRIC_ALIASES[verb + "到"] = METRIC_ALIASES[verb + "至"] = direction + "到"
 UNITS = """
 年 月 日 天 工作日 自然日 个工作日 个自然日 个月 周 个星期 小时 个小时 分钟 分 秒 毫秒 次 个 人 人次 件 项 份 篇 行 组 条 页
 字 字符 字节 行代码 元 美元 块 万 亿 折 吨 千克 克 斤 公斤 公里 千米 米 厘米 毫米
-毫升 升 % ‰ °C ° KB kB MB GB TB KiB MiB GiB kHz MHz GHz Hz px mm cm km
+毫升 升 % ‰ 个百分点 百分点 个基点 基点 °C ° KB kB MB GB TB KiB MiB GiB kHz MHz GHz Hz px mm cm km
 ms min s h kg g mg mL L W kW V mAh Mbps MB/s Gb/s
 """.split()
 SUFFIXES = {"以内": "≤", "以下": "≤", "以上": "≥", "左右": "约", "上下": "约"}
 def choices(items):
     return "(?:" + "|".join(map(re.escape, sorted(items, key=len, reverse=True))) + ")"
 
-PREFIX = re.compile(choices(ALIASES) + r"$")
+# Use \Z because $ can also match before a trailing newline.
+PREFIX = re.compile(
+    r"(?:(" + choices(METRIC_ALIASES) + r")[ \t]*[为是:=]?|" + choices(ALIASES) + r")\Z"
+)
 # Only attach explicit writing labels next to the bound. Never infer a subject across clauses.
 SUBJECT = re.compile(
     r"(主标题|副标题|小标题|标题|正文|摘要|引言|导语|结论|附件|附录|段落|图注)"
-    r"(?:长度|字数)?[ \t]*:?$"
+    r"(?:长度|字数)?[ \t]*:?\Z"
 )
-VERB = re.compile(r"(?:交|提交|给|给我|提供|列|列出|选|抽|写|写出|保留|写到|控制在|选出)$")
+VERB = re.compile(r"(?:交|提交|给|给我|提供|列|列出|选|抽|写|写出|保留|写到|控制在|选出)\Z")
 UNIT = r"(?:[万亿]?" + choices(UNITS) + ")"
 ARABIC = r"[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?"
 HAN = r"[零〇一二两三四五六七八九十百千万亿半]+(?:点[零〇一二三四五六七八九]+)?"
@@ -46,7 +65,7 @@ VALUE = re.compile(
 
 def features(text):
     text = unicodedata.normalize("NFKC", text)
-    text = re.sub(r"((?:无|没有)正当理由)\s*,\s*", r"\1", text)
+    text = re.sub(r"((?:无|没有)正当理由)[ \t]*,[ \t]*", r"\1", text)
     found = Counter()
     for m in VALUE.finditer(text):
         left = text[max(0, m.start() - 40):m.start()].rstrip(" \t")
@@ -61,7 +80,10 @@ def features(text):
                     left = left[:verb.start()].rstrip(" \t")
                     continue
                 break
-            labels.insert(0, ALIASES[match.group()])
+            label = METRIC_ALIASES[match[1]] if match[1] else ALIASES[match[0]]
+            if match[0] == "一般" and not labels and not m["s"]:
+                label = "通常"  # 一般三天 describes a usual duration, not a deadline.
+            labels.insert(0, label)
             left = left[:match.start()].rstrip(" \t")
         subject = SUBJECT.search(left)
         if subject:
@@ -69,7 +91,10 @@ def features(text):
         if m["s"]:
             labels.append(SUFFIXES[m["s"]])
         number = m["n"].replace(",", "")
-        found["".join(labels) + number + (m["u"] or "")] += 1
+        unit = m["u"] or ""
+        if unit in ("基点", "百分点"):
+            unit = "个" + unit
+        found["".join(labels) + number + unit] += 1
     return found
 
 def compare(source, draft):
@@ -114,6 +139,26 @@ def test():
         ("摘要一般不超过三百字", "摘要字数无正当理由不得超过三百字", 0),
         ("标题至多20字，正文至少20字", "正文至多20字，标题至少20字", 1),
         ("摘要尽量不超过100字", "摘要不超过100字", 1),
+        ("同比增长5%", "环比增长5%", 1),
+        ("同比增长到5%", "同比增长了5%", 1),
+        ("提高三个百分点", "下降三个百分点", 1),
+        ("提高3个百分点", "提高3个基点", 1),
+        ("提高3个基点", "提高3%", 1),
+        ("提高3%", "提高3个百分点", 1),
+        ("预计同比增长约5%", "实际同比增长约5%", 1),
+        ("预计增长率为5%", "实际增长率为5%", 1),
+        ("预算100元，报价80元", "报价100元，预算80元", 1),
+        ("报价：80元", "实付80元", 1),
+        ("一般三天", "必须三天", 1),
+        ("一般三天", "无正当理由不得超过三天", 1),
+        ("一般三天", "通常三天", 0),
+        ("预计同比提高三个百分点", "预估同比上升了三个百分点", 0),
+        ("环比增长到５％", "环比增至5%", 0),
+        ("下降了3个基点", "降低3基点", 0),
+        ("预算：100元，实付80元", "实际支付了80元，预算为100元", 0),
+        # Labels separated by a comma are outside the extraction scope.
+        ("预计，增长5%", "实际，增长5%", 0),
+        ("预计\n同比增长5%", "实际\n同比增长5%", 0),
     ]
     for src, dst, expected in examples:
         report, actual = compare(src, dst)
