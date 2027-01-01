@@ -2,11 +2,13 @@
 """Exercise review.py through its CLI, in isolated temporary skill copies."""
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+import runpy
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 
 class ReviewTest(unittest.TestCase):
@@ -123,6 +125,30 @@ class ReviewTest(unittest.TestCase):
         output = self.call("sessions")
         self.assertIn("支持 8，反例 0，待验 0", output)
         self.assertEqual(output.count("调整顺序"), 1)
+
+    def test_windows_busy_retry_and_edit_conflict(self):
+        replace = runpy.run_path(str(self.cli))["replace_checked"]
+        tmp = self.notes.with_suffix(".tmp")
+        tmp.write_bytes(b"new")
+        busy = PermissionError("busy")
+        busy.winerror = 5
+        with patch("os.replace", side_effect=[busy, None]) as move:
+            replace(tmp, self.notes, self.original)
+            self.assertEqual(move.call_count, 2)
+        with patch("os.replace", side_effect=busy) as move, patch(
+                "time.sleep", side_effect=lambda _: self.notes.write_bytes(b"manual change")):
+            with self.assertRaisesRegex(ValueError, "其他修改"):
+                replace(tmp, self.notes, self.original)
+            self.assertEqual(move.call_count, 1)
+        self.assertEqual(self.notes.read_bytes(), b"manual change")
+        with patch("os.replace", side_effect=busy) as move, patch("time.sleep"):
+            with self.assertRaises(PermissionError):
+                replace(tmp, self.notes, b"manual change")
+            self.assertEqual(move.call_count, 6)
+        with patch("os.replace", side_effect=FileNotFoundError()) as move:
+            with self.assertRaises(FileNotFoundError):
+                replace(tmp, self.notes, b"manual change")
+            self.assertEqual(move.call_count, 1)
 
     def test_window_does_not_count_an_expired_correction_as_new(self):
         self.save("c0000000", "撤回")

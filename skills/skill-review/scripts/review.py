@@ -119,6 +119,23 @@ def merge(raw, case, event, result, evidence, action, revise=False):
     return f"{before}{START}\n{body}\n{END}{after}".encode("utf-8")
 
 
+def replace_checked(tmp, path, original):
+    # A Windows reader can briefly block replacement even with our writer lock.
+    # Re-check the content on every attempt so an intervening edit is preserved.
+    delays = (0, 0.02, 0.04, 0.08, 0.16, 0.32)
+    for attempt, delay in enumerate(delays, start=1):
+        if delay:
+            time.sleep(delay)
+        try:
+            if path.read_bytes() != original:
+                raise ValueError("文件已有其他修改，请重新读取。")
+            os.replace(tmp, path)
+            return
+        except OSError as exc:
+            if getattr(exc, "winerror", None) not in (5, 32, 33) or attempt == len(delays):
+                raise
+
+
 def update(path, **args):
     lock = path.with_suffix(".review-lock")
     for _ in range(80):
@@ -146,9 +163,7 @@ def update(path, **args):
                 tmp.unlink(missing_ok=True)
                 raise
         try:
-            if path.read_bytes() != raw:
-                raise ValueError("文件已有其他修改，请重新读取。")
-            os.replace(tmp, path)
+            replace_checked(tmp, path, raw)
         finally:
             tmp.unlink(missing_ok=True)
         if path.read_bytes() != new:
