@@ -6,7 +6,7 @@
 
 **[按六类浏览全部成果](REUSABLE.md)**　[精准用词手册](prompt-guide/README.md)　[下载 31 页 PDF](prompt-guide/guide.pdf?raw=true)　[离线检索与复制版](prompt-guide/guide.zip?raw=true)
 
-[精准提示词翻译器](skills/precise-prompt/README.md) · [免安装提示词](skills/precise-prompt/PROMPT.md) · [下载独立技能包](skills/precise-prompt.zip?raw=true)
+[精准提示词翻译器](skills/precise-prompt/README.md) · [免安装提示词](skills/precise-prompt/PROMPT.md) · [下载独立技能包](skills/precise-prompt.zip?raw=true) · [Windows 翻译按钮](skills/precise-prompt/windows/README.md) · [下载按钮源码包](skills/precise-prompt-windows.zip?raw=true)
 
 **[复制提示词，免安装使用](skills/README.md)** · [下载五项 Codex 技能](skills/shopping-skills.zip?raw=true) · [下载合单采购台](shopping-desk/shopping-desk.zip?raw=true)
 

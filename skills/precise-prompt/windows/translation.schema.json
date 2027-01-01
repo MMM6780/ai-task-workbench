@@ -1,0 +1,10 @@
+{
+  "type": "object",
+  "properties": {
+    "Prompt": { "type": "string" },
+    "Back": { "type": "string" },
+    "Warning": { "type": "string" }
+  },
+  "required": ["Prompt", "Back", "Warning"],
+  "additionalProperties": false
+}
