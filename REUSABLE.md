@@ -13,6 +13,8 @@
 
 ## 01 如何让指令更准确
 
+用 `$precise-prompt` 把日常说法译成 AI 指令，再用大白话回译，检查有没有遗漏或改变原意。[精准提示词翻译器](skills/precise-prompt/README.md) · [免安装提示词](skills/precise-prompt/PROMPT.md) · [下载独立技能包](skills/precise-prompt.zip?raw=true)
+
 手册收录 25 类、300 个词条，另有 12 条常用短句、24 组易混词和 6 组改写。解压离线包后打开 `guide.html`，可搜索口语说法、组合条件并复制。优先保留对象、动作、约束、交付物和停止条件。
 
 > 对比这两款显示器。按我的接口核对实际可用的刷新率，给一个首选，标出仍需实测的部分。先别下单。
