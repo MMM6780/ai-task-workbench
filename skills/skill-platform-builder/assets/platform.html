@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>@@TITLE@@</title>
+<style>
+* { box-sizing: border-box }
+body { margin: 0; color: #162d33; background: #f0f4f4; font: 16px/1.6 system-ui,"Microsoft YaHei",sans-serif }
+main { width: min(1040px,92vw); margin: 7vh auto }
+h1 { margin: .3em 0 0; font-size: clamp(26px,4vw,40px); overflow-wrap: anywhere }
+p { margin: 0 0 1.4em; color: #405962 }
+small { color: #096550; font-weight: 650 }
+.panels { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,340px),1fr)); gap: 16px }
+section { min-width: 0; background: white; border: 1px solid #d2dddd; border-radius: 13px; padding: clamp(14px,2vw,24px) }
+label { display: block; font-weight: 650 }
+textarea { display: block; resize: vertical; margin: 10px 0 16px; width: 100%; min-height: 160px; padding: 12px; color: inherit; background: #fbfdfd; border: 1px solid #aabfbe; border-radius: 7px; font: inherit }
+button { border: 0; background: #096550; color: white; border-radius: 7px; padding: 9px 17px; font: inherit; font-weight: 600; min-height: 44px; cursor: pointer }
+.secondary { color: #24404b; background: #eaf1f1; margin-left: 6px }
+button:disabled { opacity: .58; cursor: default }
+button:focus-visible,textarea:focus { outline: 3px solid #2b79c3; outline-offset: 3px }
+#note { margin: 18px 0; min-height: 1.7em }
+</style>
+</head>
+<body>
+<main>
+<small>本地处理 · 刷新后清空</small>
+<h1>@@TITLE@@</h1>
+<p>目标为“@@GOAL@@”。当前基础版可逐行去重，保留首次出现的顺序。</p>
+<div class="panels">
+<section>
+<label for="source">原始内容</label>
+<textarea id="source" rows="9" autocomplete="off" spellcheck="false" placeholder="每行一项，可粘贴多行文字"></textarea>
+<button type="button" id="run">整理清单</button>
+<button type="button" id="sample" class="secondary">试用示例</button>
+</section>
+<section>
+<label for="result">整理结果</label>
+<textarea id="result" rows="9" autocomplete="off" spellcheck="false" readonly></textarea>
+<button type="button" id="copy" disabled>复制结果</button>
+</section>
+</div>
+<p id="note" role="status" aria-live="polite">自动忽略空白行和首尾空格。内容仅保留在当前页面。</p>
+<noscript>请在允许 JavaScript 的浏览器中打开本地页面。</noscript>
+</main>
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+const source = el('source'), result = el('result'), note = el('note');
+function processText(text) {
+  const lines = text.split(/\r\n?|\n/).map(line => line.trim()).filter(Boolean);
+  return [...new Set(lines)].join('\n');
+}
+function changed() {
+  result.value = '';
+  el('copy').disabled = true;
+  el('sample').disabled = source.value.length !== 0;
+  note.textContent = source.value ? '输入已更新，请重新整理。' : '每行输入一项。';
+}
+source.addEventListener('input', changed);
+el('sample').onclick = () => {
+  if (source.value) return;
+  source.value = '第一项\n第二项\n第一项';
+  changed();
+  source.focus();
+};
+el('run').onclick = () => {
+  result.value = processText(source.value);
+  el('copy').disabled = !result.value;
+  note.textContent = result.value ? '已整理 ' + result.value.split('\n').length + ' 项。' : '请先输入至少一项有效内容。';
+  if (!result.value) source.focus();
+};
+el('copy').onclick = async () => {
+  if (!result.value) return;
+  try {
+    await navigator.clipboard.writeText(result.value);
+    note.textContent = '结果已复制到系统剪贴板。';
+  } catch {
+    result.focus();
+    result.select();
+    note.textContent = '浏览器未授权复制，已选中结果，请手动复制。';
+  }
+};
+</script>
+</body>
+</html>

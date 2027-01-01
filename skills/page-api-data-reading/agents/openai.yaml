@@ -1,0 +1,4 @@
+interface:
+  display_name: "页面数据核对"
+  short_description: "只读核对商品、购物车和结算页的数据，分清标价、应付与实际付款"
+  default_prompt: "用 $page-api-data-reading 核对这些金额的依据，标明未知项，不更改购物车。"

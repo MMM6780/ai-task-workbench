@@ -1,0 +1,78 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="精准提示词翻译器" Width="500" SizeToContent="Height" WindowStyle="None" ResizeMode="NoResize"
+    AllowsTransparency="True" Background="Transparent" ShowInTaskbar="False" ShowActivated="False" Topmost="True"
+    FontFamily="Microsoft YaHei UI" FontSize="14" TextOptions.TextFormattingMode="Display" UseLayoutRounding="True">
+ <Window.Resources>
+  <Style TargetType="TextBlock">
+    <Setter Property="TextWrapping" Value="Wrap"/><Setter Property="Foreground" Value="#1B2837"/>
+    <Setter Property="LineHeight" Value="23"/>
+  </Style>
+  <Style x:Key="Label" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+    <Setter Property="FontSize" Value="12.5"/><Setter Property="Foreground" Value="#657184"/>
+    <Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Margin" Value="0,0,0,4"/>
+  </Style>
+  <Style TargetType="Button">
+   <Setter Property="Foreground" Value="#374558"/><Setter Property="Background" Value="#EFF2F6"/>
+   <Setter Property="Padding" Value="14,8"/><Setter Property="Focusable" Value="False"/><Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Template">
+    <Setter.Value><ControlTemplate TargetType="Button">
+      <Border Background="{TemplateBinding Background}" CornerRadius="10" Padding="{TemplateBinding Padding}">
+       <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsMouseOver" Value="True"><Setter Property="Opacity" Value=".85"/></Trigger>
+       <Trigger Property="IsPressed" Value="True"><Setter Property="Opacity" Value=".7"/></Trigger>
+       <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".46"/></Trigger>
+      </ControlTemplate.Triggers>
+    </ControlTemplate></Setter.Value>
+   </Setter>
+  </Style>
+ </Window.Resources>
+ <Border Margin="14" Background="White" BorderBrush="#DAE1EA" BorderThickness="1" CornerRadius="18">
+  <Border.Effect><DropShadowEffect ShadowDepth="2" BlurRadius="19" Color="#152B49" Opacity=".19"/></Border.Effect>
+  <DockPanel>
+   <Grid DockPanel.Dock="Top" Margin="20,16,14,13">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <Border Width="30" Height="30" CornerRadius="9" Background="#2258D6"><TextBlock Text="译" FontSize="17" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="White" FontWeight="SemiBold"/></Border>
+    <TextBlock Text="精准提示词翻译器" Grid.Column="1" FontSize="16" VerticalAlignment="Center" FontWeight="DemiBold" Margin="10,0"/>
+    <Button Name="CloseBtn" Grid.Column="2" Padding="9" Background="#F4F6F9" ToolTip="关闭，保留原话" AutomationProperties.Name="关闭">
+      <Path Stroke="#57667A" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M0,0 L11,11 M11,0 L0,11"/>
+    </Button>
+   </Grid>
+   <Border DockPanel.Dock="Bottom" BorderThickness="0,1,0,0" BorderBrush="#E7EBF1" Margin="0,4,0,0">
+    <Grid Margin="18,13,18,14">
+     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+     <TextBlock Name="Foot" Text="只填入，不发送" VerticalAlignment="Center" Foreground="#657184" FontSize="12" Margin="0,0,4,0"/>
+     <Button Name="CancelBtn" Grid.Column="1" Content="取消" Margin="4,0,9,0"/>
+     <Button Name="ConfirmBtn" Grid.Column="2" Background="#235AD7" AutomationProperties.Name="确认填入">
+      <StackPanel Orientation="Horizontal">
+       <Path Name="Tick" Data="M 1,7 L 5.5,11.5 L 14,2" Stroke="White" StrokeThickness="2" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" Margin="0,0,7,0"/>
+       <TextBlock Name="ActionText" Foreground="White" FontWeight="DemiBold" Text="确认填入"/>
+      </StackPanel>
+     </Button>
+    </Grid>
+   </Border>
+   <ScrollViewer Name="Body" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" MaxHeight="470" Focusable="False">
+    <StackPanel Margin="20,0,20,14">
+     <StackPanel Name="SourceGroup"><TextBlock Text="原话" Style="{StaticResource Label}"/>
+      <TextBlock Name="SourceText" Foreground="#4D5C6E" Margin="0,0,0,14"/></StackPanel>
+     <Border Name="DraftGroup" Background="#F0F5FF" BorderBrush="#D4E1FB" BorderThickness="1" CornerRadius="12" Padding="14,11,14,14">
+      <StackPanel>
+       <TextBlock Style="{StaticResource Label}" Foreground="#1F57BC" Text="提示词"/>
+       <TextBlock Name="DraftText" FontSize="15" LineHeight="25" Foreground="#152E57"/>
+      </StackPanel>
+     </Border>
+     <StackPanel Name="BackGroup" Margin="0,13,0,0"><TextBlock Text="回译核对" Style="{StaticResource Label}"/>
+      <TextBlock Name="BackText"/></StackPanel>
+     <StackPanel Name="ProgressGroup" Margin="0,7,0,3">
+      <ProgressBar Height="3" BorderThickness="0" Background="#DCE8FF" Foreground="#2768EA" IsIndeterminate="True"/>
+      <TextBlock Name="Stage" Margin="0,11,0,0" Text="正在翻译并核对原意…" Foreground="#2258C8"/>
+     </StackPanel>
+     <Border Name="Notice" Background="#FFF6E5" CornerRadius="9" Padding="12,9" Margin="0,10,0,0">
+       <TextBlock Name="NoticeText" Foreground="#865011" LineHeight="22"/>
+     </Border>
+    </StackPanel>
+   </ScrollViewer>
+  </DockPanel>
+ </Border>
+</Window>

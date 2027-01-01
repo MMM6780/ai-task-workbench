@@ -1,0 +1,103 @@
+# 工程和历史版本中的技能
+
+按原目录列出 84 个已有 SKILL.md 文件。部分是同一技能的不同版本、组件或第三方项目示例。它们保留在原工程里，使用时请查阅所属项目的说明、许可和依赖。与[工作台技能合集](CATALOG.md)分开统计。
+
+
+## backup
+
+- [backup/easyeda-agent-v1.21.0](https://github.com/yuti963/ai-task-workbench/blob/main/backup/easyeda-agent-v1.21.0/SKILL.md)
+
+## custom-backup
+
+- [custom-backup/easyeda-agent-v1.28.0-custom](https://github.com/yuti963/ai-task-workbench/blob/main/custom-backup/easyeda-agent-v1.28.0-custom/SKILL.md)
+
+## eda-refs
+
+- [eda-refs/atopile/.claude/skills/agent-summary](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/atopile/.claude/skills/agent-summary/SKILL.md)
+- [eda-refs/atopile/.claude/skills/agent](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/atopile/.claude/skills/agent/SKILL.md)
+- [eda-refs/atopile/.claude/skills/ato-language](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/atopile/.claude/skills/ato-language/SKILL.md)
+- [eda-refs/atopile/.claude/skills/ato](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/atopile/.claude/skills/ato/SKILL.md)
+- [eda-refs/atopile/.claude/skills/atopile-skills](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/atopile/.claude/skills/atopile-skills/SKILL.md)
+- [eda-refs/atopile/.claude/skills/code-review](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/atopile/.claude/skills/code-review/SKILL.md)
+- [eda-refs/atopile/.claude/skills/compiler](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/atopile/.claude/skills/compiler/SKILL.md)
+- [eda-refs/atopile/.claude/skills/dev](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/atopile/.claude/skills/dev/SKILL.md)
+- [eda-refs/atopile/.claude/skills/domain-layer](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/atopile/.claude/skills/domain-layer/SKILL.md)
+- [eda-refs/atopile/.claude/skills/fabll](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/atopile/.claude/skills/fabll/SKILL.md)
+- [eda-refs/atopile/.claude/skills/faebryk](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/atopile/.claude/skills/faebryk/SKILL.md)
+- [eda-refs/atopile/.claude/skills/frontend](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/atopile/.claude/skills/frontend/SKILL.md)
+- [eda-refs/atopile/.claude/skills/graph](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/atopile/.claude/skills/graph/SKILL.md)
+- [eda-refs/atopile/.claude/skills/library](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/atopile/.claude/skills/library/SKILL.md)
+- [eda-refs/atopile/.claude/skills/lsp](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/atopile/.claude/skills/lsp/SKILL.md)
+- [eda-refs/atopile/.claude/skills/package-agent](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/atopile/.claude/skills/package-agent/SKILL.md)
+- [eda-refs/atopile/.claude/skills/planning](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/atopile/.claude/skills/planning/SKILL.md)
+- [eda-refs/atopile/.claude/skills/pyzig](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/atopile/.claude/skills/pyzig/SKILL.md)
+- [eda-refs/atopile/.claude/skills/sexp](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/atopile/.claude/skills/sexp/SKILL.md)
+- [eda-refs/atopile/.claude/skills/sexp_bench](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/atopile/.claude/skills/sexp_bench/SKILL.md)
+- [eda-refs/atopile/.claude/skills/solver](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/atopile/.claude/skills/solver/SKILL.md)
+- [eda-refs/kicad-tools/.agents/skills/loom-accelerate](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kicad-tools/.agents/skills/loom-accelerate/SKILL.md)
+- [eda-refs/kicad-tools/.agents/skills/loom-architect](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kicad-tools/.agents/skills/loom-architect/SKILL.md)
+- [eda-refs/kicad-tools/.agents/skills/loom-auditor](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kicad-tools/.agents/skills/loom-auditor/SKILL.md)
+- [eda-refs/kicad-tools/.agents/skills/loom-builder](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kicad-tools/.agents/skills/loom-builder/SKILL.md)
+- [eda-refs/kicad-tools/.agents/skills/loom-bump](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kicad-tools/.agents/skills/loom-bump/SKILL.md)
+- [eda-refs/kicad-tools/.agents/skills/loom-champion](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kicad-tools/.agents/skills/loom-champion/SKILL.md)
+- [eda-refs/kicad-tools/.agents/skills/loom-curator](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kicad-tools/.agents/skills/loom-curator/SKILL.md)
+- [eda-refs/kicad-tools/.agents/skills/loom-doctor](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kicad-tools/.agents/skills/loom-doctor/SKILL.md)
+- [eda-refs/kicad-tools/.agents/skills/loom-driver](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kicad-tools/.agents/skills/loom-driver/SKILL.md)
+- [eda-refs/kicad-tools/.agents/skills/loom-epic](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kicad-tools/.agents/skills/loom-epic/SKILL.md)
+- [eda-refs/kicad-tools/.agents/skills/loom-guide](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kicad-tools/.agents/skills/loom-guide/SKILL.md)
+- [eda-refs/kicad-tools/.agents/skills/loom-help](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kicad-tools/.agents/skills/loom-help/SKILL.md)
+- [eda-refs/kicad-tools/.agents/skills/loom-hermit](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kicad-tools/.agents/skills/loom-hermit/SKILL.md)
+- [eda-refs/kicad-tools/.agents/skills/loom-imagine](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kicad-tools/.agents/skills/loom-imagine/SKILL.md)
+- [eda-refs/kicad-tools/.agents/skills/loom-judge](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kicad-tools/.agents/skills/loom-judge/SKILL.md)
+- [eda-refs/kicad-tools/.agents/skills/loom-loom](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kicad-tools/.agents/skills/loom-loom/SKILL.md)
+- [eda-refs/kicad-tools/.agents/skills/loom-star](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kicad-tools/.agents/skills/loom-star/SKILL.md)
+- [eda-refs/kicad-tools/.agents/skills/loom-sweep](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kicad-tools/.agents/skills/loom-sweep/SKILL.md)
+- [eda-refs/kicad-tools/.agents/skills/loom-watch](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kicad-tools/.agents/skills/loom-watch/SKILL.md)
+- [eda-refs/kicad-tools/.agents/skills/repo-all](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kicad-tools/.agents/skills/repo-all/SKILL.md)
+- [eda-refs/kicad-tools/.agents/skills/repo-audit](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kicad-tools/.agents/skills/repo-audit/SKILL.md)
+- [eda-refs/kicad-tools/.agents/skills/repo-branches](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kicad-tools/.agents/skills/repo-branches/SKILL.md)
+- [eda-refs/kicad-tools/.agents/skills/repo-browser](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kicad-tools/.agents/skills/repo-browser/SKILL.md)
+- [eda-refs/kicad-tools/.agents/skills/repo-decide](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kicad-tools/.agents/skills/repo-decide/SKILL.md)
+- [eda-refs/kicad-tools/.agents/skills/repo-deps](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kicad-tools/.agents/skills/repo-deps/SKILL.md)
+- [eda-refs/kicad-tools/.agents/skills/repo-docs](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kicad-tools/.agents/skills/repo-docs/SKILL.md)
+- [eda-refs/kicad-tools/.agents/skills/repo-followups](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kicad-tools/.agents/skills/repo-followups/SKILL.md)
+- [eda-refs/kicad-tools/.agents/skills/repo-gitignore](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kicad-tools/.agents/skills/repo-gitignore/SKILL.md)
+- [eda-refs/kicad-tools/.agents/skills/repo-handoff](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kicad-tools/.agents/skills/repo-handoff/SKILL.md)
+- [eda-refs/kicad-tools/.agents/skills/repo-help](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kicad-tools/.agents/skills/repo-help/SKILL.md)
+- [eda-refs/kicad-tools/.agents/skills/repo-host-optimize](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kicad-tools/.agents/skills/repo-host-optimize/SKILL.md)
+- [eda-refs/kicad-tools/.agents/skills/repo-links](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kicad-tools/.agents/skills/repo-links/SKILL.md)
+- [eda-refs/kicad-tools/.agents/skills/repo-optimize-ci](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kicad-tools/.agents/skills/repo-optimize-ci/SKILL.md)
+- [eda-refs/kicad-tools/.agents/skills/repo-org-policy](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kicad-tools/.agents/skills/repo-org-policy/SKILL.md)
+- [eda-refs/kicad-tools/.agents/skills/repo-orphans](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kicad-tools/.agents/skills/repo-orphans/SKILL.md)
+- [eda-refs/kicad-tools/.agents/skills/repo-readme](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kicad-tools/.agents/skills/repo-readme/SKILL.md)
+- [eda-refs/kicad-tools/.agents/skills/repo-release](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kicad-tools/.agents/skills/repo-release/SKILL.md)
+- [eda-refs/kicad-tools/.agents/skills/repo-reset](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kicad-tools/.agents/skills/repo-reset/SKILL.md)
+- [eda-refs/kicad-tools/.agents/skills/repo-scrub](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kicad-tools/.agents/skills/repo-scrub/SKILL.md)
+- [eda-refs/kicad-tools/.agents/skills/repo-sudo](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kicad-tools/.agents/skills/repo-sudo/SKILL.md)
+- [eda-refs/kicad-tools/.agents/skills/repo-tidy](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kicad-tools/.agents/skills/repo-tidy/SKILL.md)
+- [eda-refs/kicad-tools/.agents/skills/repo-update-tools](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kicad-tools/.agents/skills/repo-update-tools/SKILL.md)
+- [eda-refs/kicad-tools/.agents/skills/repo](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kicad-tools/.agents/skills/repo/SKILL.md)
+- [eda-refs/kicad-tools/.agents/skills/squad](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kicad-tools/.agents/skills/squad/SKILL.md)
+- [eda-refs/kicad-tools/.claude/skills/repo](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kicad-tools/.claude/skills/repo/SKILL.md)
+- [eda-refs/kicad-tools/.claude/skills/squad](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kicad-tools/.claude/skills/squad/SKILL.md)
+- [eda-refs/kistack/skills/bom](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kistack/skills/bom/SKILL.md)
+- [eda-refs/kistack/skills/export](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kistack/skills/export/SKILL.md)
+- [eda-refs/kistack/skills/footprint](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kistack/skills/footprint/SKILL.md)
+- [eda-refs/kistack/skills/gerbers](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kistack/skills/gerbers/SKILL.md)
+- [eda-refs/kistack/skills/layout-placement](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kistack/skills/layout-placement/SKILL.md)
+- [eda-refs/kistack/skills/layout](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kistack/skills/layout/SKILL.md)
+- [eda-refs/kistack/skills/panelize](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kistack/skills/panelize/SKILL.md)
+- [eda-refs/kistack/skills/pcb-product-render](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kistack/skills/pcb-product-render/SKILL.md)
+- [eda-refs/kistack/skills/pcb](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kistack/skills/pcb/SKILL.md)
+- [eda-refs/kistack/skills/schematic](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kistack/skills/schematic/SKILL.md)
+- [eda-refs/kistack/skills/symbol](https://github.com/yuti963/ai-task-workbench/blob/main/eda-refs/kistack/skills/symbol/SKILL.md)
+
+## v128-skill
+
+- [v128-skill/easyeda-agent](https://github.com/yuti963/ai-task-workbench/blob/main/v128-skill/easyeda-agent/SKILL.md)
+
+## 插件skill更新-2026-12-30
+
+- [插件skill更新-2026-12-30/工作产物/analog-pcb-workbench-0.1.0-qoder-zcode-dsh/skills/analog-pcb-delivery](https://github.com/yuti963/ai-task-workbench/blob/main/%E6%8F%92%E4%BB%B6skill%E6%9B%B4%E6%96%B0-2026-12-30/%E5%B7%A5%E4%BD%9C%E4%BA%A7%E7%89%A9/analog-pcb-workbench-0.1.0-qoder-zcode-dsh/skills/analog-pcb-delivery/SKILL.md)
+- [插件skill更新-2026-12-30/工作产物/run-eda-design-team-1.0.0-qoder-zcode-dsh/skills/run-eda-design-team](https://github.com/yuti963/ai-task-workbench/blob/main/%E6%8F%92%E4%BB%B6skill%E6%9B%B4%E6%96%B0-2026-12-30/%E5%B7%A5%E4%BD%9C%E4%BA%A7%E7%89%A9/run-eda-design-team-1.0.0-qoder-zcode-dsh/skills/run-eda-design-team/SKILL.md)
+- [插件skill更新-2026-12-30/工作产物/run-engineering-company-1.0.0-qoder-zcode-dsh/skills/run-engineering-company](https://github.com/yuti963/ai-task-workbench/blob/main/%E6%8F%92%E4%BB%B6skill%E6%9B%B4%E6%96%B0-2026-12-30/%E5%B7%A5%E4%BD%9C%E4%BA%A7%E7%89%A9/run-engineering-company-1.0.0-qoder-zcode-dsh/skills/run-engineering-company/SKILL.md)
