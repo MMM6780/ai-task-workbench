@@ -1,0 +1,44 @@
+<!doctype html><meta charset="utf-8"><title>聊天输入法组件离线测试</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none';form-action 'none'">
+<style>body {font:16px/1.6 system-ui;max-width:740px;margin:6vw auto;color:#16473e;} textarea{display:block;width:94%;font:inherit}</style>
+<h1>聊天输入法组件离线测试</h1>
+<p>使用虚构对话，内存模拟发送。</p>
+<textarea id="draft" aria-label="测试草稿"></textarea><pre id="result">运行中</pre>
+<script src="../scripts/chat-ime.js"></script>
+<script>
+(async function(){
+let calls=[],logs=[],peer='模拟店甲',status='ok',box=document.querySelector('#draft');
+const message='请确认配件 100×100 mm\n是否齐全？📐';
+const bridge=bindChatIME(box,{readPeer:()=>peer,deliver:async obj=>{
+ calls.push(obj.requestId); if(status==='error')throw Error('timeout');
+ return {...obj,outgoing:true,seenInHistory:status==='ok'};
+}});
+function test(yes,what){if(!yes) throw Error(what); logs.push('通过　'+what)}
+async function rejects(f,what){let message='';try{await f()}catch(e){message=e.message}test(!!message,what)}
+const send=(token,requestId,authorized=true)=>bridge.sendOnce(token,{authorized,requestId});
+await rejects(()=>bridge.stage(peer,''),'空消息拦截');
+await rejects(()=>bridge.stage('模拟店乙',message),'接收方核对');
+box.value='用户未完成的草稿';await rejects(()=>bridge.stage(peer,message),'已有草稿保护');
+box.value='';box.dispatchEvent(new CompositionEvent('compositionstart',{data:'ni'}));
+box.dispatchEvent(new InputEvent('input',{data:'ni',isComposing:true}));
+await rejects(()=>bridge.stage(peer,message),'拼音组词中禁止填入');
+box.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',isComposing:true}));
+test(calls.length===0,'回车选词不发消息');
+box.dispatchEvent(new CompositionEvent('compositionend',{data:'你'}));
+let t=bridge.stage(peer,message);test(!bridge.composing&&box.value===message,'中文换行和符号回读');
+await rejects(()=>send(t,'a',false),'未授权只拟稿');
+peer='模拟店乙';await rejects(()=>send(t,'a'),'预览后切换对象');
+peer='模拟店甲';box.value='已编辑';box.dispatchEvent(new InputEvent('input'));
+await rejects(()=>send(t,'a'),'正文变更使旧预览失效');
+box.value='';t=bridge.stage(peer,message);
+const first=send(t,'a');await rejects(()=>send(t,'a'),'连续点击只交付一次');
+test((await first).state==='recorded'&&calls.join() ==='a','核实新发件');
+status='error';t=bridge.stage(peer,message);
+test((await send(t,'b')).state==='unknown','超时保持未知');
+t=bridge.stage(peer,message);await rejects(()=>send(t,'b'),'记录不明不得重发');
+status='no-receipt';test((await send(t,'c')).state==='unknown','缺少发件记录不判成功');
+test(calls.join()==='a,b,c','模拟发送次数符合预期');
+bridge.dispose();await rejects(()=>bridge.stage(peer,message),'销毁后不可继续发送');
+document.querySelector('#result').textContent=logs.length+' 项检查通过\n'+logs.join('\n');
+})().catch(e=>{document.querySelector('#result').textContent='失败 '+e.stack})
+</script>

@@ -8,7 +8,9 @@
 
 [精准提示词翻译器](skills/precise-prompt/README.md) · [免安装提示词](skills/precise-prompt/PROMPT.md) · [下载独立技能包](skills/precise-prompt.zip?raw=true) · [Windows 翻译按钮](skills/precise-prompt/windows/README.md) · [下载按钮源码包](skills/precise-prompt-windows.zip?raw=true)
 
-**[复制提示词，免安装使用](skills/README.md)** · [下载五项 Codex 技能](skills/shopping-skills.zip?raw=true) · [下载合单采购台](shopping-desk/shopping-desk.zip?raw=true)
+**[复制提示词，免安装使用](skills/README.md)** · [下载七项常用技能](skills/shopping-skills.zip?raw=true) · [下载合单采购台](shopping-desk/shopping-desk.zip?raw=true)
+
+**[全部技能目录与来源](skills/CATALOG.md)** · [下载技能合集（含可选扩展）](skills/all-skills.zip?raw=true) · [中文消息助手](skills/chat-ime/README.md)
 
 - 先用 [产品选型与兼容性验证](skills/product-selector/SKILL.md) 选型号。找二手时用 [闲鱼选购与核价](skills/xianyu-scout/SKILL.md) 比较实物和验货条件。
 - 用 [采购清单与合并结算](skills/shopping-cart/SKILL.md) 生成四列清单，导入[合单采购台](shopping-desk/README.md)。京东、淘宝和天猫、拼多多、闲鱼按各自支持的方式处理。最终在官方平台核对并付款。

@@ -1,0 +1,4 @@
+interface:
+  display_name: "教程视频笔记"
+  short_description: "转写获准处理的教程视频口播，按时间点核对画面并整理成学习笔记"
+  default_prompt: "用 $bili-video 把我提供的教程整理为笔记，标注关键时间点和需要核实的术语。"

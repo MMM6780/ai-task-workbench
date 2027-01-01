@@ -1,6 +1,8 @@
 # 可复用成果分类目录
 
-想直接用，先从[免安装提示词](skills/README.md)里选一段复制给 AI。常用 Codex 时可以[下载五项技能](skills/shopping-skills.zip?raw=true)。独立工具按需下载，无需克隆整个仓库。
+想直接用，先从[免安装提示词](skills/README.md)里选一段复制给 AI。常用 Codex 时可以[下载七项常用技能](skills/shopping-skills.zip?raw=true)。独立工具按需下载，无需克隆整个仓库。
+
+[全部技能目录](skills/CATALOG.md) · [完整版下载](skills/all-skills.zip?raw=true) · [中文消息助手](skills/chat-ime/README.md) · [页面数据核对](skills/page-api-data-reading/SKILL.md) · [教程视频笔记](skills/bili-video/SKILL.md)
 
 | 类别 | 能帮你完成什么 | 从哪里开始 |
 | --- | --- | --- |

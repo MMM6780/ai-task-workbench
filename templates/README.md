@@ -30,7 +30,7 @@
 ### 安装到个人技能目录
 
 - **只装模板**　把解压后的 `skill-platform-builder/` 整个复制到个人技能目录，确保最终结构为 `技能目录/skill-platform-builder/SKILL.md`，同级保留 `agents/`、`scripts/`、`assets/`。
-- **同时安装五项技能**　按照[安装说明](../skills/README.md#安装完整版)运行 Windows 或 macOS / Linux 安装器。安装器不覆盖同名目录。升级时先比较差异并备份旧版。
+- **同时安装七项常用技能**　按照[安装说明](../skills/README.md#安装完整版)运行 Windows 或 macOS / Linux 安装器。安装器不覆盖同名目录。升级时先比较差异并备份旧版。
 - **路径**　本仓库的安装器默认使用 Windows 的 `%USERPROFILE%\.codex\skills\` 或 macOS / Linux 的 `~/.codex/skills/`。设置了 `CODEX_HOME` 时使用它下面的 `skills/`。若宿主从 `~/.agents/skills/` 或项目内的 `.agents/skills/` 发现技能，可按该宿主的约定手动放置一份。避免让同一个会话发现多个同名副本。
 - **生效检查**　重启宿主或刷新技能后新开会话，显式调用 `$skill-platform-builder`。找不到时检查目录层级，也可用上面的文件路径方式。
 

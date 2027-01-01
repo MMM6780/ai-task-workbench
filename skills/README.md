@@ -1,18 +1,34 @@
-# 购物助手与技能搭建模板
+# 工作台技能
+
+**[七项常用技能](shopping-skills.zip?raw=true)** · **[完整版含可选扩展](all-skills.zip?raw=true)** · [全部技能目录、来源和恢复方式](CATALOG.md) · [校验值](SHA256SUMS)
+
+两个包都能解压后直接安装七项常用技能。完整版多了 optional 目录，其中的技能按需使用。原购物助手下载地址继续有效。
 
 **第一次用？** 复制下面任意一段，粘贴到你常用的 AI 对话里发送。可以先发提示词，再说想买什么。无需下载仓库或注册 GitHub 账号。
 
 | 想做什么 | 使用方式 |
 | --- | --- |
+| 将日常说法改成精确指令，回译核对 | [精准提示词翻译器](precise-prompt/PROMPT.md) · $precise-prompt |
+| 起草中文消息，核对输入与发送结果 | [中文消息助手](chat-ime/PROMPT.md) · $chat-ime |
 | 选型号，再找二手 | [一起用](#一起用) |
 | 选型号、验证兼容性、配齐附件 | [产品选型与兼容性验证](#产品选型与兼容性验证) · `$product-selector` |
 | 对比闲鱼链接、看成色、算到手价 | [闲鱼选购与核价](#闲鱼选购与核价) · `$xianyu-scout` |
 | 把五个平台的已选商品整理成一份清单 | [采购清单与合并结算](#采购清单与合并结算) · `$shopping-cart` |
 | 将其他工作流做成技能或平台 | [技能与平台搭建模板](#技能与平台搭建模板) · `$skill-platform-builder` |
 | 根据任务结果修订方法 | [任务复盘与技能更新](#任务复盘与技能更新) · `$skill-review` |
-| 经常用 Codex | [下载五项技能](shopping-skills.zip?raw=true) · [安装方法](#安装完整版) |
+| 经常用 Codex | [下载七项常用技能](shopping-skills.zip?raw=true) · [安装方法](#安装完整版) |
 
 **单独使用采购台**　[查看用法](../shopping-desk/README.md) · [下载合单采购台](../shopping-desk/shopping-desk.zip?raw=true)。采购台是独立的个人本地浏览器扩展，技能安装包不含扩展。只整理清单时无需安装扩展。
+
+下列两项也能直接试用。第一句只做翻译，第二句只生成草稿。
+
+~~~text
+$precise-prompt 把这句话变成清楚的任务指令，再回译给我核对。原话是“有空帮我看一下，买哪个更稳，配件一起算，别超预算”。
+~~~
+
+~~~text
+$chat-ime 帮我写一句话问客服是否附带两根线。只给我草稿，先别发。
+~~~
 
 ## 一起用
 
@@ -90,7 +106,7 @@
 
 ## 安装完整版
 
-1. [下载五项技能 ZIP](shopping-skills.zip?raw=true)，完整解压。无需克隆工作台仓库。
+1. [下载七项常用技能 ZIP](shopping-skills.zip?raw=true) 或[完整版 ZIP](all-skills.zip?raw=true)，完整解压。无需克隆工作台仓库。
 2. **Windows** 双击 `Install-Windows.cmd`。**macOS / Linux** 在解压目录打开终端，执行 `sh install.sh`。
 3. 重新打开 Codex，新建对话，试试下面的一句话。
 
@@ -98,9 +114,13 @@
 用 $product-selector 选一款适合看文档的大屏平板，再用 $xianyu-scout 在闲鱼找两台成色好的，整套不超过 2000 元。
 ```
 
-安装器只复制表中的五项技能到当前用户的 `~/.codex/skills/`，已设置 `CODEX_HOME` 时用其下的 `skills/`。无需管理员权限，不联网，不覆盖同名目录。看到 `Skipped existing` 表示保留了已有版本。只需要一项时，手动复制对应的完整目录，保留其中的 `SKILL.md` 和子目录。升级时先备份并比较差异，安装新版本后再合并本地经验和个人改动。
+安装器只复制表中的七项常用技能到当前用户的 `~/.codex/skills/`，已设置 `CODEX_HOME` 时用其下的 `skills/`。无需管理员权限，不联网，不覆盖同名目录。看到 `Skipped existing` 表示保留了已有版本。只需要一项时，手动复制对应的完整目录，保留其中的 `SKILL.md` 和子目录。升级时先备份并比较差异，安装新版本后再合并本地经验和个人改动。
 
 ### 可选工具与源码
+
+- [精准提示词翻译器](precise-prompt/README.md)已含在两个包中。可选的 [Windows 桌面按钮](precise-prompt-windows.zip?raw=true)单独下载，安装技能不会修改桌面。
+- [中文消息助手](chat-ime/README.md)附带离线测试页。填写或发送消息时需要宿主能操作目标聊天界面，并有用户对应授权。
+- [页面数据核对](page-api-data-reading/SKILL.md)与[教程视频笔记](bili-video/SKILL.md)的公开适配版可从完整版 optional 目录分别取用。
 
 - [产品选型与兼容性验证](product-selector/SKILL.md) 和 [闲鱼选购与核价](xianyu-scout/SKILL.md) 可以单独使用，也可以在同一对话中传递选型条件。
 - [采购清单与合并结算](shopping-cart/SKILL.md) 可接收选型或选购结果，也能直接处理已选清单。
