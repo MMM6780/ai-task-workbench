@@ -30,7 +30,7 @@
 ### 安装到个人技能目录
 
 - **只装模板**　把解压后的 `skill-platform-builder/` 整个复制到个人技能目录，确保最终结构为 `技能目录/skill-platform-builder/SKILL.md`，同级保留 `agents/`、`scripts/`、`assets/`。
-- **同时安装四项技能**　按照[安装说明](../skills/README.md#安装完整版)运行 Windows 或 macOS / Linux 安装器。安装器不覆盖同名目录。升级时先比较差异并备份旧版。
+- **同时安装五项技能**　按照[安装说明](../skills/README.md#安装完整版)运行 Windows 或 macOS / Linux 安装器。安装器不覆盖同名目录。升级时先比较差异并备份旧版。
 - **路径**　本仓库的安装器默认使用 Windows 的 `%USERPROFILE%\.codex\skills\` 或 macOS / Linux 的 `~/.codex/skills/`。设置了 `CODEX_HOME` 时使用它下面的 `skills/`。若宿主从 `~/.agents/skills/` 或项目内的 `.agents/skills/` 发现技能，可按该宿主的约定手动放置一份。避免让同一个会话发现多个同名副本。
 - **生效检查**　重启宿主或刷新技能后新开会话，显式调用 `$skill-platform-builder`。找不到时检查目录层级，也可用上面的文件路径方式。
 
@@ -55,6 +55,8 @@ python tools/skill-platform-builder/scripts/create.py notes-page --title "清单
 ```sh
 python tools/skill-platform-builder/scripts/create.py notes-list --title "资料整理" --goal "按原顺序去除完全重复的行" --mode both --output ./demo-both
 ```
+
+技能和组合模式会在生成的技能中放入空白的 `references/lessons.md`，入口文件说明何时读取、如何按证据修订和复用。它可以独立使用。仅平台模式不写入经验。发布时从空白副本组装，更新已有技能前先备份本地经验，按场景合并差异。参见[任务复盘与技能更新](../skills/README.md#任务复盘与技能更新)。
 
 三种模式都有 `README.md` 和 `PROMPT.md`。目标目录必须尚不存在，父目录应已存在。标题和目标会进入交付文本，请只写可公开的简短描述。基础页面只实现逐行整理与复制，修改标题和目标不会自动实现任意业务。让助手继续完成实际规则、接口、错误处理和测试。
 

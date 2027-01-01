@@ -6,10 +6,11 @@
 
 **[按六类浏览全部成果](REUSABLE.md)**　[精准用词手册](prompt-guide/README.md)　[下载 31 页 PDF](prompt-guide/guide.pdf?raw=true)　[离线检索与复制版](prompt-guide/guide.zip?raw=true)
 
-**[复制提示词，免安装使用](skills/README.md)** · [下载四项 Codex 技能](skills/shopping-skills.zip?raw=true) · [下载合单采购台](shopping-desk/shopping-desk.zip?raw=true)
+**[复制提示词，免安装使用](skills/README.md)** · [下载五项 Codex 技能](skills/shopping-skills.zip?raw=true) · [下载合单采购台](shopping-desk/shopping-desk.zip?raw=true)
 
 - 先用 [产品选型与兼容性验证](skills/product-selector/SKILL.md) 选型号。找二手时用 [闲鱼选购与核价](skills/xianyu-scout/SKILL.md) 比较实物和验货条件。
 - 用 [采购清单与合并结算](skills/shopping-cart/SKILL.md) 生成四列清单，导入[合单采购台](shopping-desk/README.md)。京东、淘宝和天猫、拼多多、闲鱼按各自支持的方式处理。最终在官方平台核对并付款。
+- 用[任务复盘与技能更新](skills/README.md#任务复盘与技能更新)将验收结果留在本地。后续遇到同类工作时先读经验，有新证据就修正。
 - 用[技能与平台搭建模板](templates/README.md) 将其他工作流程做成技能、本地平台或两者的组合。无需下载整个仓库。
 - 也可单独使用 [Windows 悬停关键词](hover-keyword/README.md)、[4K 信号检查](display-check/README.md)和[公开归档清单](templates/PUBLISHING.md)。
 

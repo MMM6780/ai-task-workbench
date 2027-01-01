@@ -1,0 +1,4 @@
+interface:
+  display_name: "任务复盘与技能更新"
+  short_description: "按任务结果复用经验、修订反例并核对记录，避免把猜测当成规则"
+  default_prompt: "用 $skill-review 复盘本次任务，核对结果，修订相关技能的本地经验并验证。"
