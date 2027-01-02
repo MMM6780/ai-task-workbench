@@ -22,8 +22,8 @@
 </head>
 <body>
   <h1>EDA 项目 · 手机一键下载</h1>
-  <p class="sub">共 6 个开源项目，点绿色按钮后依次触发 zip 下载。</p>
-  <button class="big" id="go">⬇ 一键下载全部 6 个项目</button>
+  <p class="sub">共 7 个开源项目，点绿色按钮后依次触发 zip 下载。</p>
+  <button class="big" id="go">⬇ 一键下载全部 7 个项目</button>
   <p class="tip">提示：手机浏览器若弹出“是否下载多个文件 / 允许下载”，请点允许；全部下完后把 zip 放到电脑的 eda-refs 目录即可。</p>
   <div id="list"></div>
   <div id="log"></div>
@@ -34,7 +34,8 @@
     { name: "TimurZJ-KiCAD-MCP", repo: "TimurZJ/KiCAD-MCP", url: "https://codeload.github.com/TimurZJ/KiCAD-MCP/zip/refs/heads/main" },
     { name: "bunnyf-pcb-mcp", repo: "bunnyf/pcb-mcp", url: "https://codeload.github.com/bunnyf/pcb-mcp/zip/refs/heads/main" },
     { name: "atopile", repo: "atopile/atopile", url: "https://codeload.github.com/atopile/atopile/zip/refs/heads/main" },
-    { name: "tscircuit", repo: "tscircuit/tscircuit", url: "https://codeload.github.com/tscircuit/tscircuit/zip/refs/heads/main" }
+    { name: "tscircuit", repo: "tscircuit/tscircuit", url: "https://codeload.github.com/tscircuit/tscircuit/zip/refs/heads/main" },
+    { name: "OpenROAD", repo: "The-OpenROAD-Project/OpenROAD", url: "https://codeload.github.com/The-OpenROAD-Project/OpenROAD/zip/refs/heads/master" }
   ];
   var list = document.getElementById("list");
   var states = [];
@@ -57,7 +58,7 @@
     document.body.appendChild(a);
     a.click();
     setTimeout(function () { a.remove(); }, 1200);
-    log.textContent += (i + 1) + "/6 已触发：" + r.name + "\n";
+    log.textContent += (i + 1) + "/7 已触发：" + r.name + "\n";
   }
   document.getElementById("go").addEventListener("click", function () {
     if (running) return;
@@ -71,7 +72,7 @@
       running = false;
       btn.disabled = false;
       btn.textContent = "✅ 已全部触发，可再点一次重下";
-      log.textContent += "全部 6 个已触发完成。\n";
+      log.textContent += "全部 7 个已触发完成。\n";
     }, repos.length * 1200 + 300);
   });
 </script>

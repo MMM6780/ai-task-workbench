@@ -13,6 +13,7 @@ URLS=(
   "bunnyf-pcb-mcp.zip|https://codeload.github.com/bunnyf/pcb-mcp/zip/refs/heads/main"
   "atopile.zip|https://codeload.github.com/atopile/atopile/zip/refs/heads/main"
   "tscircuit.zip|https://codeload.github.com/tscircuit/tscircuit/zip/refs/heads/main"
+  "OpenROAD.zip|https://codeload.github.com/The-OpenROAD-Project/OpenROAD/zip/refs/heads/master"
 )
 
 echo "下载目录：$OUT"
