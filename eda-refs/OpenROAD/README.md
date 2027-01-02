@@ -30,3 +30,8 @@
 ## 许可证提示
 
 BSD 3-Clause：允许使用、修改、分发，需保留版权声明与许可证文本；未经授权不得使用项目名称背书。二次分发时请连同上游 `LICENSE` 一起保留。
+
+## 完整源码（Git LFS）
+
+本目录通过 **Git LFS** 托管了 OpenROAD master 源码包：`OpenROAD-master.zip`（318,110,777 字节，sha256 `fcc3d61a871b63494eabb0d62b56d9988a655f3ec9462be6ea0283a735c70e83`）。
+克隆本仓库后请先 `git lfs install`，再 `git lfs pull` 取回完整源码。
